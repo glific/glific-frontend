@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import { Typography } from '@mui/material';
 import LanguageIcon from '@mui/icons-material/Language';
+import GridViewIcon from '@mui/icons-material/GridView';
 import * as Yup from 'yup';
 
 import { BUTTON_OPTIONS, CALL_TO_ACTION, QUICK_REPLY } from 'common/constants';
@@ -32,8 +33,10 @@ import { GET_TAGS } from 'graphql/queries/Tags';
 import { FILTER_TEMPLATES, GET_HSM_CATEGORIES } from 'graphql/queries/Template';
 import { CREATE_MEDIA_MESSAGE } from 'graphql/mutations/Chat';
 import { DELETE_TEMPLATE, TRANSLATE_SESSION_TEMPLATE } from 'graphql/mutations/Template';
+import { getOrganizationServices } from 'services/AuthService';
 
 import { languageCode } from '../HSMListV2/HSMListV2.helper';
+import { TemplateLibraryModal } from '../TemplateLibraryModal/TemplateLibraryModal';
 import { TemplateVariables } from '../TemplateVariables/TemplateVariables';
 import {
   convertButtonsToTemplate,
@@ -60,6 +63,7 @@ import {
   filterAvailableLanguages,
   groupVariantsByTab,
   statusTabFor,
+  buildLibraryDraft,
 } from './HSMV2.helper';
 import type { StatusTab } from './HSMV2.helper';
 import { LanguageVersionsCard } from './LanguageVersionsCard/LanguageVersionsCard';
@@ -96,35 +100,53 @@ const AutoTranslateButton = ({
 }) => (
   <Button
     variant="outlined"
-    className={styles.AutoTranslateButton}
+    className={`${styles.OutlinePillButton} ${styles.SectionTitleAction}`}
     onClick={onTranslate}
     disabled={disabled}
     loading={loading}
     data-testid="auto-translate-button"
   >
-    <LanguageIcon className={styles.AutoTranslateIcon} />
+    <LanguageIcon className={styles.OutlinePillButtonIcon} />
     {t('Auto-translate')}
   </Button>
 );
 
-const SourceReferenceCard = ({ body }: { body: string }) => {
+// Same shortcut the HSM list page offers, surfaced here too so a user already
+// on the create page doesn't have to leave it to browse the catalog.
+const TemplateLibraryButton = ({ onClick }: { onClick: () => void }) => (
+  <Button
+    variant="outlined"
+    className={`${styles.OutlinePillButton} ${styles.SectionTitleAction}`}
+    onClick={onClick}
+    data-testid="templateLibrary"
+  >
+    <GridViewIcon className={styles.OutlinePillButtonIcon} />
+    {t('Template library')}
+  </Button>
+);
+
+const SourceReferenceCard = ({ body, referenceLanguage }: { body: string; referenceLanguage?: string }) => {
   if (!body) return null;
 
   return (
     <div className={styles.SourceReferenceCard} data-testid="source-reference-card">
-      <SourceReferenceChip language={t('English — source reference')} titleOnly />
+      <SourceReferenceChip language={`${referenceLanguage || t('English')} — ${t('source reference')}`} titleOnly />
       <div className={styles.SourceReferenceBody}>{WhatsAppToJsx(body)}</div>
     </div>
   );
 };
 
-const FooterField = ({ referenceValue, ...inputProps }: any) => (
+const FooterField = ({ referenceValue, referenceLanguage, ...inputProps }: any) => (
   <div>
     <Typography data-testid="formLabel" variant="h5" className={styles.FieldLabel}>
       {`${t('Footer')} (${t('optional')})`}
     </Typography>
     {referenceValue && (
-      <SourceReferenceChip language={t('English')} value={referenceValue} data-testid="footer-source-reference" />
+      <SourceReferenceChip
+        language={referenceLanguage || t('English')}
+        value={referenceValue}
+        data-testid="footer-source-reference"
+      />
     )}
     <Input {...inputProps} />
   </div>
@@ -141,6 +163,7 @@ export const HSMV2 = () => {
   const isCopyState = location.state?.mode === 'copy';
   const copySourceId = isCopyState ? location.state?.sourceId : undefined;
   const languageAnchorId = params.id || location.state?.languageAnchorId;
+  const isTemplateLibraryEnabled = getOrganizationServices('templateLibraryEnabled');
 
   const [language, setLanguageId] = useState<any>(null);
   const [body, setBody] = useState<any>('');
@@ -161,16 +184,16 @@ export const HSMV2 = () => {
   const [templateType, setTemplateType] = useState<any>(BUTTON_OPTIONS[0]);
   const [addPagePreviewId, setAddPagePreviewId] = useState<string | null>(null);
   const [hasOpenedDetail, setHasOpenedDetail] = useState(false);
-  // snapshot of the anchor's English content, captured once when entering the
-  // add-language flow — stays fixed as a reference while the draft below (and
-  // its own body/footer/buttons state) gets translated/edited.
   const [anchorReference, setAnchorReference] = useState<{
     body: string;
     footer: string;
     buttons: Array<CallToActionTemplate | QuickReplyTemplate | WhatsappFormTemplate>;
     buttonType?: string;
+    variables: Array<{ id: number; text: string }>;
+    language?: { id: string; label: string };
   } | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; label: string } | null>(null);
+  const [showLibrary, setShowLibrary] = useState(false);
   const [sampleMessages, setSampleMessages] = useState({
     type: 'TEXT',
     location: null,
@@ -187,8 +210,8 @@ export const HSMV2 = () => {
   });
 
   const backButton = location.state?.tag?.label
-    ? `template-v2?tag=${encodeURIComponent(location.state.tag.label)}`
-    : 'template-v2';
+    ? `template?tag=${encodeURIComponent(location.state.tag.label)}`
+    : 'template';
   const isReadOnly = mode === 'view';
   const needsFamilyFetch = Boolean(languageAnchorId);
   const anchorShortcode = mode === 'addLanguage' ? location.state?.anchorShortcode : newShortcode;
@@ -287,9 +310,14 @@ export const HSMV2 = () => {
     buttons,
     hasButtons,
   }: any) => {
+    if (mode === 'addLanguage') {
+      return;
+    }
     if (languageIdValue) {
       const selectedLanguage = languageOptions.find((lang: any) => lang.id === languageIdValue.id);
       setLanguageId(selectedLanguage || languageIdValue);
+    } else {
+      setLanguageId(null);
     }
 
     if (mode !== 'copy') {
@@ -312,7 +340,11 @@ export const HSMV2 = () => {
       const { buttons: buttonsVal } = getTemplateAndButtons(templateButtonType, exampleValue, buttons);
       setTemplateButtons(buttonsVal);
       setTemplateType(BUTTON_OPTIONS.find((btn: any) => btn.id === templateButtonType));
-      setIsAddButtonChecked(hasButtons);
+      setIsAddButtonChecked(true);
+    } else {
+      setTemplateButtons([]);
+      setTemplateType(BUTTON_OPTIONS[0]);
+      setIsAddButtonChecked(false);
     }
 
     if (typeValue && typeValue !== 'TEXT') {
@@ -432,11 +464,24 @@ export const HSMV2 = () => {
     setMode('addLanguage');
     setAddPagePreviewId(null);
     setLanguageId(null);
-    setAnchorReference((prev) => prev ?? { body, footer, buttons: templateButtons, buttonType: templateType?.id });
+    setAnchorReference(
+      (prev) =>
+        prev ?? {
+          body,
+          footer,
+          buttons: templateButtons,
+          buttonType: templateType?.id,
+          variables,
+          language: language ? { id: language.id, label: language.label } : undefined,
+        }
+    );
 
     setBody('');
     setEditorState('');
     setFooter('');
+    if (!anchorReference) {
+      setVariables(variables.map((variable: any) => ({ ...variable, text: '' })));
+    }
     if (templateType?.id === CALL_TO_ACTION) {
       setTemplateButtons((templateButtons as CallToActionTemplate[]).map((button) => ({ ...button, title: '' })));
     } else if (templateType?.id === QUICK_REPLY) {
@@ -446,7 +491,7 @@ export const HSMV2 = () => {
 
   const viewVariant = (variantId: string) => {
     if (params.id && params.id !== variantId) {
-      navigate(`/template-v2/${variantId}/edit`, { state: { variants: familyVariants, autoExpandId: variantId } });
+      navigate(`/template/${variantId}/edit`, { state: { variants: familyVariants, autoExpandId: variantId } });
       return;
     }
     setMode('view');
@@ -472,13 +517,18 @@ export const HSMV2 = () => {
         ? (anchorReference.buttons as QuickReplyTemplate[]).map((button) => button.value)
         : [];
 
+    const anchorVariablesToTranslate = anchorReference.variables.filter((variable) => variable.text);
+    const variableTexts = anchorVariablesToTranslate.map((variable) => variable.text);
+    const combinedTexts = [...buttonTexts, ...variableTexts];
+
     try {
       const { data } = await translateSessionTemplate({
         variables: {
+          templateId: languageAnchorId,
           languageId: language.id,
           body: anchorReference.body,
           footer: anchorReference.footer || undefined,
-          buttons: buttonTexts.length ? buttonTexts : undefined,
+          buttons: combinedTexts.length ? combinedTexts : undefined,
         },
       });
       const result = data?.translateSessionTemplate;
@@ -486,24 +536,41 @@ export const HSMV2 = () => {
         setErrorMessage(result.errors[0]);
         return;
       }
+      if (result?.sourceLanguage) {
+        setAnchorReference((prev) => (prev ? { ...prev, language: result.sourceLanguage } : prev));
+      }
       if (result?.body) {
         setBody(result.body);
-        setEditorState(result.body);
+        setEditorState('');
+        setTimeout(() => setEditorState(result.body), 0);
       }
       if (anchorReference.footer) {
         setFooter(result?.footer || '');
       }
-      if (result?.buttons?.length) {
+      const resultTexts: string[] = result?.buttons || [];
+      const translatedButtonTexts = resultTexts.slice(0, buttonTexts.length);
+      const translatedVariableTexts = resultTexts.slice(buttonTexts.length);
+      if (translatedButtonTexts.length) {
         if (isCallToAction) {
           setTemplateButtons((prev) =>
             (prev as CallToActionTemplate[]).map((button, index) => ({
               ...button,
-              title: result.buttons[index] || button.title,
+              title: translatedButtonTexts[index] || button.title,
             }))
           );
         } else if (isQuickReply) {
-          setTemplateButtons(result.buttons.map((value: string) => ({ value })));
+          setTemplateButtons(translatedButtonTexts.map((value: string) => ({ value })));
         }
+      }
+      if (translatedVariableTexts.length) {
+        setVariables((prev: Array<{ id: number; text: string }>) =>
+          prev.map((variable) => {
+            const anchorIndex = anchorVariablesToTranslate.findIndex((anchorVar) => anchorVar.id === variable.id);
+            return anchorIndex === -1
+              ? variable
+              : { ...variable, text: translatedVariableTexts[anchorIndex] || variable.text };
+          })
+        );
       }
       setNotification(t('Content translated — review and adjust before submitting.'));
     } catch (error) {
@@ -548,11 +615,19 @@ export const HSMV2 = () => {
     return parsedText ? (message || ' ') + parsedText : message || '';
   };
 
+  const activeAnchorReference = mode === 'addLanguage' ? anchorReference : undefined;
+
   const fields = [
     {
       component: SectionTitle,
       name: '__sectionTemplateDetails',
       title: t('Template Details'),
+    },
+    {
+      component: TemplateLibraryButton,
+      name: '__templateLibraryButton',
+      onClick: () => setShowLibrary(true),
+      skip: !(mode === 'create' && isTemplateLibraryEnabled),
     },
     {
       component: AutoComplete,
@@ -594,17 +669,22 @@ export const HSMV2 = () => {
       component: SectionTitle,
       name: '__sectionMessageContent',
       title: t('Message Content'),
-      action:
-        mode === 'addLanguage' && anchorReference ? (
-          <AutoTranslateButton disabled={false} loading={translating} onTranslate={handleAutoTranslate} />
-        ) : undefined,
     },
-    ...(mode === 'addLanguage' && anchorReference
+    {
+      component: AutoTranslateButton,
+      name: '__autoTranslateButton',
+      disabled: false,
+      loading: translating,
+      onTranslate: handleAutoTranslate,
+      skip: !activeAnchorReference,
+    },
+    ...(activeAnchorReference
       ? [
           {
             component: SourceReferenceCard,
             name: '__sourceReference',
-            body: anchorReference.body,
+            body: activeAnchorReference.body,
+            referenceLanguage: activeAnchorReference.language?.label,
           },
         ]
       : []),
@@ -615,7 +695,7 @@ export const HSMV2 = () => {
       rows: 5,
       disabled: isReadOnly,
       handleChange: (value: any) => setBody(value),
-      defaultValue: mode !== 'create' && editorState,
+      defaultValue: editorState,
       squareBottom: true,
     },
     {
@@ -626,15 +706,16 @@ export const HSMV2 = () => {
       setVariables,
       isEditing: isReadOnly,
       attached: true,
+      variableReferences: activeAnchorReference?.variables,
+      referenceLanguage: activeAnchorReference?.language?.label,
     },
     {
       component: FooterField,
       name: 'footer',
       disabled: isReadOnly,
-      referenceValue: mode === 'addLanguage' ? anchorReference?.footer : undefined,
-      inputProp: {
-        onChange: (event: any) => setFooter(event.target.value),
-      },
+      referenceValue: activeAnchorReference?.footer,
+      referenceLanguage: activeAnchorReference?.language?.label,
+      onChange: (value: any) => setFooter(value),
     },
     {
       component: SectionTitle,
@@ -660,9 +741,8 @@ export const HSMV2 = () => {
       templateType,
       inputFields: templateButtons,
       anchorButtons:
-        mode === 'addLanguage' && anchorReference?.buttonType === templateType?.id
-          ? anchorReference?.buttons
-          : undefined,
+        activeAnchorReference?.buttonType === templateType?.id ? activeAnchorReference?.buttons : undefined,
+      referenceLanguage: activeAnchorReference?.language?.label,
       disabled: isReadOnly,
       onAddClick: addTemplateButtons,
       onRemoveClick: removeTemplateButtons,
@@ -713,8 +793,29 @@ export const HSMV2 = () => {
   useEffect(() => {
     if (location.state?.openAddLanguage && mode === 'view' && newShortcode && !anchorReference) {
       openAddLanguage();
+      return;
     }
-  }, [location.state?.openAddLanguage, mode, newShortcode, anchorReference]);
+    const bodyVariables = getVariables(body, variables);
+    if (mode === 'addLanguage' && anchorReference) {
+      const missingAnchorVariables = anchorReference.variables
+        .filter((anchorVariable) => !bodyVariables.some((variable) => variable.id === anchorVariable.id))
+        .map((anchorVariable) => {
+          const draftVariable = variables.find((variable: any) => variable.id === anchorVariable.id);
+          return { id: anchorVariable.id, text: draftVariable?.text || '' };
+        });
+      setVariables([...bodyVariables, ...missingAnchorVariables].sort((a, b) => a.id - b.id));
+      return;
+    }
+    setVariables(bodyVariables);
+  }, [location.state?.openAddLanguage, mode, newShortcode, anchorReference, body]);
+
+  useEffect(() => {
+    if (location.state?.libraryTemplate && mode === 'create') {
+      const { languageCode, ...draft } = buildLibraryDraft(location.state.libraryTemplate);
+      const matchedLanguage = languageOptions.find((option: any) => option.locale === languageCode);
+      setStates({ ...draft, language: matchedLanguage });
+    }
+  }, [location.state?.libraryTemplate, mode, languageOptions]);
 
   useEffect(() => {
     if (needsFamilyFetch && familyFetchData?.sessionTemplates) {
@@ -764,14 +865,13 @@ export const HSMV2 = () => {
   }, [body, variables, footer, templateButtons, templateType, isAddButtonChecked, type, attachmentURL]);
 
   useEffect(() => {
-    if (templateType?.id && (mode === 'create' || mode === 'copy')) {
-      addTemplateButtons(false);
+    if (location.state?.libraryTemplate && mode === 'create' && !languageLoading && !categoryLoading && !tagLoading) {
+      const timer = setTimeout(() => {
+        setSampleMessages((prev) => ({ ...prev }));
+      }, 0);
+      return () => clearTimeout(timer);
     }
-  }, [templateType]);
-
-  useEffect(() => {
-    setVariables(getVariables(body, variables));
-  }, [body]);
+  }, [location.state?.libraryTemplate, mode, languageLoading, categoryLoading, tagLoading]);
 
   if (languageLoading || categoryLoading || tagLoading) {
     return <Loading />;
@@ -779,6 +879,9 @@ export const HSMV2 = () => {
 
   return (
     <div className={styles.Page}>
+      {mode === 'create' && isTemplateLibraryEnabled && (
+        <TemplateLibraryModal open={showLibrary} onClose={() => setShowLibrary(false)} />
+      )}
       {Boolean(languageAnchorId) && (
         <Heading
           backLink={`/${backButton}`}

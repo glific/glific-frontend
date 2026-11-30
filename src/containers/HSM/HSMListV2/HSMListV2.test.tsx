@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 
 import { setNotification } from 'common/notification';
 import { copyToClipboardMethod, exportCsvFile } from 'common/utils';
+import { setOrganizationServices } from 'services/AuthService';
 import { getFilterTagQuery } from 'mocks/Tag';
 import {
   HSM_LIST_V2,
@@ -29,6 +30,7 @@ import {
   templateCountV2AllStatusesMock,
   filterTemplatesV2NoShortcodeMock,
   templateCountV2NoShortcodeMock,
+  templateLibraryMock,
 } from 'mocks/Template';
 import { GET_TEMPLATES_COUNT } from 'graphql/queries/Template';
 import HSMListV2 from './HSMListV2';
@@ -81,14 +83,27 @@ test('renders page title and action buttons', async () => {
   expect(screen.getByText('Bulk apply')).toBeInTheDocument();
 });
 
-test('does not render the removed Template library button', async () => {
-  renderComponent();
+test('opens the template library modal via the header button, and closing it hides the dialog again', async () => {
+  setOrganizationServices('{"__typename":"OrganizationServicesResult","templateLibraryEnabled":true}');
+  renderComponent([...baseMocks, templateLibraryMock()]);
 
   await waitFor(() => {
-    expect(screen.getByText('HSM Templates')).toBeInTheDocument();
+    expect(screen.getByTestId('templateLibrary')).toBeInTheDocument();
   });
 
-  expect(screen.queryByTestId('templateLibrary')).not.toBeInTheDocument();
+  expect(screen.queryByTestId('dialogTitle')).not.toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId('templateLibrary'));
+
+  await waitFor(() => {
+    expect(screen.getByTestId('dialogTitle')).toHaveTextContent('Template Library');
+  });
+
+  fireEvent.click(screen.getByTestId('cancel-button'));
+
+  await waitFor(() => {
+    expect(screen.queryByTestId('dialogTitle')).not.toBeInTheDocument();
+  });
 });
 
 test('renders template rows after data loads', async () => {
@@ -177,7 +192,7 @@ test('navigates to create template page on Create click', async () => {
   });
 
   fireEvent.click(screen.getByTestId('newItemButton'));
-  expect(mockedNavigate).toHaveBeenCalledWith('/template-v2/add');
+  expect(mockedNavigate).toHaveBeenCalledWith('/template/add');
 });
 
 test('navigates to create template page with the selected tag', async () => {
@@ -196,7 +211,7 @@ test('navigates to create template page with the selected tag', async () => {
 
   fireEvent.click(screen.getByTestId('newItemButton'));
 
-  expect(mockedNavigate).toHaveBeenCalledWith('/template-v2/add', { state: { tag: { label: 'Messages', id: '1' } } });
+  expect(mockedNavigate).toHaveBeenCalledWith('/template/add', { state: { tag: { label: 'Messages', id: '1' } } });
 });
 
 test('navigates to the same add/view page (without auto-opening the draft) via the row View action', async () => {
@@ -212,7 +227,7 @@ test('navigates to the same add/view page (without auto-opening the draft) via t
   fireEvent.click(within(row).getByTestId('view-icon'));
 
   await waitFor(() => {
-    expect(mockedNavigate).toHaveBeenCalledWith('/template-v2/add', {
+    expect(mockedNavigate).toHaveBeenCalledWith('/template/add', {
       state: { languageAnchorId: '1', anchorShortcode: 'welcome_msg' },
     });
   });
@@ -229,7 +244,7 @@ test('navigates to the same page and opens the add-language draft directly via t
   fireEvent.click(within(row).getByTestId('add-language-icon'));
 
   await waitFor(() => {
-    expect(mockedNavigate).toHaveBeenCalledWith('/template-v2/add', {
+    expect(mockedNavigate).toHaveBeenCalledWith('/template/add', {
       state: { languageAnchorId: '1', anchorShortcode: 'welcome_msg', openAddLanguage: true },
     });
   });
@@ -416,7 +431,7 @@ test('shows warning notification when bulk apply throws a network error', async 
   fireEvent.change(screen.getByTestId('import'), { target: { files: [mockFile] } });
 
   await waitFor(() => {
-    expect(setNotification).toHaveBeenCalledWith('An error occured! Please check the format of the file', 'warning');
+    expect(setNotification).toHaveBeenCalledWith('An error occurred! Please check the format of the file', 'warning');
   });
 });
 

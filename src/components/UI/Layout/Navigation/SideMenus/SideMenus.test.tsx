@@ -99,7 +99,7 @@ describe('url-based menu selection', () => {
 });
 
 describe('HSM Templates menu routing', () => {
-  test('points to the old template page when templateV2Enabled is off', async () => {
+  test('points to the template page regardless of templateV2Enabled', async () => {
     renderSideMenus('/interactive-message');
 
     await waitFor(() => {
@@ -108,13 +108,29 @@ describe('HSM Templates menu routing', () => {
     expect(getMenuItem('HSM Templates')!.closest('a')).toHaveAttribute('href', '/template');
   });
 
-  test('points to the v2 template page when templateV2Enabled is on', async () => {
+  test('still points to the template page when templateV2Enabled is on', async () => {
     setOrganizationServices(JSON.stringify({ templateV2Enabled: true }));
     renderSideMenus('/interactive-message');
 
     await waitFor(() => {
       expect(getMenuItem('HSM Templates')).toBeInTheDocument();
     });
-    expect(getMenuItem('HSM Templates')!.closest('a')).toHaveAttribute('href', '/template-v2');
+    expect(getMenuItem('HSM Templates')!.closest('a')).toHaveAttribute('href', '/template');
+  });
+});
+
+describe('AI toolkit menu', () => {
+  test('is a single tab that links to /assistants', async () => {
+    renderSideMenus('/assistants');
+
+    await expectMenuSelected('AI toolkit');
+    expect(getMenuItem('AI toolkit')!.closest('a')).toHaveAttribute('href', '/assistants');
+    expect(getMenuItem('AI Assistant')).toBeUndefined();
+  });
+
+  test('stays selected inside an assistant', async () => {
+    renderSideMenus('/assistants/1');
+
+    await expectMenuSelected('AI toolkit');
   });
 });

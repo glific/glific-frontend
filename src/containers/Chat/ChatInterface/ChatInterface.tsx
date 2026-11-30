@@ -9,12 +9,18 @@ import { Loading } from 'components/UI/Layout/Loading/Loading';
 import { SEARCH_QUERY } from 'graphql/queries/Search';
 import { getUserRole } from 'context/role';
 import { setErrorMessage } from 'common/notification';
-import { COLLECTION_SEARCH_QUERY_VARIABLES, SEARCH_QUERY_VARIABLES } from 'common/constants';
+import {
+  COLLECTION_SEARCH_QUERY_VARIABLES,
+  MESSAGE_CHANNELS,
+  MessageChannel,
+  SEARCH_QUERY_VARIABLES,
+} from 'common/constants';
 import ChatConversations from '../ChatConversations/ChatConversations';
 import ChatMessages from '../ChatMessages/ChatMessages';
 import SimulatorIcon from 'assets/images/icons/Simulator.svg?react';
 import CollectionConversations from '../CollectionConversations/CollectionConversations';
 import SavedSearches from '../SavedSearches/SavedSearches';
+import ChannelSelector from '../ChannelSelector/ChannelSelector';
 import styles from './ChatInterface.module.css';
 import { getOrganizationServices } from 'services/AuthService';
 
@@ -48,6 +54,11 @@ export const ChatInterface = ({ savedSearches, collectionType }: ChatInterfacePr
   const [value, setValue] = useState(tabs[0].link);
   const [appliedFilters, setAppliedFilters] = useState<any>({});
   const isAskGlificEnabled = getOrganizationServices('askGlificEnabled');
+  const isWebChannelEnabled = getOrganizationServices('webChannelEnabled');
+  const [channel, setChannel] = useState<MessageChannel>(MESSAGE_CHANNELS.whatsapp);
+  const isWeb = isWebChannelEnabled && channel === MESSAGE_CHANNELS.web;
+  // Collections are a WhatsApp concept: there is no web equivalent to show.
+  const visibleTabs = isWeb ? tabs.filter((tab) => tab.label !== 'Collections') : tabs;
 
   let selectedContactId = params.contactId;
   let selectedCollectionId: any = params.collectionId;
@@ -119,9 +130,18 @@ export const ChatInterface = ({ savedSearches, collectionType }: ChatInterfacePr
     setSimulatorId(id);
   };
 
-  const handleTabChange = (_event: React.SyntheticEvent, newValue: string) => {
-    setValue(newValue);
-    navigate(newValue);
+  const goToTab = (link: string) => {
+    setValue(link);
+    navigate(link);
+  };
+
+  const handleTabChange = (_event: React.SyntheticEvent, newValue: string) => goToTab(newValue);
+
+  const handleChannelChange = (newChannel: MessageChannel) => {
+    setChannel(newChannel);
+    if (newChannel === MESSAGE_CHANNELS.web && selectedTab === 'collections') {
+      goToTab(tabs[0].link);
+    }
   };
 
   if (data && data.search.length === 0) {
@@ -139,6 +159,7 @@ export const ChatInterface = ({ savedSearches, collectionType }: ChatInterfacePr
         <ChatConversations
           entityId={simulatorId > 0 ? simulatorId : selectedContactId}
           setAppliedFilters={setAppliedFilters}
+          channel={isWebChannelEnabled ? channel : undefined}
         />
       );
 
@@ -155,6 +176,7 @@ export const ChatInterface = ({ savedSearches, collectionType }: ChatInterfacePr
             entityId={simulatorId > 0 ? simulatorId : selectedContactId}
             collectionId={selectedCollectionId}
             appliedFilters={appliedFilters}
+            channel={isWebChannelEnabled ? channel : undefined}
           />
         </div>
 
@@ -166,9 +188,19 @@ export const ChatInterface = ({ savedSearches, collectionType }: ChatInterfacePr
             </div>
           </div>
 
+          {isWebChannelEnabled && (
+            <div className={styles.ChannelContainer}>
+              <ChannelSelector
+                className={styles.ChannelSelectorFullWidth}
+                value={channel}
+                onChange={handleChannelChange}
+              />
+            </div>
+          )}
+
           <div className={styles.TabContainer}>
             <Tabs value={value} onChange={handleTabChange} aria-label="chat tabs">
-              {tabs.map((tab) => (
+              {visibleTabs.map((tab) => (
                 <Tab
                   key={tab.label}
                   classes={{ selected: styles.TabSelected }}

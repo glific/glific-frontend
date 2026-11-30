@@ -27,6 +27,8 @@ import { setNotification } from 'common/notification';
 import {
   CONTACTS_COLLECTION,
   is24HourWindowOver,
+  MESSAGE_CHANNELS,
+  MessageChannel,
   SEARCH_QUERY_VARIABLES,
   setVariables,
   WA_GROUPS_COLLECTION,
@@ -41,6 +43,7 @@ import { slicedString } from 'common/utils';
 import { CollectionInformation } from '../../../Collection/CollectionInformation/CollectionInformation';
 import AddToCollection from '../AddToCollection/AddToCollection';
 import StartAFlow from '../StartFlow/StartFlow';
+import WebPresence from '../WebPresence/WebPresence';
 
 import styles from './ConversationHeader.module.css';
 
@@ -62,6 +65,7 @@ export const shortenMultipleItems = (multipleItems: Array<string>) => {
 
 export interface ConversationHeaderProps {
   displayName: string;
+  channel?: MessageChannel;
   entityId?: string;
   collectionId?: string;
   handleAction: any;
@@ -82,6 +86,7 @@ export const ConversationHeader = ({
   isSimulator,
   groups,
   contact,
+  channel,
 }: ConversationHeaderProps) => {
   const [anchorEl, setAnchorEl] = useState(null);
   const open = Boolean(anchorEl);
@@ -94,6 +99,11 @@ export const ConversationHeader = ({
   const [addContactsDialogShow, setAddContactsDialogShow] = useState(false);
   const [showTerminateDialog, setShowTerminateDialog] = useState(false);
   const { t } = useTranslation();
+
+  // A web conversation has no 24 hour window, so anything derived from one — the session timer,
+  // the flow button's window check — has to take a different branch here.
+  const isWebConversation = channel === MESSAGE_CHANNELS.web;
+  const actionChannel = channel ?? MESSAGE_CHANNELS.whatsapp;
 
   let updateQuery = groups ? UPDATE_WA_GROUP_COLLECTION : UPDATE_CONTACT_COLLECTIONS;
 
@@ -126,7 +136,7 @@ export const ConversationHeader = ({
 
   // mutation to clear the chat messages of the contact
   const [clearMessages] = useMutation(CLEAR_MESSAGES, {
-    variables: { contactId: entityId },
+    variables: { contactId: entityId, channel: actionChannel },
   });
 
   let collectionOptions = [];
@@ -218,6 +228,7 @@ export const ConversationHeader = ({
         entityId={entityId}
         setShowFlowDialog={setShowFlowDialog}
         groups={groups}
+        channel={channel}
       />
     );
   }
@@ -229,7 +240,12 @@ export const ConversationHeader = ({
       if (result?.success) {
         setClearChatDialog(false);
         handleAction();
-        setNotification(t('Conversation cleared for this contact.'), 'warning');
+        setNotification(
+          isWebConversation
+            ? t('The web conversation is cleared for this contact.')
+            : t('Conversation cleared for this contact.'),
+          'warning'
+        );
       } else if (result?.errors?.length) {
         setNotification(result.errors[0].message, 'warning');
       } else {
@@ -241,11 +257,19 @@ export const ConversationHeader = ({
   };
 
   if (showClearChatDialog) {
-    const bodyContext =
-      'All the conversation data for this contact will be deleted permanently from Glific. This action cannot be undone. However, you should be able to access it in reports if you have backup configuration enabled.';
+    // Terminate and clear act on this conversation's channel alone; only the web one says so.
+    const bodyContext = isWebConversation
+      ? t(
+          'All the web conversation data for this contact will be deleted permanently from Glific. Their WhatsApp conversation is kept. This action cannot be undone.'
+        )
+      : 'All WhatsApp conversation data for this contact will be deleted permanently from Glific. This action cannot be undone. However, you should be able to access it in reports if you have backup configuration enabled.';
     dialogBox = (
       <DialogBox
-        title="Are you sure you want to clear all conversation for this contact?"
+        title={
+          isWebConversation
+            ? t('Are you sure you want to clear the web conversation for this contact?')
+            : 'Are you sure you want to clear all conversation for this contact?'
+        }
         handleOk={handleClearChatSubmit}
         handleCancel={() => setClearChatDialog(false)}
         alignButtons="center"
@@ -292,7 +316,14 @@ export const ConversationHeader = ({
   }
 
   if (showTerminateDialog) {
-    dialogBox = <TerminateFlow contactId={entityId} setDialog={setShowTerminateDialog} />;
+    dialogBox = (
+      <TerminateFlow
+        contactId={entityId}
+        setDialog={setShowTerminateDialog}
+        channel={actionChannel}
+        web={isWebConversation}
+      />
+    );
   }
 
   let flowButton: any;
@@ -311,6 +342,19 @@ export const ConversationHeader = ({
   ) : null;
 
   if (collectionId) {
+    flowButton = (
+      <Button
+        data-testid="flowButton"
+        className={styles.ListButtonPrimary}
+        onClick={() => {
+          setShowFlowDialog(true);
+        }}
+      >
+        <FlowIcon className={styles.Icon} />
+        Start a flow
+      </Button>
+    );
+  } else if (isWebConversation) {
     flowButton = (
       <Button
         data-testid="flowButton"
@@ -377,7 +421,7 @@ export const ConversationHeader = ({
       }}
     >
       <TerminateFlowIcon className={styles.Icon} />
-      Terminate flows
+      {isWebConversation ? t('Terminate web flows') : 'Terminate flows'}
     </Button>
   ) : null;
 
@@ -412,7 +456,7 @@ export const ConversationHeader = ({
   const clearConversation = entityId && (
     <Button className={styles.ListButtonPrimary} data-testid="clearChatButton" onClick={() => setClearChatDialog(true)}>
       <ClearConversation className={styles.Icon} />
-      Clear conversation
+      {isWebConversation ? t('Clear web conversation') : 'Clear conversation'}
     </Button>
   );
 
@@ -486,7 +530,7 @@ export const ConversationHeader = ({
   let contactCollections: any;
   if (selectedCollections.length > 0) {
     contactCollections = (
-      <div className={styles.SessionTimer}>
+      <div className={`${styles.SessionTimer} ${styles.Collections}`}>
         <span>Collections:</span>
         <span className={styles.CollectionsName} data-testid="collectionNames">
           {selectedCollectionsName}
@@ -496,7 +540,7 @@ export const ConversationHeader = ({
   }
 
   const timeleft: any = (
-    <div className={styles.SessionTimer} data-testid="sessionTimer">
+    <div className={`${styles.SessionTimer} ${styles.ChannelStatus}`} data-testid="sessionTimer">
       <span>Time left:</span>
       <Timer
         time={contact?.lastMessageTime}
@@ -524,17 +568,27 @@ export const ConversationHeader = ({
   // CONTACT: display session timer & Assigned to
   // COLLECTION: display contact info & Assigned to
   // GROUP: display Assigned to
-  let conversationHeaderDetails: any;
+  //
+  // These are siblings in the grid below rather than nested, so each one owns a named column and
+  // stays put when another is absent — a WhatsApp contact with no collections must not shift the
+  // timer, and a web contact must not shift anything by having presence instead of a timer.
+  let channelStatus: any;
+  let collectionInformation: any;
 
-  if (entityId) {
-    conversationHeaderDetails = (
-      <div className={styles.SessionTimerContainer}>
-        {contactCollections}
-        {!groups && timeleft}
+  if (entityId && !groups) {
+    channelStatus = isWebConversation ? (
+      <div className={styles.ChannelStatus}>
+        <WebPresence entityId={entityId} />
       </div>
+    ) : (
+      timeleft
     );
   } else if (collectionId && !groups) {
-    conversationHeaderDetails = <CollectionInformation collectionId={collectionId} />;
+    collectionInformation = (
+      <div className={styles.CollectionInformation}>
+        <CollectionInformation collectionId={collectionId} />
+      </div>
+    );
   }
 
   return (
@@ -542,25 +596,25 @@ export const ConversationHeader = ({
       <div className={styles.ConversationHeaderWrapper}>
         <div className={styles.ContactInfoContainer}>
           <div className={styles.ContactInfoWrapper}>
-            <div className={styles.InfoWrapperRight}>
-              <div className={styles.ContactDetails}>
-                <Typography className={styles.Title} variant="h6" noWrap data-testid="beneficiaryName">
-                  {slicedString(displayName, 40)}
-                </Typography>
-                <ClickAwayListener onClickAway={() => setAnchorEl(null)}>
-                  <div
-                    className={styles.Configure}
-                    data-testid="dropdownIcon"
-                    onClick={handleConfigureIconClick}
-                    onKeyPress={handleConfigureIconClick}
-                    aria-hidden
-                  >
-                    <ExpandIcon />
-                  </div>
-                </ClickAwayListener>
-              </div>
+            <div className={styles.ContactDetails}>
+              <Typography className={styles.Title} variant="h6" noWrap data-testid="beneficiaryName">
+                {slicedString(displayName, 40)}
+              </Typography>
+              <ClickAwayListener onClickAway={() => setAnchorEl(null)}>
+                <div
+                  className={styles.Configure}
+                  data-testid="dropdownIcon"
+                  onClick={handleConfigureIconClick}
+                  onKeyPress={handleConfigureIconClick}
+                  aria-hidden
+                >
+                  <ExpandIcon />
+                </div>
+              </ClickAwayListener>
             </div>
-            {conversationHeaderDetails}
+            {entityId && contactCollections}
+            {channelStatus}
+            {collectionInformation}
             <div role="button" className={styles.Chat} onKeyDown={() => showChats()} onClick={() => showChats()}>
               <IconButton className={styles.MobileIcon}>
                 <IconComponent data-testid="icon-component" />

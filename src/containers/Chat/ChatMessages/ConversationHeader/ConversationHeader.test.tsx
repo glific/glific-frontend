@@ -7,6 +7,7 @@ import {
   contactCollectionsQueryWithGroups,
   updateContactCollectionQuery,
   clearMessagesQuery,
+  clearChannelMessagesQuery,
   terminateFlowQuery,
   getExcludedContactsQuery,
 } from '../../../../mocks/Contact';
@@ -16,6 +17,8 @@ import { getPublishedFlowQuery, addFlowToContactQuery, addFlowToCollectionQuery 
 import { CONVERSATION_MOCKS } from '../../../../mocks/Chat';
 import { searchGroupQuery } from 'mocks/Groups';
 import { setNotification } from 'common/notification';
+import { MESSAGE_CHANNELS } from 'common/constants';
+import { GET_CONTACT_WEB_PRESENCE } from 'graphql/queries/Contact';
 
 const mocks = [
   ...CONVERSATION_MOCKS,
@@ -448,5 +451,144 @@ test('opens AddToCollection dialog from collection-mode add member button', asyn
 
   await waitFor(() => {
     expect(screen.getByText('Add contacts to the collection')).toBeInTheDocument();
+  });
+});
+
+describe('on a web channel conversation', () => {
+  const presenceMock = {
+    request: { query: GET_CONTACT_WEB_PRESENCE, variables: { id: '2' } },
+    result: { data: { contact: { contact: { id: '2', isWebOnline: true } } } },
+  };
+
+  const webProps = { channel: MESSAGE_CHANNELS.web };
+
+  // There is no 24 hour window on the web, so a countdown would be a number that means nothing.
+  test('presence replaces the session timer', async () => {
+    render(renderHeader([...mocks, presenceMock], webProps));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('webPresence')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByTestId('sessionTimer')).not.toBeInTheDocument();
+  });
+
+  test('a WhatsApp conversation keeps its session timer', async () => {
+    render(renderHeader());
+
+    await waitFor(() => {
+      expect(screen.getByTestId('sessionTimer')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByTestId('webPresence')).not.toBeInTheDocument();
+  });
+
+  test('starting a flow is enabled', async () => {
+    render(renderHeader([...mocks, presenceMock], webProps));
+
+    await waitFor(() => {
+      fireEvent.click(screen.getByTestId('dropdownIcon')?.querySelector('svg') as SVGElement);
+    });
+
+    fireEvent.click(screen.getByTestId('flowButton'));
+
+    await waitFor(() => {
+      expect(screen.getAllByText('Select flow')[0]).toBeInTheDocument();
+    });
+  });
+
+  // The blocks are laid out by a grid with one named column each, which only holds if they are
+  // direct children of it. Nesting any of them — as the old flex markup did — silently drops it
+  // out of its column and lets the others slide along.
+  test('the name, collections and status are siblings in the grid', async () => {
+    const { container } = render(renderHeader([...mocks, presenceMock], webProps));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('webPresence')).toBeInTheDocument();
+    });
+
+    const wrapper = container.querySelector('[class*="ContactInfoWrapper"]') as HTMLElement;
+    const cells = Array.from(wrapper.children).map((child) => child.className);
+
+    expect(cells.filter((name) => /ContactDetails/.test(name))).toHaveLength(1);
+    expect(cells.filter((name) => /ChannelStatus/.test(name))).toHaveLength(1);
+
+    // The name and the presence indicator are inside their own cells, not nested any deeper.
+    expect(screen.getByTestId('beneficiaryName').parentElement?.className).toMatch(/ContactDetails/);
+    expect(screen.getByTestId('webPresence').parentElement?.className).toMatch(/ChannelStatus/);
+  });
+
+  // The panel's selector is the only one: a second copy in the header let the two disagree about
+  // which channel was selected, and duplicated the same control a few hundred pixels apart.
+  test('the header does not offer its own channel selector', async () => {
+    render(renderHeader([...mocks, presenceMock], webProps));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('webPresence')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByTestId('conversationChannelSelector')).not.toBeInTheDocument();
+  });
+
+  const openMenu = async () => {
+    await waitFor(() => {
+      fireEvent.click(screen.getByTestId('dropdownIcon')?.querySelector('svg') as SVGElement);
+    });
+  };
+
+  test('terminating flows names the web channel and ends only its flows', async () => {
+    render(renderHeader([...mocks, presenceMock, terminateFlowQuery(false, MESSAGE_CHANNELS.web)], webProps));
+    await openMenu();
+
+    expect(screen.getByTestId('terminateButton')).toHaveTextContent('Terminate web flows');
+    fireEvent.click(screen.getByTestId('terminateButton'));
+    expect(screen.getByText('Terminate web flows!')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('ok-button'));
+
+    await waitFor(() => {
+      expect(setNotification).toHaveBeenCalledWith('Flow terminated successfully');
+    });
+  });
+
+  test('clearing names the web channel and clears only its conversation', async () => {
+    const handleAction = vi.fn();
+    render(
+      renderHeader([...mocks, presenceMock, clearChannelMessagesQuery(MESSAGE_CHANNELS.web)], {
+        ...webProps,
+        handleAction,
+      })
+    );
+    await openMenu();
+
+    expect(screen.getByTestId('clearChatButton')).toHaveTextContent('Clear web conversation');
+    fireEvent.click(screen.getByTestId('clearChatButton'));
+    fireEvent.click(screen.getByTestId('ok-button'));
+
+    await waitFor(() => {
+      expect(handleAction).toHaveBeenCalled();
+    });
+    expect(setNotification).toHaveBeenCalledWith('The web conversation is cleared for this contact.', 'warning');
+  });
+
+  test('a WhatsApp conversation keeps its labels and clears only WhatsApp', async () => {
+    const handleAction = vi.fn();
+    render(
+      renderHeader([...mocks, clearChannelMessagesQuery(MESSAGE_CHANNELS.whatsapp)], {
+        channel: MESSAGE_CHANNELS.whatsapp,
+        handleAction,
+      })
+    );
+    await openMenu();
+
+    expect(screen.getByTestId('terminateButton')).toHaveTextContent(/^Terminate flows$/);
+    expect(screen.getByTestId('clearChatButton')).toHaveTextContent(/^Clear conversation$/);
+
+    fireEvent.click(screen.getByTestId('clearChatButton'));
+    fireEvent.click(screen.getByTestId('ok-button'));
+
+    await waitFor(() => {
+      expect(handleAction).toHaveBeenCalled();
+    });
   });
 });

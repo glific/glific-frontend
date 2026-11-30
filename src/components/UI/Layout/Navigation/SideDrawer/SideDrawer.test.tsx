@@ -43,30 +43,24 @@ describe('side drawer testing', () => {
     // Todo: Fix this test
   });
 
-  describe('AI Evals menu visibility based on aiEvaluationsEnabled flag', () => {
-    const getAIEvalsMenu = () => {
+  describe('AI toolkit menu', () => {
+    it('is a single tab that opens the assistants, with no submenu', () => {
       const aiToolkit = getMenus('sideDrawer', 'Manager').find((m) => m.title === 'AI toolkit');
-      return aiToolkit?.children?.find((c) => c.title === 'AI Evals');
-    };
+      expect(aiToolkit?.path).toBe('/assistants');
+      expect(aiToolkit?.children).toBeUndefined();
+    });
+  });
+
+  describe('Data Analytics menu visibility', () => {
+    const getAnalyticsMenu = (role: string) => getMenus('sideDrawer', role).find((m) => m.title === 'Data Analytics');
 
     afterEach(() => {
       localStorage.removeItem('organizationServices');
     });
 
-    it('shows the menu item at /ai-evaluations when aiEvaluationsEnabled is true', () => {
-      setOrganizationServices(JSON.stringify({ aiEvaluationsEnabled: true }));
-      expect(getAIEvalsMenu()?.path).toBe('/ai-evaluations');
-      expect(getAIEvalsMenu()?.show).toBeFalsy();
-    });
-
-    it('hides the menu item when aiEvaluationsEnabled is false', () => {
-      setOrganizationServices(JSON.stringify({ aiEvaluationsEnabled: false }));
-      expect(getAIEvalsMenu()).toBeUndefined();
-    });
-
-    it('hides the menu item when aiEvaluationsEnabled is not set', () => {
+    it.each(['Staff', 'Manager', 'Admin', 'Glific_admin', 'Dynamic'])('shows the menu item for %s role', (role) => {
       setOrganizationServices(JSON.stringify({}));
-      expect(getAIEvalsMenu()).toBeUndefined();
+      expect(getAnalyticsMenu(role)?.path).toBe('/analytics');
     });
   });
 

@@ -1,0 +1,7 @@
+/* Scoped under .ChannelSelector so this beats SegmentedControl's own .ActiveOption, which is a
+   single class in a different module and would otherwise win or lose on stylesheet order. */
+.ChannelSelector .Active {
+  color: var(--app-color-white);
+  background-color: var(--app-color-brand-primary);
+  box-shadow: none;
+}

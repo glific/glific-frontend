@@ -84,7 +84,6 @@ export const setConfig = (uuid: any, skipValidation: boolean, isReadOnly: boolea
       contact: CONTACT_CHAT_LINK,
       optins: `${glificBase}optins`,
     },
-    copyNodeEnabled: !!services.copyNodeEnabled,
     onEvent: (event: string, properties: Record<string, any>) => {
       posthog?.capture(event, properties);
     },
@@ -110,6 +109,14 @@ export const setConfig = (uuid: any, skipValidation: boolean, isReadOnly: boolea
 
   if (services.whatsappGroupEnabled) {
     config.filters.push('groups');
+  }
+
+  if (services.bulkContactUpdateEnabled) {
+    config.filters.push('bulk_contact_fields');
+  }
+
+  if (services.bulkFlowResultsEnabled) {
+    config.filters.push('bulk_flow_results');
   }
   return config;
 };

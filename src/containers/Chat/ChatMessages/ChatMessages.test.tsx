@@ -8,9 +8,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { DEFAULT_ENTITY_LIMIT, DEFAULT_MESSAGE_LIMIT } from 'common/constants';
 import { SEARCH_QUERY } from 'graphql/queries/Search';
 import ChatMessages from './ChatMessages';
+import { MESSAGE_CHANNELS } from 'common/constants';
 import { MemoryRouter, Route, Routes, BrowserRouter as Router } from 'react-router';
 import { createMediaMessageMock, getAttachmentPermissionMock } from 'mocks/Attachment';
-import { clearMessagesQuery, contactCollectionsQuery } from 'mocks/Contact';
+import { clearChannelMessagesQuery, clearMessagesQuery, contactCollectionsQuery } from 'mocks/Contact';
 import { OrganizationStateMock } from 'mocks/Organization';
 import {
   CONVERSATION_MOCKS,
@@ -30,6 +31,7 @@ import { getBlockedContactSearchQuery, getContactSearchQuery, messages, searchQu
 import { getWhatsAppManagedPhonesStatusMock } from 'mocks/StatusBar';
 import { TEMPLATE_MOCKS } from 'mocks/Template';
 import * as Notification from 'common/notification';
+import * as ChatService from 'services/ChatService';
 
 const mockIntersectionObserver = class {
   constructor() {}
@@ -79,6 +81,7 @@ export const loadMoreQuery = (
             fields: '{}',
             bspStatus: 'SESSION_AND_HSM',
             isOrgRead: true,
+            isWebOnline: false,
           },
           group: null,
           id: 'contact_2',
@@ -115,6 +118,7 @@ export const contact = {
           fields: '{}',
           bspStatus: 'SESSION_AND_HSM',
           isOrgRead: true,
+          isWebOnline: false,
         },
         messages: messages(10, 3),
       },
@@ -131,6 +135,7 @@ export const contact = {
           fields: '{}',
           bspStatus: 'SESSION_AND_HSM',
           isOrgRead: true,
+          isWebOnline: false,
         },
         messages: [],
       },
@@ -502,6 +507,129 @@ test('send message to contact', async () => {
 
   fireEvent.click(getByTestId('sendButton'), { force: true });
 
+  await waitFor(() => {
+    expect(screen.getByText('hey')).toBeInTheDocument();
+  });
+});
+
+const cacheWithBothChannels = () => {
+  const mixedCache = new InMemoryCache({ addTypename: false });
+  mixedCache.writeQuery({
+    ...searchQuery,
+    data: {
+      search: searchQuery.data.search.map((conversation: any, index: number) =>
+        index === 0
+          ? {
+              ...conversation,
+              messages: [
+                ...messages(2, 60, 'WEB', 'sent from a browser'),
+                ...messages(2, 70, 'WHATSAPP', 'sent over whatsapp'),
+              ],
+            }
+          : conversation
+      ),
+    },
+  });
+  return mixedCache;
+};
+
+// A contact is one person across both channels, but a thread is not: a reply typed in the WhatsApp
+// view under something they said in the browser would go out on the wrong channel.
+test('a web message is not shown in the WhatsApp thread', async () => {
+  const mixedCache = cacheWithBothChannels();
+
+  const renderThread = (channel?: any) =>
+    render(
+      <MemoryRouter>
+        <MockedProvider mocks={mocks} cache={mixedCache}>
+          <ChatMessages entityId="2" channel={channel} />
+        </MockedProvider>
+      </MemoryRouter>
+    );
+
+  const { unmount } = renderThread(MESSAGE_CHANNELS.whatsapp);
+
+  await waitFor(() => expect(screen.getAllByText('sent over whatsapp').length).toBeGreaterThan(0));
+  expect(screen.queryByText('sent from a browser')).not.toBeInTheDocument();
+
+  unmount();
+
+  renderThread(MESSAGE_CHANNELS.web);
+
+  await waitFor(() => expect(screen.getAllByText('sent from a browser').length).toBeGreaterThan(0));
+  expect(screen.queryByText('sent over whatsapp')).not.toBeInTheDocument();
+});
+
+describe('clearing a conversation', () => {
+  // The channels of the messages left in the thread once the clear is written to the cache.
+  const channelsLeftAfterClearing = async (channel?: any) => {
+    const writeSpy = vi.spyOn(ChatService, 'updateConversationsCache').mockImplementation(() => {});
+    render(
+      <MemoryRouter>
+        <MockedProvider
+          mocks={[...mocks, clearChannelMessagesQuery(MESSAGE_CHANNELS.web)]}
+          cache={cacheWithBothChannels()}
+        >
+          <ChatMessages entityId="2" channel={channel} />
+        </MockedProvider>
+      </MemoryRouter>
+    );
+
+    fireEvent.click(await screen.findByTestId('dropdownIcon'));
+    fireEvent.click(screen.getByTestId('clearChatButton'));
+    fireEvent.click(screen.getByTestId('ok-button'));
+
+    await waitFor(() => expect(writeSpy).toHaveBeenCalled());
+    const [conversations] = writeSpy.mock.calls[0];
+    writeSpy.mockRestore();
+    return conversations.search[0].messages.map((message: any) => message.channel);
+  };
+
+  test('the web conversation keeps the WhatsApp messages', async () => {
+    expect(await channelsLeftAfterClearing(MESSAGE_CHANNELS.web)).toEqual(['WHATSAPP', 'WHATSAPP']);
+  });
+
+  test('without the web channel, only the WhatsApp messages go', async () => {
+    expect(await channelsLeftAfterClearing()).toEqual(['WEB', 'WEB']);
+  });
+});
+
+// The single most consequential line in this component: omit the channel and the server defaults
+// the reply to WhatsApp, sending a browser visitor a message they never consented to.
+test('a reply on the web channel says so in the mutation', async () => {
+  const webSendMock = createAndSendMessageMutation({
+    body: 'hey',
+    senderId: 1,
+    receiverId: '2',
+    flow: 'OUTBOUND',
+    interactiveTemplateId: undefined,
+    type: 'TEXT',
+    mediaId: null,
+    channel: MESSAGE_CHANNELS.web,
+  });
+
+  const { getByTestId } = render(
+    <MemoryRouter>
+      <MockedProvider mocks={[...mocks, webSendMock]} cache={cache}>
+        <ChatMessages entityId="2" channel={MESSAGE_CHANNELS.web} />
+      </MockedProvider>
+    </MemoryRouter>
+  );
+
+  const editor = screen.getByTestId('editor');
+
+  await userEvent.click(editor);
+  await userEvent.tab();
+  fireEvent.input(editor, { data: 'hey' });
+
+  await waitFor(() => {
+    expect(editor).toHaveTextContent('hey');
+  });
+
+  fireEvent.click(getByTestId('sendButton'), { force: true });
+
+  // Only the mock above matches an input carrying channel WEB, so its result arriving is the
+  // assertion — an unchannelled payload would find no mock and surface an error instead.
   await waitFor(() => {
     expect(screen.getByText('hey')).toBeInTheDocument();
   });

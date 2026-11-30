@@ -24,9 +24,10 @@ export const FILTER_ASSISTANTS = gql`
       updatedAt
       name
       status
-      liveVersionNumber
+      liveVersionLabel
       activeConfigVersionId
       cloneStatus
+      lastEvaluationSummary
     }
   }
 `;
@@ -34,21 +35,6 @@ export const FILTER_ASSISTANTS = gql`
 export const GET_ASSISTANTS_COUNT = gql`
   query CountAssistants($filter: AssistantFilter) {
     countAssistants(filter: $filter)
-  }
-`;
-
-export const GET_ASSISTANT_CONFIG_VERSIONS = gql`
-  query AssistantConfigVersions {
-    assistantConfigVersions {
-      id
-      assistantId
-      versionNumber
-      description
-      model
-      status
-      assistantName
-      kaapiUuid
-    }
   }
 `;
 
@@ -65,6 +51,7 @@ export const GET_ASSISTANT = gql`
         instructions
         status
         temperature
+        effort
         vectorStore {
           id
           vectorStoreId
@@ -86,10 +73,14 @@ export const GET_ASSISTANT_VERSIONS = gql`
   query AssistantVersions($assistantId: ID!) {
     assistantVersions(assistantId: $assistantId) {
       id
-      versionNumber
+      majorVersion
+      minorVersion
+      versionLabel
       model
       prompt
       settings
+      inputGuardrails
+      outputGuardrails
       status
       isLive
       description
@@ -107,6 +98,35 @@ export const GET_ASSISTANT_VERSIONS = gql`
           id
           fileSize
         }
+      }
+    }
+  }
+`;
+
+export const GET_ASSISTANT_MODELS = gql`
+  query AssistantModels {
+    kaapiModels {
+      modelName
+      provider
+      completionType
+      config
+      badge
+      category
+    }
+  }
+`;
+
+export const GET_KNOWLEDGE_BASE_FILE = gql`
+  query GetFile($fileId: String!) {
+    getFile(fileId: $fileId) {
+      fileId
+      filename
+      fileSize
+      uploadedAt
+      signedUrl
+      errors {
+        key
+        message
       }
     }
   }

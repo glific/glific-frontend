@@ -23,7 +23,9 @@ import { DialogBox } from 'components/UI/DialogBox/DialogBox';
 import { GET_TAGS } from 'graphql/queries/Tags';
 import { GET_HSM_CATEGORIES, GET_TEMPLATES_COUNT } from 'graphql/queries/Template';
 import { BULK_APPLY_TEMPLATES, SYNC_HSM_TEMPLATES } from 'graphql/mutations/Template';
+import { getOrganizationServices } from 'services/AuthService';
 
+import { TemplateLibraryModal } from '../TemplateLibraryModal/TemplateLibraryModal';
 import styles from './HSMListV2.module.css';
 import {
   categoryLabel,
@@ -53,6 +55,8 @@ const HSMListV2 = () => {
   const [collapseOpen, setCollapseOpen] = useState(false);
   const [collapseRow, setCollapseRow] = useState('');
   const [refreshList, setRefreshList] = useState(false);
+  const [showLibrary, setShowLibrary] = useState(false);
+  const isTemplateLibraryEnabled = getOrganizationServices('templateLibraryEnabled');
   const importCancelledRef = useRef(false);
 
   const { data: tagsData } = useQuery(GET_TAGS, { variables: {}, fetchPolicy: 'network-only' });
@@ -128,7 +132,7 @@ const HSMListV2 = () => {
         }
       } catch {
         if (!importCancelledRef.current) {
-          setNotification(t('An error occured! Please check the format of the file'), 'warning');
+          setNotification(t('An error occurred! Please check the format of the file'), 'warning');
         }
       } finally {
         if (!importCancelledRef.current) setImporting(false);
@@ -138,24 +142,24 @@ const HSMListV2 = () => {
 
   const navigateToCreate = () => {
     if (selectedTag?.label) {
-      navigate('/template-v2/add', { state: { tag: selectedTag } });
+      navigate('/template/add', { state: { tag: selectedTag } });
     } else {
-      navigate('/template-v2/add');
+      navigate('/template/add');
     }
   };
   const button = { show: true, label: t('Create'), action: navigateToCreate };
 
   const handleView = (id: any, item: any) =>
-    navigate('/template-v2/add', {
+    navigate('/template/add', {
       state: { languageAnchorId: id, anchorShortcode: item.shortcode },
     });
 
   const handleAddLanguage = (id: any, item: any) =>
-    navigate('/template-v2/add', {
+    navigate('/template/add', {
       state: { languageAnchorId: id, anchorShortcode: item.shortcode, openAddLanguage: true },
     });
 
-  const setCopyDialog = (id: any) => navigate('/template-v2/add', { state: { mode: 'copy', sourceId: id } });
+  const setCopyDialog = (id: any) => navigate('/template/add', { state: { mode: 'copy', sourceId: id } });
 
   const copyUuid = (_id: string, item: any) => {
     if (item.bspId) {
@@ -244,19 +248,32 @@ const HSMListV2 = () => {
       data-testid="syncHsm"
       onClick={handleSync}
     >
-      {t('SYNC HSM')}
+      {t('Sync HSM')}
+    </Button>
+  );
+
+  const templateLibraryButton = (
+    <Button
+      variant="outlined"
+      color="primary"
+      className={styles.HsmUpdates}
+      data-testid="templateLibrary"
+      onClick={() => setShowLibrary(true)}
+    >
+      {t('Template library')}
     </Button>
   );
 
   const secondaryButton = (
     <div className={styles.SecondaryButton}>
-      {syncHSMButton}
       <div className={styles.ImportButton}>
         <a href={BULK_APPLY_SAMPLE_LINK} target="_blank" rel="noreferrer" className={styles.HelperText}>
           {t('View Sample')}
         </a>
         <ImportButton title={t('Bulk apply')} onImport={handleStartImport} afterImport={handleBulkApply} />
       </div>
+      {syncHSMButton}
+      {isTemplateLibraryEnabled && templateLibraryButton}
     </div>
   );
 
@@ -323,6 +340,7 @@ const HSMListV2 = () => {
 
   return (
     <>
+      {isTemplateLibraryEnabled && <TemplateLibraryModal open={showLibrary} onClose={() => setShowLibrary(false)} />}
       {importing && (
         <DialogBox
           title={t('Processing your file')}

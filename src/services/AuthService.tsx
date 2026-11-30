@@ -1,5 +1,4 @@
 import axios from 'axios';
-import { setErrorMessage } from 'common/notification';
 
 import { VITE_GLIFIC_AUTHENTICATION_API } from 'config';
 import setLogs from 'config/logs';
@@ -22,12 +21,14 @@ type ServiceType =
   | 'whatsappGroupEnabled'
   | 'certificateEnabled'
   | 'askGlificEnabled'
+  | 'webChannelEnabled'
   | 'whatsappFormsEnabled'
-  | 'aiEvaluationsEnabled'
-  | 'copyNodeEnabled'
+  | 'aiGuardrailEnabled'
   | 'promptGeneratorEnabled'
-  | 'supersetEnabled'
-  | 'templateV2Enabled';
+  | 'templateV2Enabled'
+  | 'templateLibraryEnabled'
+  | 'bulkContactUpdateEnabled'
+  | 'bulkFlowResultsEnabled';
 
 // get the current authentication session
 export const getAuthSession = (element?: string) => {
@@ -274,28 +275,4 @@ export const setAuthHeaders = () => {
   })(XMLHttpRequest.prototype.send);
 
   return { xmlSend, fetch, xmlOpen };
-};
-
-export const checkOrgStatus = (status: any) => {
-  if (status === 'suspended') {
-    setErrorMessage(
-      {
-        message:
-          'Your account is suspended or paused by your team. In case of any concerns, please reach out to us on support@glific.org.',
-      },
-      'Account Suspended'
-    );
-    return false;
-  } else if (status === 'forced_suspension') {
-    setErrorMessage(
-      {
-        message:
-          'Your account has been suspended or paused due to a pending payment from your team. Kindly make the payment at your earliest convenience to resume your account. In case of any concerns, please reach out to us on support@glific.org.',
-      },
-      'Account Suspended'
-    );
-    return false;
-  }
-
-  return true;
 };

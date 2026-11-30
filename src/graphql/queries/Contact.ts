@@ -122,6 +122,10 @@ export const GET_CONTACT_DETAILS = gql`
         }
         phone
         maskedPhone
+        identities {
+          id
+          channel
+        }
         status
         lastMessageAt
         groups {
@@ -146,6 +150,7 @@ export const GET_CONTACT_HISTORY = gql`
   query ContactHistory($filter: ContactsHistoryFilter, $opts: Opts) {
     contactHistory(filter: $filter, opts: $opts) {
       id
+      channel
       eventDatetime
       eventLabel
       eventMeta
@@ -205,6 +210,19 @@ export const GET_CONTACT_STATUS = gql`
     contact(id: $id) {
       contact {
         status
+      }
+    }
+  }
+`;
+
+// Presence is ephemeral, node-local state on the server: there is no subscription for it, so the
+// header polls while a web conversation is open rather than showing a value that silently ages.
+export const GET_CONTACT_WEB_PRESENCE = gql`
+  query contactWebPresence($id: ID!) {
+    contact(id: $id) {
+      contact {
+        id
+        isWebOnline
       }
     }
   }

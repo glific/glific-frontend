@@ -136,12 +136,24 @@ export const GET_ORGANIZATION_SERVICES = gql`
       whatsappGroupEnabled
       certificateEnabled
       askGlificEnabled
+      webChannelEnabled
       whatsappFormsEnabled
-      aiEvaluationsEnabled
-      copyNodeEnabled
+      aiGuardrailEnabled
       promptGeneratorEnabled
-      supersetEnabled
       templateV2Enabled
+      templateLibraryEnabled
+      bulkContactUpdateEnabled
+      bulkFlowResultsEnabled
+    }
+  }
+`;
+
+export const GET_ORGANIZATION_SHORTCODE = gql`
+  query organizationShortcode {
+    organization {
+      organization {
+        shortcode
+      }
     }
   }
 `;

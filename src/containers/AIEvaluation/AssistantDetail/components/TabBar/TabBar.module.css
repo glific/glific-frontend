@@ -1,0 +1,77 @@
+.Tabs {
+  display: flex;
+  align-items: stretch;
+  gap: var(--app-space-3xl);
+  margin: 0 var(--app-space-3xl);
+  padding: var(--app-space-xl) var(--app-space-2xs) 0;
+  flex-shrink: 0;
+  overflow-x: auto;
+  position: relative;
+}
+
+.Tabs::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background-color: var(--app-color-border);
+}
+
+.Tab {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  padding: 0 0 var(--app-space-lg);
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+  font-size: var(--app-font-size-sm);
+  font-weight: 500;
+  color: var(--app-color-text-tertiary);
+  font-family: inherit;
+}
+
+.Tab:hover {
+  color: var(--app-color-text-heading);
+}
+
+.ActiveTab {
+  color: var(--app-color-text-heading);
+  font-weight: 700;
+  border-bottom-color: var(--app-color-brand-primary);
+}
+
+span.NewTag {
+  margin: 0;
+}
+
+.TabDirtyDot {
+  width: var(--app-size-dot);
+  height: var(--app-size-dot);
+  border-radius: 50%;
+  background-color: var(--app-color-attention);
+}
+
+.TabRunningDot {
+  width: var(--app-size-dot);
+  height: var(--app-size-dot);
+  border-radius: 50%;
+  flex-shrink: 0;
+  background-color: var(--app-color-brand-primary);
+  animation: breathe 1.6s ease-in-out infinite;
+}
+
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}

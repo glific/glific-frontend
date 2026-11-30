@@ -65,6 +65,9 @@ export const PUBLISH_FLOW = gql`
       success
       errors {
         message
+        category
+        blocking
+        nodeUuid
       }
     }
   }
@@ -79,8 +82,8 @@ export const ADD_FLOW_TO_COLLECTION = gql`
 `;
 
 export const ADD_FLOW_TO_CONTACT = gql`
-  mutation startContactFlow($flowId: ID!, $contactId: ID!) {
-    startContactFlow(flowId: $flowId, contactId: $contactId) {
+  mutation startContactFlow($flowId: ID!, $contactId: ID!, $channel: MessageChannelEnum) {
+    startContactFlow(flowId: $flowId, contactId: $contactId, channel: $channel) {
       success
     }
   }
@@ -172,8 +175,8 @@ export const IMPORT_FLOW_LOCALIZATIONS = gql`
 `;
 
 export const TERMINATE_FLOW = gql`
-  mutation TerminateContactFlows($contactId: ID!) {
-    terminateContactFlows(contactId: $contactId) {
+  mutation TerminateContactFlows($contactId: ID!, $channel: MessageChannelEnum) {
+    terminateContactFlows(contactId: $contactId, channel: $channel) {
       success
       errors {
         message

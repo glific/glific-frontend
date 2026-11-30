@@ -1,0 +1,34 @@
+.DirtyActions {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  flex-shrink: 0;
+}
+
+.UnsavedPill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  padding: var(--app-space-2xs) var(--app-space-sm);
+  border: 1px solid rgb(var(--app-color-amber-primary-rgb) / 40%);
+  border-radius: var(--app-radius-pill);
+  background-color: rgb(var(--app-color-amber-primary-rgb) / 10%);
+  color: var(--app-color-attention);
+  font-size: var(--app-font-size-sm);
+  font-weight: 600;
+}
+
+.UnsavedDot {
+  width: 0.3125rem;
+  height: 0.3125rem;
+  border-radius: 50%;
+  background-color: var(--app-color-attention);
+}
+
+.CloseButton,
+.PublishButton {
+  flex-shrink: 0;
+  margin-right: 0 !important;
+  border-radius: var(--app-radius-pill) !important;
+  text-transform: none !important;
+}

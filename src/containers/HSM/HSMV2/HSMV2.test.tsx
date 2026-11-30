@@ -17,6 +17,8 @@ import {
   translateSessionTemplateMock,
   translateSessionTemplateErrorMock,
   translateSessionTemplateResultErrorMock,
+  templateLibraryData,
+  templateLibraryMock,
 } from 'mocks/Template';
 import { WHATSAPP_FORM_MOCKS } from 'mocks/WhatsAppForm';
 import { uploadMediaSuccessMock, uploadMediaFailureMock, createMediaMessageMock } from 'mocks/Attachment';
@@ -80,7 +82,6 @@ describe('HSMV2 edit mode', () => {
       </MockedProvider>
     );
 
-    // the detail form is collapsed until a language row's "View" is clicked.
     await waitFor(() => {
       expect(screen.getByTestId('view-language-1')).toBeInTheDocument();
     });
@@ -127,9 +128,6 @@ describe('HSMV2 edit mode', () => {
   });
 
   test('copy mode prefixes the label with "Copy of" and leaves the element name blank', async () => {
-    // copy is a create-from-source flow, so it lives on /add with the source
-    // id in navigation state — not on a /:id route (there's no "edit" for an
-    // HSM, only view; a real /:id route always renders read-only).
     const MOCKS = [...mocks, getHSMTemplateTypeText, getHSMTemplateTypeText, ...CREATE_SESSION_TEMPLATE_MOCK];
     render(
       <MockedProvider mocks={MOCKS} addTypename={false}>
@@ -145,8 +143,6 @@ describe('HSMV2 edit mode', () => {
       expect(screen.getByText('Copy HSM Template')).toBeInTheDocument();
     });
 
-    // shortcode/isActive aren't carried over in copy mode — only the label is prefilled
-    // (with a "Copy of" prefix), so the user has to type a fresh element name.
     await waitFor(() => {
       expect(screen.getAllByRole('textbox')[0]).toHaveValue('');
     });
@@ -154,7 +150,7 @@ describe('HSMV2 edit mode', () => {
 });
 
 describe('HSMV2 add mode', () => {
-  const MOCKS = [...mocks, ...WHATSAPP_FORM_MOCKS, ...CREATE_SESSION_TEMPLATE_MOCK];
+  const MOCKS = [...mocks, ...WHATSAPP_FORM_MOCKS, ...CREATE_SESSION_TEMPLATE_MOCK, templateLibraryMock()];
   const template = (
     <MockedProvider mocks={MOCKS} addTypename={false}>
       <MemoryRouter>
@@ -174,19 +170,12 @@ describe('HSMV2 add mode', () => {
 
     expect(screen.getByTestId('back-button')).toBeInTheDocument();
     expect(screen.getByTestId('simulator-container')).toBeInTheDocument();
-
-    // there's no separate Title field — the backend derives it from shortcode + language.
     expect(screen.queryByPlaceholderText('Title')).not.toBeInTheDocument();
 
-    // creating an HSM here always creates a brand new template — the "translate
-    // existing HSM" flow (and its element-name dropdown) lives elsewhere.
     expect(screen.queryByText('Translate existing HSM?')).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText('Element name').tagName).toBe('INPUT');
-
-    // category tiles are rendered from the dynamic category list
     expect(screen.getByText('Account_update')).toBeInTheDocument();
 
-    // interactive button type tiles
     expect(screen.getByText('Quick Reply')).toBeInTheDocument();
     expect(screen.getByText('Call to Action')).toBeInTheDocument();
 
@@ -199,6 +188,186 @@ describe('HSMV2 add mode', () => {
     expect(screen.getByText('Media Attachment')).toBeInTheDocument();
     expect(screen.getByText('Organization & Tags')).toBeInTheDocument();
     expect(screen.getByTestId('help-icon')).toBeInTheDocument();
+  });
+
+  test('the "Template library" button opens the library modal and applies the picked template on the same page', async () => {
+    setOrganizationServices('{"__typename":"OrganizationServicesResult","templateLibraryEnabled":true}');
+    render(template);
+
+    await waitFor(() => {
+      expect(screen.getByText('Create a new HSM Template')).toBeInTheDocument();
+    });
+
+    expect(screen.queryByTestId('dialogTitle')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('templateLibrary'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('dialogTitle')).toHaveTextContent('Template Library');
+    });
+
+    const libraryEntry = templateLibraryData[1];
+    fireEvent.click(await screen.findByTestId(`library-group-header-${libraryEntry.usecase}`));
+    fireEvent.click(await screen.findByTestId(`library-entry-${libraryEntry.elementName}`));
+    fireEvent.click(screen.getByTestId('ok-button'));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('dialogTitle')).not.toBeInTheDocument();
+    });
+
+    await waitFor(() => {
+      const editorText = screen.getByTestId('editor-body').textContent || '';
+      expect(editorText).toContain(libraryEntry.body);
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('simulatorMessage')).toHaveTextContent(libraryEntry.body);
+    });
+  });
+
+  test("picking a different template fully replaces the previous one — stale language, body, and buttons don't linger", async () => {
+    const firstEntry = {
+      elementName: 'order_shipped_marathi',
+      category: 'UTILITY',
+      body: 'तुमची ऑर्डर पाठवली आहे.',
+      languageCode: 'mr',
+      containerMeta: JSON.stringify({
+        buttons: [{ type: 'URL', text: 'Track Order', url: 'https://example.com/track' }],
+      }),
+    };
+    const MOCKS = [
+      ...mocks,
+      ...WHATSAPP_FORM_MOCKS,
+      ...CREATE_SESSION_TEMPLATE_MOCK,
+      templateLibraryMock([firstEntry]),
+      templateLibraryMock(),
+    ];
+
+    setOrganizationServices('{"__typename":"OrganizationServicesResult","templateLibraryEnabled":true}');
+    render(
+      <MockedProvider mocks={MOCKS} addTypename={false}>
+        <MemoryRouter>
+          <HSMV2 />
+        </MemoryRouter>
+      </MockedProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Create a new HSM Template')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('templateLibrary'));
+    await waitFor(() => {
+      expect(screen.getByTestId('dialogTitle')).toHaveTextContent('Template Library');
+    });
+    fireEvent.click(await screen.findByTestId('library-group-header-OTHER'));
+    fireEvent.click(await screen.findByTestId(`library-entry-${firstEntry.elementName}`));
+    fireEvent.click(screen.getByTestId('ok-button'));
+
+    await waitFor(() => {
+      const editorText = screen.getByTestId('editor-body').textContent || '';
+      expect(editorText).toContain(firstEntry.body);
+    });
+    await waitFor(() => {
+      expect(screen.getAllByRole('combobox')[0]).toHaveValue('Marathi');
+    });
+    expect(screen.getByDisplayValue('Track Order')).toBeInTheDocument();
+
+    // pick a second, buttonless English template without reloading the page
+    fireEvent.click(screen.getByTestId('templateLibrary'));
+    await waitFor(() => {
+      expect(screen.getByTestId('dialogTitle')).toHaveTextContent('Template Library');
+    });
+    const secondEntry = templateLibraryData[1];
+    fireEvent.click(await screen.findByTestId(`library-group-header-${secondEntry.usecase}`));
+    fireEvent.click(await screen.findByTestId(`library-entry-${secondEntry.elementName}`));
+    fireEvent.click(screen.getByTestId('ok-button'));
+
+    await waitFor(() => {
+      const editorText = screen.getByTestId('editor-body').textContent || '';
+      expect(editorText).toContain(secondEntry.body);
+    });
+
+    const editorText = screen.getByTestId('editor-body').textContent || '';
+    expect(editorText).not.toContain(firstEntry.body);
+    expect(screen.queryByDisplayValue('Track Order')).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.getAllByRole('combobox')[0]).toHaveValue('English');
+    });
+  });
+
+  test('arriving from the Template Library prefills the body, sample variable value, and both Call-to-Action buttons, without the button-type effect clobbering them', async () => {
+    const libraryTemplate = {
+      elementName: 'order_shipped_1',
+      category: 'ACCOUNT_UPDATE',
+      body: 'Hi {{1}}, your order has shipped.',
+      languageCode: 'en',
+      containerMeta: JSON.stringify({
+        footer: 'Team support',
+        sampleText: 'Hi [John], your order has shipped.',
+        buttons: [
+          { type: 'PHONE_NUMBER', text: 'Call Us', phone_number: '+1234567890' },
+          { type: 'URL', text: 'Track Order', url: 'https://example.com/track' },
+        ],
+      }),
+    };
+
+    render(
+      <MockedProvider mocks={MOCKS} addTypename={false}>
+        <MemoryRouter initialEntries={[{ pathname: '/add', state: { libraryTemplate } }]}>
+          <HSMV2 />
+        </MemoryRouter>
+      </MockedProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Create a new HSM Template')).toBeInTheDocument();
+    });
+
+    await waitFor(() => {
+      const editorText = screen.getByTestId('editor-body').textContent || '';
+      expect(editorText).toContain('Hi {{1}}, your order has shipped.');
+    });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('simulatorMessage')).toHaveTextContent('Hi [John], your order has shipped.');
+    });
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('Call Us')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('+1234567890')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('Track Order')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('https://example.com/track')).toBeInTheDocument();
+    });
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('John')).toBeInTheDocument();
+    });
+  });
+
+  test('arriving from the Template Library with a non-English entry selects that language instead of defaulting to English', async () => {
+    const libraryTemplate = {
+      elementName: 'account_balance_hi',
+      category: 'ACCOUNT_UPDATE',
+      body: 'Namaste {{1}}.',
+      languageCode: 'mr',
+      containerMeta: JSON.stringify({}),
+    };
+
+    render(
+      <MockedProvider mocks={MOCKS} addTypename={false}>
+        <MemoryRouter initialEntries={[{ pathname: '/add', state: { libraryTemplate } }]}>
+          <HSMV2 />
+        </MemoryRouter>
+      </MockedProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Create a new HSM Template')).toBeInTheDocument();
+    });
+
+    await waitFor(() => {
+      expect(screen.getAllByRole('combobox')[0]).toHaveValue('Marathi');
+    });
   });
 
   test('submit button stays disabled until all required fields (element name, message, category) are filled', async () => {
@@ -435,7 +604,6 @@ describe('HSMV2 add mode', () => {
     fireEvent.click(screen.getByText('Upload File'));
     expect(screen.getByText('Click to upload or drag and drop')).toBeInTheDocument();
     expect(screen.getByText('PDF (max 16MB)')).toBeInTheDocument();
-    // the Document tile should remain selected while the upload method is active
     expect(screen.getByText('Document').closest('button')?.className).toMatch(/TileSelected/);
 
     setOrganizationServices('{"__typename":"OrganizationServicesResult","googleCloudStorage":false}');
@@ -674,7 +842,9 @@ describe('HSMV2 add mode', () => {
     });
 
     fireEvent.click(screen.getByText('Call to Action'));
-    fireEvent.click(screen.getByText('Phone number'));
+    // the type-selector chip, not the "Phone number" value-field label that
+    // also appears once this row defaults to that type
+    fireEvent.click(screen.getByRole('button', { name: 'Phone number' }));
     fireEvent.change(screen.getByPlaceholderText('e.g., Call Us'), { target: { value: 'Call me' } });
     fireEvent.change(screen.getByPlaceholderText('+91 98765 43210'), { target: { value: '9876543210' } });
 
@@ -691,10 +861,10 @@ describe('HSMV2 add mode', () => {
   test('clicking the back icon navigates back to the HSM list', async () => {
     render(
       <MockedProvider mocks={[...mocks, ...WHATSAPP_FORM_MOCKS]} addTypename={false}>
-        <MemoryRouter initialEntries={['/template-v2/add']}>
+        <MemoryRouter initialEntries={['/template/add']}>
           <Routes>
-            <Route path="/template-v2/add" element={<HSMV2 />} />
-            <Route path="/template-v2" element={<div>HSM list page</div>} />
+            <Route path="/template/add" element={<HSMV2 />} />
+            <Route path="/template" element={<div>HSM list page</div>} />
           </Routes>
         </MemoryRouter>
       </MockedProvider>
@@ -774,11 +944,24 @@ describe('HSMV2 language versions', () => {
       status: 'PENDING',
     },
   ];
-  // HSMV2 fetches its own family by the anchor's shortcode instead of
-  // relying on navigation state (see HSMListV2.tsx) — getHSMTemplateTypeText
-  // (the default anchor mock, id '1') has shortcode 'account_balance'.
   const familyFetchMock = (variants: any[] = familyVariants) =>
     sessionTemplatesV2Mock({ isHsm: true, shortcode: 'account_balance' }, variants, familyFetchOpts);
+
+  const renderHSMV2 = (
+    MOCKS: any[],
+    { languageAnchorId = '1', anchorShortcode = 'account_balance', routeState = {} } = {}
+  ) =>
+    render(
+      <MockedProvider mocks={MOCKS} addTypename={false}>
+        <MemoryRouter
+          initialEntries={[{ pathname: '/add', state: { languageAnchorId, anchorShortcode, ...routeState } }]}
+        >
+          <Routes>
+            <Route path="/add" element={<HSMV2 />} />
+          </Routes>
+        </MemoryRouter>
+      </MockedProvider>
+    );
 
   test('the dedicated /:id/edit route shows the language versions summary read-only, with the Add new language option available', async () => {
     const MOCKS = [...mocks, getHSMTemplateTypeText, familyFetchMock()];
@@ -891,17 +1074,7 @@ describe('HSMV2 language versions', () => {
       familyFetchMock(),
       deleteTemplateMock('2'),
     ];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(within(screen.getByTestId('status-tab-Approved')).getByText('1')).toBeInTheDocument();
@@ -938,7 +1111,7 @@ describe('HSMV2 language versions', () => {
         >
           <Routes>
             <Route path="/add" element={<HSMV2 />} />
-            <Route path="/template-v2" element={<div>HSM list page</div>} />
+            <Route path="/template" element={<div>HSM list page</div>} />
           </Routes>
         </MemoryRouter>
       </MockedProvider>
@@ -962,17 +1135,7 @@ describe('HSMV2 language versions', () => {
       { id: '3', language: { id: '3', label: 'Spanish', locale: 'es' }, category: 'UTILITY', status: 'REJECTED' },
     ];
     const MOCKS = [...mocks, ...WHATSAPP_FORM_MOCKS, getHSMTemplateTypeText, familyFetchMock(variantsWithRejected)];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(within(screen.getByTestId('status-tab-Rejected')).getByText('1')).toBeInTheDocument();
@@ -993,22 +1156,7 @@ describe('HSMV2 language versions', () => {
       familyFetchMock(anchorOnly),
       familyFetchMock(anchorOnly),
     ];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[
-            {
-              pathname: '/add',
-              state: { languageAnchorId: '1', anchorShortcode: 'account_balance', openAddLanguage: true },
-            },
-          ]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS, { routeState: { openAddLanguage: true } });
 
     await waitFor(() => {
       expect(screen.getByTestId('auto-translate-button')).toBeInTheDocument();
@@ -1053,23 +1201,9 @@ describe('HSMV2 language versions', () => {
   });
 
   test('"Add new language" prefills the draft from the anchor template and unlocks the Language field', async () => {
-    // only the anchor itself here (not familyVariants' PENDING Hindi/Marathi
-    // row) — excludeLanguageIds is now derived from the family list, so
-    // Marathi needs to still be free for this test to exercise "the anchor's
-    // own language is excluded, everything else isn't".
     const anchorOnly = [familyVariants[0]];
     const MOCKS = [...mocks, ...WHATSAPP_FORM_MOCKS, getHSMTemplateTypeText, familyFetchMock(anchorOnly)];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(screen.getByText('Language versions')).toBeInTheDocument();
@@ -1098,17 +1232,7 @@ describe('HSMV2 language versions', () => {
   test('shows the English source reference and prompts to pick a language when Auto-translate is clicked without one', async () => {
     const anchorOnly = [familyVariants[0]];
     const MOCKS = [...mocks, ...WHATSAPP_FORM_MOCKS, getHSMTemplateTypeText, familyFetchMock(anchorOnly)];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
@@ -1138,20 +1262,112 @@ describe('HSMV2 language versions', () => {
     expect(screen.queryByDisplayValue('footer')).not.toBeInTheDocument();
   });
 
+  test('starting "Add new language" from a non-English anchor shows that language on the reference chips, not English', async () => {
+    const anchorOnly = [{ ...familyVariants[1], language: { id: '2', label: 'Marathi', locale: 'mr' } }];
+    const marathiAnchorMock = templateEditMock('2', {
+      hasButtons: true,
+      buttons: JSON.stringify([{ type: 'PHONE_NUMBER', text: 'Call Us', phone_number: '1234567890' }]),
+      buttonType: 'CALL_TO_ACTION',
+      language: { __typename: 'Language', id: '2', label: 'Marathi' },
+    });
+    const MOCKS = [...mocks, ...WHATSAPP_FORM_MOCKS, marathiAnchorMock, familyFetchMock(anchorOnly)];
+    renderHSMV2(MOCKS, { languageAnchorId: '2' });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('add-language-link'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Marathi — source reference')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('English — source reference')).not.toBeInTheDocument();
+
+    const footerReference = screen.getByTestId('footer-source-reference');
+    expect(within(footerReference).getByText('Marathi:')).toBeInTheDocument();
+
+    const buttonReference = screen.getByTestId('button-source-reference');
+    expect(within(buttonReference).getByText('Marathi:')).toBeInTheDocument();
+  });
+
+  test('starting "Add new language" from an anchor with no language falls back to English on the reference chips', async () => {
+    const anchorOnly = [familyVariants[0]];
+    const MOCKS = [...mocks, ...WHATSAPP_FORM_MOCKS, getHSMTemplateNullLanguage, familyFetchMock(anchorOnly)];
+    renderHSMV2(MOCKS);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('add-language-link'));
+
+    await waitFor(() => {
+      expect(screen.getByText('English — source reference')).toBeInTheDocument();
+    });
+
+    const footerReference = screen.getByTestId('footer-source-reference');
+    expect(within(footerReference).getByText('English:')).toBeInTheDocument();
+  });
+
+  test('clicking Auto-translate omits footer and buttons from the request when the anchor has neither', async () => {
+    const anchorOnly = [familyVariants[0]];
+    const anchorBody = 'Simple message with no variables or footer.';
+    const noExtrasMock = templateEditMock('1', {
+      body: anchorBody,
+      example: anchorBody,
+      footer: null,
+      hasButtons: false,
+      buttons: null,
+      buttonType: null,
+    });
+    const MOCKS = [
+      ...mocks,
+      ...WHATSAPP_FORM_MOCKS,
+      noExtrasMock,
+      familyFetchMock(anchorOnly),
+      translateSessionTemplateMock(
+        {
+          languageId: '2',
+          templateId: '1',
+          body: anchorBody,
+          footer: undefined,
+          buttons: undefined,
+        },
+        { body: 'translated message' }
+      ),
+    ];
+    renderHSMV2(MOCKS);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('add-language-link'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auto-translate-button')).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId('footer-source-reference')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('button-source-reference')).not.toBeInTheDocument();
+
+    const autocompletes = screen.getAllByTestId('autocomplete-element');
+    autocompletes[0].focus();
+    fireEvent.keyDown(autocompletes[0], { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByText('Marathi'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auto-translate-button')).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByTestId('auto-translate-button'));
+
+    await waitFor(() => {
+      const editorText = screen.getByTestId('editor-body').textContent || '';
+      expect(editorText).toContain('translated message');
+    });
+  });
+
   test('keeps the English source reference after clicking "Add new language" a second time', async () => {
     const anchorOnly = [familyVariants[0]];
     const MOCKS = [...mocks, ...WHATSAPP_FORM_MOCKS, getHSMTemplateTypeText, familyFetchMock(anchorOnly)];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
@@ -1181,17 +1397,7 @@ describe('HSMV2 language versions', () => {
     // setStates), so it's already visible without any extra clicks.
     const anchorOnly = [familyVariants[0]];
     const MOCKS = [...mocks, ...WHATSAPP_FORM_MOCKS, getHSMTemplateTypeText, familyFetchMock(anchorOnly)];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
@@ -1218,17 +1424,7 @@ describe('HSMV2 language versions', () => {
     // not translatable button text.
     const anchorOnly = [familyVariants[0]];
     const MOCKS = [...mocks, ...WHATSAPP_FORM_MOCKS, getHSMTemplateTypeText, familyFetchMock(anchorOnly)];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
@@ -1270,28 +1466,21 @@ describe('HSMV2 language versions', () => {
       translateSessionTemplateMock(
         {
           languageId: '2',
+          templateId: '1',
           body: anchorBody,
           footer: 'footer',
-          buttons: ['View Account Balance', 'View Mini Statement'],
+          // the anchor's own {{1}} sample value ("003", from its example field)
+          // rides along after the button texts and gets split back out by position.
+          buttons: ['View Account Balance', 'View Mini Statement', '003'],
         },
         {
           body: 'मराठी अनुवादित संदेश',
           footer: 'मराठी पादलेख',
-          buttons: ['खाता शेष देखें', 'मिनी स्टेटमेंट देखें'],
+          buttons: ['खाता शेष देखें', 'मिनी स्टेटमेंट देखें', '००३'],
         }
       ),
     ];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
@@ -1319,7 +1508,182 @@ describe('HSMV2 language versions', () => {
     // the quick-reply button drafts also get filled with the translated text.
     expect(screen.getByDisplayValue('खाता शेष देखें')).toBeInTheDocument();
     expect(screen.getByDisplayValue('मिनी स्टेटमेंट देखें')).toBeInTheDocument();
+    // ...and so does the {{1}} variable's value, alongside its English reference.
+    expect(screen.getByDisplayValue('००३')).toBeInTheDocument();
     expect(setNotification).toHaveBeenCalledWith('Content translated — review and adjust before submitting.');
+  });
+
+  test('clicking Auto-translate updates the source reference chip when the response identifies the real source language, and clears the footer when the response has none', async () => {
+    const anchorOnly = [familyVariants[0]];
+    const anchorBody =
+      'You can now view your Account Balance or Mini statement for Account ending with {{1}} simply by selecting one of the options below.';
+    const MOCKS = [
+      ...mocks,
+      ...WHATSAPP_FORM_MOCKS,
+      getHSMTemplateTypeText,
+      familyFetchMock(anchorOnly),
+      translateSessionTemplateMock(
+        {
+          languageId: '2',
+          templateId: '1',
+          body: anchorBody,
+          footer: 'footer',
+          buttons: ['View Account Balance', 'View Mini Statement', '003'],
+        },
+        {
+          body: '',
+          footer: null,
+          buttons: [],
+          sourceLanguage: { id: '3', label: 'Hinglish' },
+        }
+      ),
+    ];
+    renderHSMV2(MOCKS);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('add-language-link'));
+
+    await waitFor(() => {
+      expect(screen.getByText('English — source reference')).toBeInTheDocument();
+    });
+
+    const autocompletes = screen.getAllByTestId('autocomplete-element');
+    autocompletes[0].focus();
+    fireEvent.keyDown(autocompletes[0], { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByText('Marathi'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auto-translate-button')).not.toBeDisabled();
+    });
+
+    fireEvent.click(screen.getByTestId('auto-translate-button'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Hinglish — source reference')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('English — source reference')).not.toBeInTheDocument();
+    expect(screen.getByTestId('footer-source-reference')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('footer')).not.toBeInTheDocument();
+    expect(setNotification).toHaveBeenCalledWith('Content translated — review and adjust before submitting.');
+  });
+
+  test('clicking Auto-translate from a non-English anchor sends that language as the source, not a hardcoded English', async () => {
+    const anchorOnly = [{ ...familyVariants[1], language: { id: '2', label: 'Marathi', locale: 'mr' } }];
+    const anchorBody =
+      'You can now view your Account Balance or Mini statement for Account ending with {{1}} simply by selecting one of the options below.';
+    const marathiAnchorMock = templateEditMock('2', {
+      hasButtons: false,
+      buttons: null,
+      buttonType: null,
+      language: { __typename: 'Language', id: '2', label: 'Marathi' },
+    });
+    const MOCKS = [
+      ...mocks,
+      ...WHATSAPP_FORM_MOCKS,
+      marathiAnchorMock,
+      familyFetchMock(anchorOnly),
+      translateSessionTemplateMock(
+        {
+          languageId: '1',
+          templateId: '2',
+          body: anchorBody,
+          footer: 'Sample footer',
+          buttons: ['003'],
+        },
+        { body: 'translated body', footer: 'translated footer', buttons: ['००३'] }
+      ),
+    ];
+    renderHSMV2(MOCKS, { languageAnchorId: '2' });
+
+    await waitFor(() => {
+      expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('add-language-link'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auto-translate-button')).toBeInTheDocument();
+    });
+
+    const autocompletes = screen.getAllByTestId('autocomplete-element');
+    autocompletes[0].focus();
+    fireEvent.keyDown(autocompletes[0], { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByText('English'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auto-translate-button')).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByTestId('auto-translate-button'));
+
+    await waitFor(() => {
+      const editorText = screen.getByTestId('editor-body').textContent || '';
+      expect(editorText).toContain('translated body');
+    });
+    expect(screen.getByDisplayValue('translated footer')).toBeInTheDocument();
+  });
+
+  test('re-running Auto-translate re-fills the message body even when the translation is identical to before', async () => {
+    const anchorOnly = [familyVariants[0]];
+    const anchorBody =
+      'You can now view your Account Balance or Mini statement for Account ending with {{1}} simply by selecting one of the options below.';
+    const translateRequest = {
+      languageId: '2',
+      templateId: '1',
+      body: anchorBody,
+      footer: 'footer',
+      buttons: ['View Account Balance', 'View Mini Statement', '003'],
+    };
+    const translateResult = {
+      body: 'मराठी अनुवादित संदेश',
+      footer: 'मराठी पादलेख',
+      buttons: ['खाता शेष देखें', 'मिनी स्टेटमेंट देखें', '००३'],
+    };
+    const MOCKS = [
+      ...mocks,
+      ...WHATSAPP_FORM_MOCKS,
+      getHSMTemplateTypeText,
+      familyFetchMock(anchorOnly),
+
+      translateSessionTemplateMock(translateRequest, translateResult),
+      translateSessionTemplateMock(translateRequest, translateResult),
+    ];
+    renderHSMV2(MOCKS);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByTestId('add-language-link'));
+
+    const autocompletes = screen.getAllByTestId('autocomplete-element');
+    autocompletes[0].focus();
+    fireEvent.keyDown(autocompletes[0], { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByText('Marathi'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('auto-translate-button')).not.toBeDisabled();
+    });
+    fireEvent.click(screen.getByTestId('auto-translate-button'));
+
+    await waitFor(() => {
+      const editorText = screen.getByTestId('editor-body').textContent || '';
+      expect(editorText).toContain('मराठी अनुवादित संदेश');
+    });
+    fireEvent.click(screen.getByText('Add Variable'));
+
+    await waitFor(() => {
+      const editorText = screen.getByTestId('editor-body').textContent || '';
+      expect(editorText).toContain('मराठी अनुवादित संदेश');
+      expect(editorText).toContain('{{2}}');
+    });
+
+    fireEvent.click(screen.getByTestId('auto-translate-button'));
+
+    await waitFor(() => {
+      const editorText = screen.getByTestId('editor-body').textContent || '';
+      expect(editorText).not.toContain('{{2}}');
+      expect(editorText).toContain('मराठी अनुवादित संदेश');
+    });
   });
 
   test('shows an error and leaves the draft untouched when Auto-translate fails', async () => {
@@ -1334,24 +1698,15 @@ describe('HSMV2 language versions', () => {
       translateSessionTemplateErrorMock(
         {
           languageId: '2',
+          templateId: '1',
           body: anchorBody,
           footer: 'footer',
-          buttons: ['View Account Balance', 'View Mini Statement'],
+          buttons: ['View Account Balance', 'View Mini Statement', '003'],
         },
         'network error'
       ),
     ];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
@@ -1387,17 +1742,7 @@ describe('HSMV2 language versions', () => {
       buttonType: 'CALL_TO_ACTION',
     });
     const MOCKS = [...mocks, ...WHATSAPP_FORM_MOCKS, ctaAnchorMock, familyFetchMock(anchorOnly)];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(screen.getByDisplayValue('Call Us')).toBeInTheDocument();
@@ -1431,29 +1776,20 @@ describe('HSMV2 language versions', () => {
       translateSessionTemplateMock(
         {
           languageId: '2',
+          templateId: '1',
           body: anchorBody,
           footer: 'Sample footer',
-          buttons: ['Call Us', 'Visit Us'],
+          buttons: ['Call Us', 'Visit Us', '003'],
         },
         {
           body: 'translated body',
           footer: 'translated footer',
           // the second entry is blank, exercising the "|| button.title" fallback.
-          buttons: ['बुलाओ', ''],
+          buttons: ['बुलाओ', '', '००३'],
         }
       ),
     ];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
@@ -1478,9 +1814,10 @@ describe('HSMV2 language versions', () => {
       expect(screen.getByPlaceholderText('e.g., Call Us')).toHaveValue('बुलाओ');
     });
     expect(screen.getByPlaceholderText('e.g., Track Order')).toHaveValue('');
+    expect(screen.getByDisplayValue('००३')).toBeInTheDocument();
   });
 
-  test("switching the draft's button type away from the anchor before Auto-translate sends no button text and ignores any returned buttons", async () => {
+  test("switching the draft's button type away from the anchor before Auto-translate sends no button text, but still translates the variable value", async () => {
     const anchorOnly = [familyVariants[0]];
     const anchorBody =
       'You can now view your Account Balance or Mini statement for Account ending with {{1}} simply by selecting one of the options below.';
@@ -1490,21 +1827,13 @@ describe('HSMV2 language versions', () => {
       getHSMTemplateTypeText,
       familyFetchMock(anchorOnly),
       translateSessionTemplateMock(
-        { languageId: '2', body: anchorBody, footer: 'footer', buttons: undefined },
-        { body: 'मराठी अनुवादित संदेश', footer: 'मराठी पादलेख', buttons: ['XYZ'] }
+        // no button text sent — the type mismatch means neither branch applies —
+        // but the {{1}} variable value still rides along on its own.
+        { languageId: '2', templateId: '1', body: anchorBody, footer: 'footer', buttons: ['003'] },
+        { body: 'मराठी अनुवादित संदेश', footer: 'मराठी पादलेख', buttons: ['००३'] }
       ),
     ];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
@@ -1533,6 +1862,7 @@ describe('HSMV2 language versions', () => {
       expect(screen.getByDisplayValue('मराठी पादलेख')).toBeInTheDocument();
     });
     expect(screen.getByPlaceholderText('e.g., Call Us')).toHaveValue('');
+    expect(screen.getByDisplayValue('००३')).toBeInTheDocument();
   });
 
   test('shows the server-provided error and skips applying content when Auto-translate returns a GraphQL-level error', async () => {
@@ -1547,24 +1877,15 @@ describe('HSMV2 language versions', () => {
       translateSessionTemplateResultErrorMock(
         {
           languageId: '2',
+          templateId: '1',
           body: anchorBody,
           footer: 'footer',
-          buttons: ['View Account Balance', 'View Mini Statement'],
+          buttons: ['View Account Balance', 'View Mini Statement', '003'],
         },
         { key: 'translation_error', message: 'Unable to translate content right now.' }
       ),
     ];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(screen.getByTestId('add-language-link')).toBeInTheDocument();
@@ -1592,17 +1913,7 @@ describe('HSMV2 language versions', () => {
 
   test('canceling the delete confirmation dialog leaves the variant untouched', async () => {
     const MOCKS = [...mocks, ...WHATSAPP_FORM_MOCKS, getHSMTemplateTypeText, familyFetchMock()];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(within(screen.getByTestId('status-tab-Approved')).getByText('1')).toBeInTheDocument();
@@ -1628,17 +1939,7 @@ describe('HSMV2 language versions', () => {
       familyFetchMock(),
       deleteTemplateErrorMock('2', 'network error'),
     ];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(within(screen.getByTestId('status-tab-Approved')).getByText('1')).toBeInTheDocument();
@@ -1676,17 +1977,7 @@ describe('HSMV2 language versions', () => {
       }),
       deleteTemplateMock('2'),
     ];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(within(screen.getByTestId('status-tab-Approved')).getByText('1')).toBeInTheDocument();
@@ -1732,9 +2023,9 @@ describe('HSMV2 language versions', () => {
     ];
     render(
       <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter initialEntries={['/template-v2/1/edit']}>
+        <MemoryRouter initialEntries={['/template/1/edit']}>
           <Routes>
-            <Route path="/template-v2/:id/edit" element={<HSMV2 />} />
+            <Route path="/template/:id/edit" element={<HSMV2 />} />
           </Routes>
         </MemoryRouter>
       </MockedProvider>
@@ -1760,17 +2051,7 @@ describe('HSMV2 language versions', () => {
       ...CREATE_SESSION_TEMPLATE_MOCK,
       sessionTemplatesV2ErrorMock({ isHsm: true, shortcode: 'element_name' }, 'network error', familyFetchOpts),
     ];
-    render(
-      <MockedProvider mocks={MOCKS} addTypename={false}>
-        <MemoryRouter
-          initialEntries={[{ pathname: '/add', state: { languageAnchorId: '1', anchorShortcode: 'account_balance' } }]}
-        >
-          <Routes>
-            <Route path="/add" element={<HSMV2 />} />
-          </Routes>
-        </MemoryRouter>
-      </MockedProvider>
-    );
+    renderHSMV2(MOCKS);
 
     await waitFor(() => {
       expect(screen.getByText('Language versions')).toBeInTheDocument();

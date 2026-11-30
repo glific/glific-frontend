@@ -136,7 +136,7 @@ const menus = (): Menu[] => [
       },
       {
         title: 'HSM Templates',
-        path: getOrganizationServices('templateV2Enabled') ? '/template-v2' : '/template',
+        path: '/template',
         icon: 'template',
         type: 'sideDrawer',
         roles: managerLevel,
@@ -180,53 +180,21 @@ const menus = (): Menu[] => [
     showBadge: true,
     roles: managerLevel,
   },
-  ...(getOrganizationServices('aiEvaluationsEnabled')
-    ? [
-        {
-          title: 'AI toolkit',
-          path: '/assistants',
-          icon: 'assistant',
-          type: 'sideDrawer',
-          roles: allRoles,
-          children: [
-            {
-              title: 'AI Assistant',
-              path: '/assistants',
-              icon: 'assistant',
-              type: 'sideDrawer',
-              roles: allRoles,
-            },
-            {
-              title: 'AI Evals',
-              path: '/ai-evaluations',
-              icon: 'aiEvals',
-              type: 'sideDrawer',
-              roles: managerLevel,
-            },
-          ],
-        },
-      ]
-    : [
-        {
-          title: 'AI Assistant',
-          path: '/assistants',
-          icon: 'assistant',
-          type: 'sideDrawer',
-          roles: allRoles,
-        },
-      ]),
-  ...(getOrganizationServices('supersetEnabled')
-    ? [
-        {
-          title: 'Data Analytics',
-          path: '/analytics',
-          icon: 'analytics',
-          type: 'sideDrawer',
-          new: true,
-          roles: managerLevel,
-        },
-      ]
-    : []),
+  {
+    title: 'AI toolkit',
+    path: '/assistants',
+    icon: 'assistant',
+    type: 'sideDrawer',
+    roles: managerLevel,
+  },
+  {
+    title: 'Data Analytics',
+    path: '/analytics',
+    icon: 'analytics',
+    type: 'sideDrawer',
+    new: true,
+    roles: allRoles,
+  },
   {
     title: 'Manage',
     path: '/collection',

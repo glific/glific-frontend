@@ -1,0 +1,194 @@
+.Summary {
+  margin-bottom: var(--app-space-lg);
+  font-size: var(--app-font-size-sm);
+  color: var(--app-color-text-tertiary);
+}
+
+.CardHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-lg);
+  margin-bottom: var(--app-space-lg);
+}
+
+.Filter {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  width: 18rem;
+}
+
+.Filter :global(.MuiOutlinedInput-input) {
+  padding: var(--app-space-sm) var(--app-space-lg);
+  font-size: var(--app-font-size-sm);
+}
+
+.Filter :global(.MuiSelect-icon) {
+  right: var(--app-space-sm);
+}
+
+.FilterLabel {
+  font-size: var(--app-font-size-sm);
+  font-weight: 700;
+  color: var(--app-color-text-heading);
+  white-space: nowrap;
+}
+
+.ExportButton {
+  margin-left: auto !important;
+  flex-shrink: 0;
+  border-radius: var(--app-radius-pill) !important;
+  text-transform: none !important;
+}
+
+.Card {
+  padding: var(--app-space-xl);
+  border-radius: var(--app-radius-lg);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-card);
+}
+
+.VersionCell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  white-space: nowrap;
+}
+
+.Version {
+  font-weight: 700;
+  color: var(--app-color-text-heading);
+}
+
+.When {
+  color: var(--app-color-text-tertiary);
+  white-space: nowrap;
+}
+
+.HistoryTable .DuplicationColumn,
+.HistoryTable .LatencyColumn,
+.HistoryTable .MetricColumn,
+.HistoryTable .OverallColumn {
+  text-align: center;
+}
+
+.HistoryTable .MetricColumn,
+.HistoryTable .OverallColumn {
+  width: 9rem;
+}
+
+.LatencyHeader {
+  display: inline-block;
+  width: min-content;
+}
+
+.HistoryTable td.OverallColumn {
+  border-right: 1px solid var(--app-color-border);
+  background-color: var(--app-color-surface-page);
+}
+
+.HistoryTable .OverallColumn .Score {
+  min-width: 3rem;
+  font-size: var(--app-font-size-md);
+}
+
+.MetricHeader {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2xs);
+  vertical-align: middle;
+  line-height: 1;
+}
+
+.MetricIcon {
+  width: var(--app-size-icon-md);
+  height: var(--app-size-icon-md);
+  color: currentcolor;
+  opacity: 0.75;
+  cursor: help;
+  flex-shrink: 0;
+  display: block;
+}
+
+.MetricTooltip {
+  max-width: 26rem !important;
+  font-size: var(--app-font-size-xs) !important;
+  text-transform: none !important;
+  letter-spacing: normal !important;
+}
+
+.Score {
+  display: inline-block;
+  min-width: 2.25rem;
+  padding: var(--app-space-2xs) var(--app-space-sm);
+  border-radius: var(--app-radius-pill);
+  font-weight: 700;
+  text-align: center;
+}
+
+.good {
+  background-color: rgb(var(--app-color-green-primary-rgb) / 12%);
+  color: var(--app-color-brand-primary);
+}
+
+.okay {
+  background-color: rgb(var(--app-color-amber-primary-rgb) / 16%);
+  color: var(--app-color-attention);
+}
+
+.bad {
+  background-color: color-mix(in srgb, var(--app-color-error) 16%, transparent);
+  color: var(--app-color-error);
+}
+
+.goodFill {
+  background-color: var(--app-color-brand-primary);
+}
+
+.okayFill {
+  background-color: var(--app-color-attention);
+}
+
+.badFill {
+  background-color: var(--app-color-error);
+}
+
+.NoScore {
+  color: var(--app-color-text-tertiary);
+}
+
+.Running,
+.Failed {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.Running {
+  color: var(--app-color-attention);
+}
+
+.Failed {
+  color: var(--app-color-error);
+}
+
+.Legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--app-space-lg);
+  margin-top: var(--app-space-lg);
+  font-size: var(--app-font-size-xs);
+  color: var(--app-color-text-tertiary);
+
+  i {
+    display: inline-block;
+    width: var(--app-size-dot);
+    height: var(--app-size-dot);
+    margin-right: var(--app-space-2xs);
+    border-radius: 50%;
+  }
+}
+
+.LegendNote {
+  margin-left: auto;
+}

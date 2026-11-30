@@ -1,4 +1,4 @@
-import { useState, Fragment, useEffect } from 'react';
+import { useState, Fragment, useEffect, ReactNode } from 'react';
 import { Navigate, useParams } from 'react-router';
 import { Field, useFormik, FormikProvider } from 'formik';
 // eslint-disable-next-line no-unused-vars
@@ -45,6 +45,8 @@ export interface FormLayoutProps {
   linkParameter?: any;
   cancelLink?: string | null;
   languageSupport?: boolean;
+  /** Rendered inside the form after the last field and before the buttons, e.g. read-only context. */
+  afterFields?: ReactNode;
   setPayload?: Function;
   advanceSearch?: any;
   additionalState?: any;
@@ -73,6 +75,8 @@ export interface FormLayoutProps {
   getQueryFetchPolicy?: any;
   saveOnPageChange?: boolean;
   entityId?: any;
+  /** For a credential page with its own route, where there is no :type param to read. */
+  credentialShortcode?: string;
   // separate from entityId: fetches from getItemQuery and runs setStates the
   // same way entityId does, but doesn't make performTask treat this as an
   // update, and doesn't suppress the isAttachment fresh-media-upload step —
@@ -128,6 +132,7 @@ export const FormLayout = ({
   linkParameter = null,
   cancelLink = null,
   languageSupport = true,
+  afterFields,
   roleAccessSupport = false,
   setPayload,
   // Todo: lets move advanced search out of here as this is not generic
@@ -150,6 +155,7 @@ export const FormLayout = ({
   getQueryFetchPolicy = 'cache-first',
   saveOnPageChange = true,
   entityId = null,
+  credentialShortcode,
   prefillId = null,
   restrictDelete = false,
   languageAttributes = {},
@@ -181,7 +187,8 @@ export const FormLayout = ({
 
   let variables: any = fetchId ? { [idType]: fetchId } : false;
   if (listItem === 'credential') {
-    variables = params.type ? { shortcode: params.type } : false;
+    const shortcode = params.type ?? credentialShortcode;
+    variables = shortcode ? { shortcode } : false;
   }
 
   const saveHandler = ({ languageId: languageIdValue, ...itemData }: any, isSaveClick: boolean = false) => {
@@ -582,6 +589,7 @@ export const FormLayout = ({
               </Fragment>
             );
           })}
+          {afterFields}
           <div className={buttonState.styles ? buttonState.styles : styles.Buttons}>
             {buttonState.show && (
               <Button

@@ -90,6 +90,26 @@ export const DEFAULT_MESSAGE_LIMIT = 20;
 // load more message limit
 export const DEFAULT_MESSAGE_LOADMORE_LIMIT = 50;
 
+export const MESSAGE_CHANNELS = {
+  whatsapp: 'WHATSAPP',
+  web: 'WEB',
+} as const;
+
+export type MessageChannel = (typeof MESSAGE_CHANNELS)[keyof typeof MESSAGE_CHANNELS];
+
+// A message with no channel is a WhatsApp message: the column defaults to whatsapp server-side,
+// and anything cached or mocked before the field existed reads as undefined here.
+export const messageChannel = (message: any): MessageChannel => message?.channel ?? MESSAGE_CHANNELS.whatsapp;
+
+// A conversation belongs to a channel when it has at least one message on it. Filtering here
+// rather than in the query is what keeps the inbox live: the chat subscription writes into the
+// unfiltered cache entry, so a filtered *query* would stop receiving new messages entirely.
+export const conversationOnChannel = (conversation: any, channel?: MessageChannel): boolean => {
+  if (!channel) return true;
+
+  return (conversation?.messages ?? []).some((message: any) => messageChannel(message) === channel);
+};
+
 export const SEARCH_QUERY_VARIABLES = {
   contactOpts: {
     limit: DEFAULT_ENTITY_LIMIT,
@@ -191,27 +211,30 @@ export const BUTTON_OPTIONS: any = [
   { id: 'WHATSAPP_FORM', label: 'WhatsApp Form' },
 ];
 
-// Gupshup sample media
+// Sample media the simulator sends, served from public/sample-media so the simulator doesn't
+// depend on a third-party host being up
+const SAMPLE_MEDIA_BASE_URL = `${window.location.origin}/sample-media`;
+
 export const SAMPLE_MEDIA_FOR_SIMULATOR = [
   {
     name: 'image',
     id: 'IMAGE',
     payload: {
-      url: 'https://www.buildquickbots.com/whatsapp/media/sample/jpg/sample01.jpg',
+      url: `${SAMPLE_MEDIA_BASE_URL}/sample01.jpg`,
     },
   },
   {
     name: 'audio',
     id: 'AUDIO',
     payload: {
-      url: 'https://www.buildquickbots.com/whatsapp/media/sample/audio/sample01.mp3',
+      url: `${SAMPLE_MEDIA_BASE_URL}/sample01.mp3`,
     },
   },
   {
     name: 'video',
     id: 'VIDEO',
     payload: {
-      url: 'https://www.buildquickbots.com/whatsapp/media/sample/video/sample01.mp4',
+      url: `${SAMPLE_MEDIA_BASE_URL}/sample01.mp4`,
     },
   },
   {
@@ -219,14 +242,14 @@ export const SAMPLE_MEDIA_FOR_SIMULATOR = [
     id: 'DOCUMENT',
     payload: {
       caption: 'sample pdf', // represents title of document
-      url: 'https://www.buildquickbots.com/whatsapp/media/sample/pdf/sample01.pdf',
+      url: `${SAMPLE_MEDIA_BASE_URL}/sample01.pdf`,
     },
   },
   {
     name: 'sticker',
     id: 'STICKER',
     payload: {
-      url: 'http://www.buildquickbots.com/whatsapp/stickers/SampleSticker01.webp',
+      url: `${SAMPLE_MEDIA_BASE_URL}/SampleSticker01.webp`,
     },
   },
   {

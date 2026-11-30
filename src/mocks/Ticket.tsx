@@ -58,6 +58,7 @@ export const ticketListQuery = {
           },
           id: '1',
           messageNumber: 23,
+          channel: 'WHATSAPP',
           insertedAt: '2021-06-16T09:00:00.000Z',
           remarks: 'This issue is resolved',
           status: 'open',
@@ -78,6 +79,7 @@ export const ticketListQuery = {
           },
           id: '2',
           messageNumber: null,
+          channel: 'WHATSAPP',
           insertedAt: '2021-06-16T09:00:00.000Z',
           remarks: 'This issue is resolved',
           status: 'open',
@@ -98,6 +100,7 @@ export const ticketListQuery = {
           },
           id: '3',
           messageNumber: 23,
+          channel: 'WHATSAPP',
           insertedAt: '2021-06-16T09:00:00.000Z',
           remarks: 'This issue is resolved',
           status: 'open',
@@ -118,6 +121,7 @@ export const ticketListQuery = {
           },
           id: '4',
           messageNumber: 23,
+          channel: 'WHATSAPP',
           insertedAt: '2021-06-16T09:00:00.000Z',
           remarks: 'This issue is resolved',
           status: 'open',
@@ -162,6 +166,30 @@ export const bulkActionQuery = {
   },
 };
 
+export const bulkActionQueryUnsuccessful = {
+  request: {
+    query: UPDATE_TICKETS_STATUS,
+    variables: { input: { status: 'closed', topic: 'dob' } },
+  },
+  result: {
+    data: {
+      updateTicketStatusBasedOnTopic: {
+        __typename: 'BulkTicketResult',
+        message: 'Unable to close tickets for this topic',
+        success: false,
+      },
+    },
+  },
+};
+
+export const bulkActionQueryError = {
+  request: {
+    query: UPDATE_TICKETS_STATUS,
+    variables: { input: { status: 'closed', topic: 'dob' } },
+  },
+  error: new Error('An error occurred'),
+};
+
 export const exportTicketsMock = {
   request: {
     query: EXPORT_SUPPORT_TICKETS,
@@ -198,6 +226,7 @@ export const closedTicketListQuery = {
           id: '7213',
           insertedAt: '2023-12-20T09:46:04Z',
           messageNumber: 14,
+          channel: 'WHATSAPP',
           remarks: 'Closed it as it was xyz question',
           status: 'closed',
           topic: 'Levelup',
@@ -245,6 +274,7 @@ export const myTicketsListQuery = {
           id: '7213',
           insertedAt: '2023-12-20T09:46:04Z',
           messageNumber: 14,
+          channel: 'WHATSAPP',
           remarks: 'Closed it as it was xyz question',
           status: 'closed',
           topic: 'Levelup',

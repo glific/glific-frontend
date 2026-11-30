@@ -1,3 +1,4 @@
+// @vitest-environment-options {"url": "https://tides.glific.com/"}
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { MockedProvider } from '@apollo/client/testing';
@@ -18,6 +19,7 @@ import {
   importFlowWithSheetError,
   importFlowWithAssistantAndSheetError,
   importFlowWithoutNodeFields,
+  webChannelFlows,
 } from 'mocks/Flow';
 import { getOrganizationQuery } from 'mocks/Organization';
 import testJSON from 'mocks/ImportFlow.json';
@@ -123,7 +125,9 @@ vi.mock('react-router', async () => {
 });
 
 setUserSession(JSON.stringify({ roles: [{ id: '1', label: 'Admin' }] }));
-setOrganizationServices('{"__typename":"OrganizationServicesResult","rolesAndPermission":true}');
+setOrganizationServices(
+  '{"__typename":"OrganizationServicesResult","rolesAndPermission":true,"webChannelEnabled":true}'
+);
 const notificationSpy = vi.spyOn(Notification, 'setNotification');
 
 describe('<FlowList />', () => {
@@ -138,6 +142,65 @@ describe('<FlowList />', () => {
       expect(getByText('help, मदद'));
       expect(getByText('help, activity, preference, op...'));
     });
+  });
+
+  test('should name the channel each flow runs on', async () => {
+    const { getAllByTestId } = render(flowList());
+
+    await waitFor(() => {
+      expect(getAllByTestId('channelLabel').map((label) => label.textContent)).toEqual(['WhatsApp', 'Web', 'WhatsApp']);
+    });
+  });
+
+  test('should hide the channel column and filter when the web channel is off', async () => {
+    setOrganizationServices('{"__typename":"OrganizationServicesResult","rolesAndPermission":true}');
+
+    const { queryByTestId, queryAllByTestId, getByText, queryByText } = render(flowList());
+
+    await waitFor(() => {
+      expect(getByText('Flows'));
+    });
+
+    expect(queryAllByTestId('channelLabel')).toHaveLength(0);
+    expect(queryByTestId('channelFilter')).not.toBeInTheDocument();
+    expect(queryByText('Channel')).not.toBeInTheDocument();
+
+    setOrganizationServices(
+      '{"__typename":"OrganizationServicesResult","rolesAndPermission":true,"webChannelEnabled":true}'
+    );
+  });
+
+  test('should label the channel filter when no channel is selected', async () => {
+    const { getByTestId } = render(flowList());
+
+    await waitFor(() => {
+      expect(getByTestId('channelFilter')).toHaveTextContent('All channels');
+    });
+  });
+
+  test('should narrow the list to the selected channel', async () => {
+    const webFilter = { ...isActiveFilter, channel: 'WEB' };
+    const { getByTestId, getByText, queryByText } = render(
+      flowList([
+        ...mocks,
+        filterFlowQuery(webFilter, webChannelFlows),
+        filterFlowQuery(webFilter, webChannelFlows),
+        getFlowCountQuery(webFilter),
+        getFlowCountQuery(webFilter),
+      ])
+    );
+
+    await waitFor(() => {
+      expect(getByText('Help Workflow')).toBeInTheDocument();
+    });
+
+    fireEvent.mouseDown(within(getByTestId('channelFilter')).getByRole('combobox'));
+    fireEvent.click(await screen.findByRole('option', { name: 'Web' }));
+
+    await waitFor(() => {
+      expect(queryByText('Help Workflow')).not.toBeInTheDocument();
+    });
+    expect(getByText('Preference Workflow')).toBeInTheDocument();
   });
 
   test('should search flow and check if flow keywords are present below the name', async () => {
@@ -272,7 +335,7 @@ describe('<FlowList />', () => {
       expect(screen.getByText('Flows')).toBeInTheDocument();
     });
 
-    const autoComplete = screen.getAllByRole('combobox')[1];
+    const autoComplete = within(screen.getByTestId('autocomplete-element')).getByRole('combobox');
 
     autoComplete.focus();
 
@@ -319,6 +382,22 @@ describe('<FlowList />', () => {
 
     await waitFor(() => {
       expect(screen.getByText('Share Responder Link')).toBeInTheDocument();
+    });
+  });
+
+  // The list hands the flow's channel to the dialog, so a web flow is shared as a web chat link.
+  test('shares a web flow as a web chat link', async () => {
+    render(flowList());
+
+    await waitFor(() => {
+      expect(screen.getByText('Preference Workflow')).toBeInTheDocument();
+    });
+
+    const row = screen.getByText('Preference Workflow').closest('tr') as HTMLElement;
+    fireEvent.click(within(row).getByTestId('shareIcon'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('flowLink')).toHaveTextContent('https://web.tides.glific.com/?start=help');
     });
   });
 
@@ -499,7 +578,7 @@ describe('Error handling', () => {
     fireEvent.change(input);
 
     await waitFor(() => {
-      expect(notificationSpy).toHaveBeenCalledWith('An error occured while importing the flow', 'warning');
+      expect(notificationSpy).toHaveBeenCalledWith('An error occurred while importing the flow', 'warning');
     });
   });
 

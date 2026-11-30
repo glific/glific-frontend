@@ -13,6 +13,7 @@ import {
   FILTER_ORGANIZATIONS,
   GET_ORGANIZATION_COUNT,
   GET_ORGANIZATION_PROVIDER,
+  GET_ORGANIZATION_SHORTCODE,
   GET_QUALITY_RATING,
   GET_ORGANIZATION_PHONE,
   GET_ORGANIZATION_SERVICES,
@@ -262,9 +263,9 @@ export const getOrganizationServicesQuery = {
         ticketingEnabled: true,
         autoTranslationEnabled: true,
         whatsappGroupEnabled: true,
-        copyNodeEnabled: false,
         promptGeneratorEnabled: false,
         templateV2Enabled: true,
+        templateLibraryEnabled: true,
       },
     },
   },
@@ -522,6 +523,24 @@ export const getOrganizationLanguagesQuery = {
               id: '1',
               label: 'English',
             },
+          },
+        },
+      },
+    },
+  },
+};
+
+export const getOrganizationLanguagesQueryWithoutMatch = {
+  request: {
+    query: USER_LANGUAGES,
+  },
+  result: {
+    data: {
+      currentUser: {
+        user: {
+          organization: {
+            activeLanguages: [{ id: '9', label: 'French', localized: true, locale: 'fr' }],
+            defaultLanguage: { id: '9', label: 'French' },
           },
         },
       },
@@ -832,6 +851,49 @@ export const setOrganizationReadyToDelete = {
   },
 };
 
+export const updateOrganizationStatusToSuspended = {
+  request: {
+    query: UPDATE_ORGANIZATION_STATUS,
+    variables: { updateOrganizationId: '1', status: 'SUSPENDED' },
+  },
+  result: {
+    data: {
+      updateOrganizationStatus: {
+        organization: {
+          id: '1',
+          name: 'Glific',
+          status: 'SUSPENDED',
+          insertedAt: '2021-04-28T05:06:30Z',
+        },
+        errors: null,
+      },
+    },
+  },
+};
+
+export const updateOrganizationStatusToSuspendedPayloadError = {
+  request: {
+    query: UPDATE_ORGANIZATION_STATUS,
+    variables: { updateOrganizationId: '1', status: 'SUSPENDED' },
+  },
+  result: {
+    data: {
+      updateOrganizationStatus: {
+        organization: null,
+        errors: [{ message: 'Unable to update organization status' }],
+      },
+    },
+  },
+};
+
+export const updateOrganizationStatusToSuspendedNetworkError = {
+  request: {
+    query: UPDATE_ORGANIZATION_STATUS,
+    variables: { updateOrganizationId: '1', status: 'SUSPENDED' },
+  },
+  error: new Error('An error occurred'),
+};
+
 export const deleteOrganization = {
   request: {
     query: DELETE_ORGANIZATION,
@@ -1129,6 +1191,85 @@ export const getMaytapiProvider = {
   },
 };
 
+// Deliberately declared out of order, so the `position` sort is what puts them right.
+const SELECT_PROVIDER_KEYS = JSON.stringify({
+  theme: {
+    view_only: false,
+    type: 'select',
+    label: 'Theme',
+    default: 'zinc',
+    position: 3,
+    options: [
+      { id: 'violet', label: 'Violet', swatch: '#7f22fe' },
+      { id: 'blue', label: 'Blue', swatch: '#155dfc' },
+      { id: 'green', label: 'Green', swatch: '#008236' },
+      { id: 'teal', label: 'Teal', swatch: '#00786f' },
+      { id: 'rose', label: 'Rose', swatch: '#ec003f' },
+      { id: 'orange', label: 'Orange', swatch: '#ff6900' },
+      { id: 'amber', label: 'Amber', swatch: '#ffb900' },
+      { id: 'zinc', label: 'Zinc', swatch: '#18181b' },
+    ],
+  },
+  logo_url: {
+    view_only: false,
+    type: 'upload',
+    label: 'Logo',
+    default: null,
+    position: 2,
+    max_size_kb: 200,
+    upload_folder: 'org_logo',
+    accept: 'image/png,image/jpeg,image/webp,image/svg+xml',
+    helper_text: 'PNG, JPEG, WEBP or SVG up to 200KB. Landscape works best.',
+  },
+  display_name: { view_only: false, type: 'string', label: 'Display Name', default: null, position: 1 },
+});
+
+const getSelectProviderCredential = {
+  request: {
+    query: GET_CREDENTIAL,
+    variables: { shortcode: 'demo_select' },
+  },
+  result: {
+    data: {
+      credential: {
+        __typename: 'CredentialResult',
+        credential: null,
+      },
+    },
+  },
+};
+
+const getSelectProviderProvider = {
+  request: {
+    query: GET_PROVIDERS,
+    variables: { filter: { shortcode: 'demo_select' } },
+  },
+  result: {
+    data: {
+      providers: [
+        {
+          description: 'A provider whose keys exercise the select and upload controls',
+          group: null,
+          id: '14',
+          isRequired: false,
+          keys: SELECT_PROVIDER_KEYS,
+          name: 'Demo Select',
+          secrets: '{}',
+          shortcode: 'demo_select',
+        },
+      ],
+    },
+  },
+};
+
+// A provider whose keys declare `type: "select"`, to prove the credential form renders a
+// dropdown generically rather than needing a page of its own.
+export const getSelectProviderMock = [
+  getSelectProviderCredential,
+  getSelectProviderCredential,
+  getSelectProviderProvider,
+];
+
 export const updateMaytapiCredentials = (error: boolean = false) => ({
   request: {
     query: UPDATE_CREDENTIAL,
@@ -1276,3 +1417,179 @@ export const getOrganizationSettingsAllowBot = [
 ];
 
 export const getMaytapiProviderMock = [getCredentials, getCredentials, getMaytapiProvider];
+
+const WEB_CHANNEL_KEYS = JSON.stringify({
+  logo_url: {
+    view_only: false,
+    type: 'upload',
+    label: 'Display picture',
+    default: null,
+    position: 1,
+    max_size_kb: 2048,
+    upload_folder: 'org_logo',
+    accept: 'image/png,image/jpeg',
+    helper_text: 'PNG or JPG, square (1:1) and shown as a circle.',
+  },
+  display_name: { view_only: false, type: 'string', label: 'Display name', default: null, position: 2 },
+  primary_color: { view_only: false, type: 'color', label: 'Primary', default: '#4c3bcf', position: 3 },
+  secondary_color: { view_only: false, type: 'color', label: 'Secondary', default: '#ff8a3d', position: 4 },
+  about_description: { view_only: false, type: 'text', label: 'Description', default: null, position: 5 },
+  about_address: { view_only: false, type: 'string', label: 'Address', default: null, position: 6 },
+  about_website: { view_only: false, type: 'string', label: 'Website', default: null, position: 7 },
+  about_email: { view_only: false, type: 'string', label: 'Contact email', default: null, position: 8 },
+  about_hours: { view_only: false, type: 'string', label: 'Hours', default: null, position: 9 },
+});
+
+const WEB_CHANNEL_SECRETS = JSON.stringify({
+  jwt_signature_secrets: {
+    view_only: false,
+    type: 'list',
+    label: 'JWT signature secrets',
+    default: [],
+    position: 1,
+    helper_text:
+      'Shared HS256 secrets your backend signs login tokens (JWT) with. A token signed by any of them is accepted.',
+  },
+});
+
+export const getWebChannelProvider = {
+  request: {
+    query: GET_PROVIDERS,
+    variables: { filter: { shortcode: 'web_channel' } },
+  },
+  result: {
+    data: {
+      providers: [
+        {
+          description: 'Branding shown to beneficiaries chatting from a browser',
+          group: null,
+          id: '15',
+          isRequired: false,
+          keys: WEB_CHANNEL_KEYS,
+          name: 'Web Channel',
+          secrets: WEB_CHANNEL_SECRETS,
+          shortcode: 'web_channel',
+        },
+      ],
+    },
+  },
+};
+
+export const getWebChannelCredential = (keys: any = null, secrets: any = {}, isActive: boolean = true) => ({
+  request: {
+    query: GET_CREDENTIAL,
+    variables: { shortcode: 'web_channel' },
+  },
+  result: {
+    data: {
+      credential: {
+        __typename: 'CredentialResult',
+        credential: keys
+          ? {
+              id: '9',
+              isActive,
+              keys: JSON.stringify(keys),
+              secrets: JSON.stringify(secrets),
+              provider: { shortcode: 'web_channel' },
+            }
+          : null,
+      },
+    },
+  },
+});
+
+// `savedSecrets` is what the server answers with, which differs from what was sent when it
+// generates a signing secret.
+export const createWebChannelCredential = (keys: any, secrets: any, savedSecrets: any = secrets) => ({
+  request: {
+    query: CREATE_CREDENTIAL,
+    variables: {
+      input: {
+        shortcode: 'web_channel',
+        isActive: true,
+        keys: JSON.stringify(keys),
+        secrets: JSON.stringify(secrets),
+      },
+    },
+  },
+  result: {
+    data: {
+      createCredential: {
+        credential: { id: '9', keys: JSON.stringify(keys), secrets: JSON.stringify(savedSecrets) },
+        errors: null,
+      },
+    },
+  },
+});
+
+export const updateWebChannelCredential = (
+  keys: any,
+  secrets: any,
+  savedSecrets: any = secrets,
+  isActive: boolean = true
+) => ({
+  request: {
+    query: UPDATE_CREDENTIAL,
+    variables: {
+      id: '9',
+      input: {
+        shortcode: 'web_channel',
+        isActive,
+        keys: JSON.stringify(keys),
+        secrets: JSON.stringify(secrets),
+      },
+    },
+  },
+  result: {
+    data: {
+      updateCredential: {
+        credential: {
+          id: '9',
+          provider: { shortcode: 'web_channel' },
+          keys: JSON.stringify(keys),
+          secrets: JSON.stringify(savedSecrets),
+          isActive,
+        },
+        errors: null,
+      },
+    },
+  },
+});
+
+export const updateWebChannelCredentialError = (keys: any, secrets: any, message: string) => ({
+  request: {
+    query: UPDATE_CREDENTIAL,
+    variables: {
+      id: '9',
+      input: {
+        shortcode: 'web_channel',
+        isActive: true,
+        keys: JSON.stringify(keys),
+        secrets: JSON.stringify(secrets),
+      },
+    },
+  },
+  result: {
+    data: {
+      updateCredential: {
+        credential: null,
+        errors: [{ key: 'secrets', message }],
+      },
+    },
+  },
+});
+
+export const getOrganizationShortcode = {
+  request: {
+    query: GET_ORGANIZATION_SHORTCODE,
+  },
+  result: {
+    data: {
+      organization: {
+        organization: {
+          shortcode: 'tides',
+        },
+      },
+    },
+  },
+};

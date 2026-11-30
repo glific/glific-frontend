@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      ELIXIR_VERSION: "1.18.3-otp-27"
-      OTP_VERSION: "27.3.3"
+      ELIXIR_VERSION: '1.18.3-otp-27'
+      OTP_VERSION: '27.3.3'
 
     services:
       postgres:
@@ -63,51 +63,23 @@ jobs:
           sudo sysctl -p
           cat /proc/sys/fs/inotify/max_user_watches
           yarn setup
+          # vite-plugin-mkcert otherwise looks up mkcert through the GitHub API on every
+          # dev-server start; when that call is rate-limited the server never comes up.
+          # Put the official binary where the plugin looks first, so it skips the API call.
+          mkdir -p ~/.vite-plugin-mkcert
+          wget -q -O ~/.vite-plugin-mkcert/mkcert https://github.com/FiloSottile/mkcert/releases/download/v1.4.4/mkcert-v1.4.4-linux-amd64
+          chmod +x ~/.vite-plugin-mkcert/mkcert
+          ~/.vite-plugin-mkcert/mkcert -version
 
-      - name: Download ngrok
+      - name: Install cloudflared
         run: |
-          wget -q -O ngrok.tgz https://bin.ngrok.com/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz
-          tar -xzvf ngrok.tgz
-          chmod +x ngrok
-          sudo mv ngrok /usr/local/bin/
+          wget -q -O cloudflared https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64
+          chmod +x cloudflared
+          sudo mv cloudflared /usr/local/bin/
+          cloudflared --version
 
-      - name: Start ngrok tunnel
-        run: |
-          ngrok config add-authtoken "${{ secrets.NGROK_AUTHTOKEN }}"
-          nohup ngrok http 4000 --pooling-enabled --host-header=glific.test:4000 --log=stdout > ngrok.log 2>&1 &
-          # Wait for ngrok to initialize and fetch tunnel URL
-          sleep 5
-          tail ngrok.log
-
-      - name: Set GLIFIC_API_HOST_OVERRIDE env
-        run: |
-          # Get public URL from ngrok API
-          NGROK_API_URL="http://127.0.0.1:4040/api/tunnels"
-          count=0
-          until curl -s "${NGROK_API_URL}" | grep -q '"public_url"' || [ $count -eq 10 ]; do
-            echo "ngrok public_url not ready"
-            sleep 2
-            count=$((count+1))
-          done
-          API_URL=$(curl -s ${NGROK_API_URL} | jq -r '.tunnels[] | select(.proto=="https") | .public_url')
-          # Fall back to http if https not available
-          if [ -z "$API_URL" ]; then
-            API_URL=$(curl -s ${NGROK_API_URL} | jq -r '.tunnels[] | select(.proto=="http") | .public_url')
-          fi
-
-          if [ -z "$API_URL" ]; then
-            echo "ERROR: Failed to resolve ngrok API_URL from ${NGROK_API_URL}" >&2
-            exit 1
-          fi
-
-          if ! printf '%s' "$API_URL" | grep -Eq '^https?://[^[:space:]]+$'; then
-            echo "ERROR: Resolved API_URL is not a valid URL: ${API_URL}" >&2
-            exit 1
-          fi
-
-          if [ -n "$API_URL" ]; then
-            echo "GLIFIC_API_HOST_OVERRIDE=${API_URL}" >> $GITHUB_ENV
-          fi
+      - name: Start Cloudflare tunnel (quick tunnel, sets GLIFIC_API_HOST_OVERRIDE)
+        run: .github/scripts/cloudflare-tunnel.sh
 
       # backend setup
       - name: Setup backend (clone and configure)
@@ -159,12 +131,19 @@ jobs:
           echo start mix setup
           ENABLE_DB_SSL=false KAAPI_API_KEY=${KAAPI_API_KEY} mix setup
 
+      # AssistantEndToEnd.spec.ts saves a Content Safety guardrail, and the backend only serves
+      # guardrails to organisations with the flag on. Set it before the server starts.
+      - name: Enable AI guardrails for the test organisation
+        run: |
+          cd project/glific
+          ENABLE_DB_SSL=false mix run -e 'FunWithFlags.enable(:is_ai_guardrail_enabled, for_actor: %{organization_id: 1}) |> IO.inspect(label: "is_ai_guardrail_enabled")'
+
       - name: Setup cypress
         run: cp cypress.config.ts.example cypress.config.ts
 
       - name: Run glific frontend
         run: |
-          yarn dev &
+          yarn dev > frontend-server.log 2>&1 &
 
       - name: Run glific backend
         run: |
@@ -178,20 +157,27 @@ jobs:
           resource: https-get://glific.test:4001
           timeout: 180000
 
+      - name: Wait for frontend to be ready
+        uses: iFaxity/wait-on-action@v1.2.1
+        with:
+          resource: https-get://glific.test:3000
+          timeout: 180000
+
       - name: Cypress run
         run: |
           yarn run cypress run \
-            --spec cypress/e2e/filesearch/Filesearch.spec.ts \
+            --spec cypress/e2e/aiAssistant/AssistantEndToEnd.spec.ts \
             --record \
             --key ${{ secrets.CYPRESS_DASHBOARD_KEY }}
 
-      - name: Upload Phoenix server & ngrok logs
+      - name: Upload Phoenix server, frontend & cloudflared logs
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: phoenix-server-log-slow
           path: |
             /home/runner/work/glific-frontend/glific-frontend/project/glific/phoenix-server.log
-            /home/runner/work/glific-frontend/glific-frontend/ngrok.log
+            /home/runner/work/glific-frontend/glific-frontend/cloudflared.log
+            /home/runner/work/glific-frontend/glific-frontend/frontend-server.log
           if-no-files-found: warn
           retention-days: 7

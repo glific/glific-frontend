@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { usePostHog } from '@posthog/react';
 
 import InfoIcon from '@mui/icons-material/Info';
@@ -17,8 +18,9 @@ import { DialogBox } from 'components/UI/DialogBox/DialogBox';
 import { setErrorMessage, setNotification } from 'common/notification';
 import { PUBLISH_FLOW, RESET_FLOW_COUNT } from 'graphql/mutations/Flow';
 import { EXPORT_FLOW, GET_FLOW_DETAILS, GET_FREE_FLOW } from 'graphql/queries/Flow';
-import { setAuthHeaders } from 'services/AuthService';
+import { getOrganizationServices, setAuthHeaders } from 'services/AuthService';
 import { Loading } from 'components/UI/Layout/Loading/Loading';
+import { ChannelLabel } from 'components/UI/ChannelLabel/ChannelLabel';
 import Track from 'services/TrackService';
 import { exportFlowMethod } from 'common/utils';
 import styles from './FlowEditor.module.css';
@@ -36,6 +38,8 @@ export const FlowEditor = () => {
   const { uuid } = params;
   const navigate = useNavigate();
   const posthog = usePostHog();
+  const { t } = useTranslation();
+  const isWebChannelEnabled = getOrganizationServices('webChannelEnabled');
 
   useEffect(() => {
     posthog?.capture('flow_editor_opened');
@@ -72,6 +76,7 @@ export const FlowEditor = () => {
   let dialog = null;
   let flowTitle: any;
   let flowKeywords;
+  let flowChannel;
 
   const loadFlowEditor = (forceReadOnly?: boolean) => {
     const readOnlyMode = forceReadOnly ?? isReadOnly;
@@ -81,9 +86,13 @@ export const FlowEditor = () => {
     setLoading(false);
   };
 
-  const [getFreeFlow] = useLazyQuery(GET_FREE_FLOW, {
+  const [getFreeFlow, { data: freeFlowData }] = useLazyQuery(GET_FREE_FLOW, {
     fetchPolicy: 'network-only',
-    onCompleted: ({ flowGet }) => {
+  });
+
+  useEffect(() => {
+    if (freeFlowData) {
+      const { flowGet } = freeFlowData;
       if (flowGet.flow && !flowEditorLoaded) {
         loadFlowEditor();
         setFlowEditorLoaded(true);
@@ -93,57 +102,42 @@ export const FlowEditor = () => {
         loadFlowEditor(true);
         setFlowEditorLoaded(true);
       }
-    },
-  });
+    }
+  }, [freeFlowData]);
 
-  const [exportFlowMutation, { loading: exportFlowloading }] = useLazyQuery(EXPORT_FLOW, {
-    fetchPolicy: 'network-only',
-    onCompleted: async ({ exportFlow }) => {
-      const { exportData } = exportFlow;
+  const [exportFlowMutation, { data: exportFlowData, error: exportFlowQueryError, loading: exportFlowloading }] =
+    useLazyQuery(EXPORT_FLOW, {
+      fetchPolicy: 'network-only',
+    });
+
+  useEffect(() => {
+    if (exportFlowData) {
+      const { exportData } = exportFlowData.exportFlow;
       exportFlowMethod(exportData, flowTitle);
-    },
-    onError: (error) => {
-      setErrorMessage(error);
-    },
-  });
-  const [resetFlowCountMethod] = useMutation(RESET_FLOW_COUNT, {
-    onCompleted: ({ resetFlowCount }) => {
-      const { success } = resetFlowCount;
-      if (success) {
-        setNotification('Flow counts have been reset', 'success');
-        setShowResetFlowModal(false);
-        window.location.reload();
-      }
-    },
-    onError: (error) => {
-      setNotification('An error occured while resetting the flow count', 'warning');
-    },
-  });
+    }
+  }, [exportFlowData]);
 
-  const [publishFlow] = useMutation(PUBLISH_FLOW, {
-    onCompleted: (data) => {
-      if (data.publishFlow.errors && data.publishFlow.errors.length > 0) {
-        setFlowValidation(data.publishFlow.errors);
-        setIsError(true);
-      } else if (data.publishFlow.success) {
-        setPublished(true);
-      }
-      setPublishLoading(false);
-    },
-    onError: () => {
-      setPublishLoading(false);
-      setNotification('Sorry! An error occurred', 'warning');
-    },
-  });
+  useEffect(() => {
+    if (exportFlowQueryError) {
+      setErrorMessage(exportFlowQueryError);
+    }
+  }, [exportFlowQueryError]);
 
-  const [getFreeFlowForced] = useLazyQuery(GET_FREE_FLOW, {
+  const [resetFlowCountMethod] = useMutation(RESET_FLOW_COUNT);
+
+  const [publishFlow] = useMutation(PUBLISH_FLOW);
+
+  const [getFreeFlowForced, { data: freeFlowForcedData }] = useLazyQuery(GET_FREE_FLOW, {
     fetchPolicy: 'network-only',
-    onCompleted: () => {
+  });
+
+  useEffect(() => {
+    if (freeFlowForcedData) {
       loadFlowEditor(false);
       setReadOnlyMessage('');
       setIsReadOnly(false);
-    },
-  });
+    }
+  }, [freeFlowForcedData]);
 
   const { data: flowName } = useQuery(GET_FLOW_DETAILS, {
     fetchPolicy: 'network-only',
@@ -194,14 +188,26 @@ export const FlowEditor = () => {
     }
   }, [flowName]);
 
+  const hasFlowDetails = Boolean(flowName && flowName.flows.length > 0);
+
   if (flowName && flowName.flows.length > 0) {
     flowTitle = flowName.flows[0].name;
+    flowChannel = flowName.flows[0].channel;
     const keywords = flowName.flows[0].keywords;
     flowKeywords = getKeywords(keywords);
   }
 
-  const handleResetFlowCount = () => {
-    resetFlowCountMethod({ variables: { flowId } });
+  const handleResetFlowCount = async () => {
+    try {
+      const { data } = await resetFlowCountMethod({ variables: { flowId } });
+      if (data.resetFlowCount.success) {
+        setNotification('Flow counts have been reset', 'success');
+        setShowResetFlowModal(false);
+        window.location.reload();
+      }
+    } catch {
+      setNotification('An error occurred while resetting the flow count', 'warning');
+    }
   };
 
   if (showResetFlowModal) {
@@ -238,6 +244,7 @@ export const FlowEditor = () => {
       modal = (
         <ShareResponderLink
           shareDialogKeywords={keywords.map((keyword: any, index: number) => ({ label: keyword, id: index }))}
+          channel={flowChannel}
           handleClose={() => setShareDialog(false)}
         />
       );
@@ -289,8 +296,20 @@ export const FlowEditor = () => {
     return () => {};
   }, [flowId]);
 
-  const handlePublishFlow = () => {
-    publishFlow({ variables: { uuid: params.uuid } });
+  const handlePublishFlow = async () => {
+    try {
+      const { data } = await publishFlow({ variables: { uuid: params.uuid } });
+      if (data.publishFlow.errors && data.publishFlow.errors.length > 0) {
+        setFlowValidation(data.publishFlow.errors);
+        setIsError(true);
+      } else if (data.publishFlow.success) {
+        setPublished(true);
+      }
+      setPublishLoading(false);
+    } catch {
+      setPublishLoading(false);
+      setNotification('Sorry! An error occurred', 'warning');
+    }
   };
 
   const handleCancelFlow = () => {
@@ -299,23 +318,30 @@ export const FlowEditor = () => {
     setFlowValidation('');
   };
 
-  const errorMsg = () => (
-    <div className={styles.DialogError}>
-      {(() => {
-        const seen = new Set<string>();
-        return flowValidation.filter((msg: any) => {
-          if (seen.has(msg.message)) return false;
-          seen.add(msg.message);
+  const blockingErrors = (flowValidation || []).filter((error: any) => error.blocking);
+  const hasBlockingErrors = blockingErrors.length > 0;
+
+  const errorMsg = (errors: any[], dedupe: boolean = true) => {
+    const seen = new Set<string>();
+    const visible = dedupe
+      ? errors.filter((error: any) => {
+          if (seen.has(error.message)) return false;
+          seen.add(error.message);
           return true;
-        });
-      })().map((message: any) => (
-        <div key={message.message} className={styles.ErrorMsg}>
-          <WarningIcon className={styles.ErrorMsgIcon} />
-          {message.message}
-        </div>
-      ))}
-    </div>
-  );
+        })
+      : errors;
+
+    return (
+      <div className={styles.DialogError}>
+        {visible.map((error: any, index: number) => (
+          <div key={error.nodeUuid ?? `${error.message}-${index}`} className={styles.ErrorMsg}>
+            <WarningIcon className={styles.ErrorMsgIcon} />
+            {error.message}
+          </div>
+        ))}
+      </div>
+    );
+  };
 
   if (publishDialog) {
     dialog = (
@@ -344,7 +370,24 @@ export const FlowEditor = () => {
     );
   }
 
-  if (IsError) {
+  if (IsError && hasBlockingErrors) {
+    dialog = (
+      <DialogBox
+        title={t('This flow was not published')}
+        handleCancel={() => handleCancelFlow()}
+        buttonCancel={t('Go back and edit')}
+        alignButtons="center"
+        skipOk
+      >
+        <div className={styles.BlockingDialog}>
+          <p className={styles.DialogDescription}>
+            {t("The nodes below cannot run on this flow's channel, so they need to be removed before you can publish.")}
+          </p>
+          {errorMsg(blockingErrors, false)}
+        </div>
+      </DialogBox>
+    );
+  } else if (IsError) {
     dialog = (
       <DialogBox
         title="Errors were detected in the flow. Would you like to continue modifying?"
@@ -358,7 +401,7 @@ export const FlowEditor = () => {
         alignButtons="center"
         buttonCancel="Modify"
       >
-        {errorMsg()}
+        {errorMsg(flowValidation)}
       </DialogBox>
     );
   }
@@ -405,6 +448,9 @@ export const FlowEditor = () => {
             </Typography>
             <div>{flowKeywords}</div>
           </div>
+          {hasFlowDetails && isWebChannelEnabled && (
+            <ChannelLabel channel={flowChannel} variant="chip" testId="flowEditorChannel" />
+          )}
         </div>
         <div className={styles.Actions}>
           <Button

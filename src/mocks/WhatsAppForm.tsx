@@ -2,6 +2,7 @@ import {
   CREATE_FORM,
   PUBLISH_FORM,
   DEACTIVATE_FORM,
+  ACTIVATE_FORM,
   SYNC_FORM,
   UPDATE_FORM,
   SAVE_WHATSAPP_FORM_REVISION,
@@ -242,6 +243,50 @@ export const deactivateWhatsappForm = {
   },
 };
 
+export const activateWhatsappForm = {
+  request: {
+    query: ACTIVATE_FORM,
+    variables: {
+      activateWhatsappFormId: '1',
+    },
+  },
+  result: {
+    data: {
+      activateWhatsappForm: {
+        whatsappForm: { id: '1', status: 'PUBLISHED', __typename: 'WhatsappForm' },
+        errors: null,
+      },
+    },
+  },
+};
+
+export const activateWhatsappFormError = {
+  request: {
+    query: ACTIVATE_FORM,
+    variables: {
+      activateWhatsappFormId: '1',
+    },
+  },
+  error: new Error('Failed to activate'),
+};
+
+export const activateWhatsappFormPayloadError = {
+  request: {
+    query: ACTIVATE_FORM,
+    variables: {
+      activateWhatsappFormId: '1',
+    },
+  },
+  result: {
+    data: {
+      activateWhatsappForm: {
+        whatsappForm: null,
+        errors: [{ message: 'Form could not be activated' }],
+      },
+    },
+  },
+};
+
 export const publishWhatsappFormError = {
   request: {
     query: PUBLISH_FORM,
@@ -250,6 +295,33 @@ export const publishWhatsappFormError = {
     },
   },
   error: new Error('Failed to publish'),
+};
+
+export const publishWhatsappFormErrorId1 = {
+  request: {
+    query: PUBLISH_FORM,
+    variables: {
+      id: '1',
+    },
+  },
+  error: new Error('Failed to publish'),
+};
+
+export const publishWhatsappFormPayloadErrorId1 = {
+  request: {
+    query: PUBLISH_FORM,
+    variables: {
+      id: '1',
+    },
+  },
+  result: {
+    data: {
+      publishWhatsappForm: {
+        whatsappForm: null,
+        errors: [{ message: 'Form could not be published' }],
+      },
+    },
+  },
 };
 
 export const deactivateWhatsappFormError = {
@@ -637,7 +709,7 @@ const listRevisions = {
   },
 };
 
-const revertWhatsappFormRevisionMock = {
+export const revertWhatsappFormRevisionMock = {
   request: {
     query: REVERT_TO_WHATSAPP_FORM_REVISION,
     variables: { whatsappFormId: '1', revisionId: 4 },
@@ -652,6 +724,30 @@ const revertWhatsappFormRevisionMock = {
           definition:
             '{"version":"7.3","screens":[{"title":"Screen 1","terminal":true,"layout":{"type":"SingleColumnLayout","children":[{"type":"Form","name":"flow_path","children":[{"type":"TextHeading","text":"Text"},{"type":"TextInput","required":false,"name":"screen_0_Label_0","label":"Label","input-type":"text"},{"type":"TextHeading","text":"Text"},{"type":"RadioButtonsGroup","required":false,"name":"screen_0_Label_1","label":"Label","data-source":[{"title":"Option 1","id":"0_Option 1"},{"title":"Option 2","id":"1_Option 2"}]},{"type":"Dropdown","required":false,"name":"screen_0_Label_2","label":"Label","data-source":[{"title":"Option 1","id":"0_Option 1"},{"title":"Option 2","id":"1_Option 2"}]},{"type":"OptIn","required":false,"name":"screen_0_Label_3","label":"Label"},{"type":"Footer","on-click-action":{"payload":{"screen_0_Label_3":"${form.screen_0_Label_3}","screen_0_Label_2":"${form.screen_0_Label_2}","screen_0_Label_1":"${form.screen_0_Label_1}","screen_0_Label_0":"${form.screen_0_Label_0}"},"name":"complete"},"label":"Continue"}]}]},"id":"screen_one","data":{}}]}',
         },
+      },
+    },
+  },
+};
+
+export const revertWhatsappFormRevisionErrorMock = {
+  request: {
+    query: REVERT_TO_WHATSAPP_FORM_REVISION,
+    variables: { whatsappFormId: '1', revisionId: 4 },
+  },
+  error: new Error('Failed to revert to selected version'),
+};
+
+export const revertWhatsappFormRevisionPayloadErrorMock = {
+  request: {
+    query: REVERT_TO_WHATSAPP_FORM_REVISION,
+    variables: { whatsappFormId: '1', revisionId: 4 },
+  },
+  result: {
+    data: {
+      revertToWhatsappFormRevision: {
+        __typename: 'WhatsappFormRevisionResult',
+        errors: [{ key: 'revision', message: 'Revision could not be reverted' }],
+        whatsappFormRevision: null,
       },
     },
   },
@@ -688,3 +784,196 @@ export const WHATSAPP_FORM_MOCKS = [
 ];
 
 export { syncWhatsappFormQueryWithErrors, syncWhatsappForm };
+
+/**
+ * Every component the builder models, with every attribute Meta's reference page lists —
+ * each has its own conversion branch and its own CONSUMED_ATTRIBUTE_KEYS entry, so each can
+ * break independently.
+ *
+ * Passthrough components all share one code path (`rawComponent` returned verbatim), so only
+ * three representatives are covered: PhotoPicker (an input), Switch (nested children) and
+ * RichText (array-valued attribute). CalendarPicker, DocumentPicker, EmbeddedLink,
+ * NavigationList and ChipsSelector have their own dedicated tests above.
+ *
+ * Source: plans/Components.md (Meta's Flow JSON component reference) + the media upload page.
+ */
+export const FLOW_JSON_COMPONENTS: Record<string, any> = {
+  TextHeading: { type: 'TextHeading', text: 'Heading', visible: true },
+  TextSubheading: { type: 'TextSubheading', text: 'Sub', visible: true },
+  TextBody: {
+    type: 'TextBody',
+    text: 'Body',
+    'font-weight': 'bold',
+    strikethrough: false,
+    visible: true,
+    markdown: true,
+  },
+  TextCaption: {
+    type: 'TextCaption',
+    text: 'Cap',
+    'font-weight': 'italic',
+    strikethrough: true,
+    visible: true,
+    markdown: false,
+  },
+  RichText: { type: 'RichText', text: ['# H1', 'some **bold**'], visible: true },
+  TextInput: {
+    type: 'TextInput',
+    label: 'Name',
+    'input-type': 'text',
+    pattern: '^[a-z]+$',
+    required: true,
+    'min-chars': 2,
+    'max-chars': 40,
+    'helper-text': 'Your name',
+    name: 'full_name',
+    visible: true,
+    'init-value': 'abc',
+    'error-message': 'Bad name',
+  },
+  TextArea: {
+    type: 'TextArea',
+    label: 'Notes',
+    required: false,
+    'max-length': 500,
+    name: 'notes',
+    'helper-text': 'Optional',
+    enabled: true,
+    visible: true,
+    'init-value': 'hi',
+    'error-message': 'Too long',
+  },
+  CheckboxGroup: {
+    type: 'CheckboxGroup',
+    name: 'toppings',
+    label: 'Toppings',
+    required: true,
+    'data-source': [
+      {
+        id: '1',
+        title: 'Cheese',
+        description: 'Extra',
+        metadata: 'meta',
+        enabled: true,
+        image: 'BASE64',
+        'alt-text': 'cheese',
+        color: '#ffffff',
+      },
+    ],
+    'min-selected-items': 1,
+    'max-selected-items': 3,
+    enabled: true,
+    visible: true,
+    'on-select-action': { name: 'update_data', payload: {} },
+    description: 'Pick some',
+    'init-value': ['1'],
+    'error-message': 'Pick one',
+    'media-size': 'regular',
+  },
+  RadioButtonsGroup: {
+    type: 'RadioButtonsGroup',
+    name: 'size',
+    label: 'Size',
+    required: true,
+    'data-source': [
+      {
+        id: '1',
+        title: 'Small',
+        description: 'S',
+        metadata: 'm',
+        enabled: true,
+        image: 'BASE64',
+        'alt-text': 'small',
+        color: '#000000',
+      },
+    ],
+    enabled: true,
+    visible: true,
+    'on-select-action': { name: 'update_data', payload: {} },
+    description: 'Choose',
+    'init-value': '1',
+    'error-message': 'Required',
+    'media-size': 'regular',
+  },
+  Dropdown: {
+    type: 'Dropdown',
+    label: 'City',
+    name: 'city',
+    'data-source': [
+      {
+        id: '1',
+        title: 'Pune',
+        description: 'MH',
+        metadata: 'm',
+        enabled: true,
+        image: 'BASE64',
+        'alt-text': 'pune',
+      },
+    ],
+    required: true,
+    enabled: true,
+    visible: true,
+    'on-select-action': { name: 'update_data', payload: {} },
+    'init-value': '1',
+    'error-message': 'Required',
+  },
+  DatePicker: {
+    type: 'DatePicker',
+    label: 'DOB',
+    'min-date': '1900-01-01',
+    'max-date': '2030-01-01',
+    name: 'dob',
+    'unavailable-dates': ['2025-01-01'],
+    visible: true,
+    'helper-text': 'Pick',
+    enabled: true,
+    'on-select-action': { name: 'update_data', payload: {} },
+    'init-value': '2000-01-01',
+    'error-message': 'Bad date',
+  },
+  OptIn: {
+    type: 'OptIn',
+    label: 'I agree',
+    required: true,
+    name: 'terms',
+    'on-click-action': { name: 'navigate', next: { type: 'screen', name: 'x' }, payload: {} },
+    visible: true,
+    'init-value': false,
+  },
+  Image: {
+    type: 'Image',
+    src: 'QkFTRTY0',
+    width: 200,
+    height: 100,
+    'scale-type': 'cover',
+    'aspect-ratio': 1,
+    'alt-text': 'pic',
+  },
+  PhotoPicker: {
+    type: 'PhotoPicker',
+    name: 'photos',
+    label: 'Photos',
+    description: 'up to 3',
+    'photo-source': 'camera_gallery',
+    'max-file-size-kb': 1024,
+    'min-uploaded-photos': 1,
+    'max-uploaded-photos': 3,
+    enabled: true,
+    visible: true,
+    'error-message': 'req',
+  },
+  Switch: {
+    type: 'Switch',
+    value: '${data.status}',
+    cases: { pending: [{ type: 'TextBody', text: 'p' }], done: [{ type: 'TextBody', text: 'd' }] },
+  },
+};
+
+export const FOOTER_WITH_CAPTIONS = {
+  type: 'Footer',
+  label: 'Done',
+  'left-caption': 'L',
+  'right-caption': 'R',
+  enabled: true,
+  'on-click-action': { name: 'complete', payload: {} },
+};

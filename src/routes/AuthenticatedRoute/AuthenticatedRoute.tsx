@@ -10,6 +10,7 @@ import Billing from 'containers/SettingList/Billing/Billing';
 import Organization from 'containers/SettingList/Organization/Organization';
 import OrganizationFlows from 'containers/SettingList/OrganizationFlows/OrganizationFlows';
 import Providers from 'containers/SettingList/Providers/Providers';
+import WebChannel from 'containers/SettingList/WebChannel/WebChannel';
 import Tag from 'containers/Tag/Tag';
 import TagList from 'containers/Tag/TagList/TagList';
 import GroupChatInterface from 'containers/WaGroups/GroupChatInterface/GroupChatInterface';
@@ -66,8 +67,6 @@ const InteractiveMessage = lazy(() => import('containers/InteractiveMessage/Inte
 
 const RoleList = lazy(() => import('containers/Role/RoleList/RoleList'));
 const Role = lazy(() => import('containers/Role/Role'));
-const AssistantList = lazy(() => import('containers/Assistants/AssistantList/AssistantList'));
-const AssistantDetail = lazy(() => import('containers/Assistants/AssistantDetail/AssistantDetail'));
 const WaPollsCreate = lazy(() => import('containers/WaGroups/WaPolls/WaPolls'));
 const WaPollsList = lazy(() => import('containers/WaGroups/WaPolls/WaPollsList/WaPollsList'));
 const PhoneManagement = lazy(() => import('containers/WaGroups/PhoneManagement/PhoneManagement'));
@@ -77,9 +76,8 @@ const CertificatesList = lazy(() => import('containers/Certificates/Certificates
 const WhatsAppFormsList = lazy(() => import('containers/WhatsAppForms/WhatsAppFormList/WhatsAppFormList'));
 const WhatsAppForms = lazy(() => import('containers/WhatsAppForms/WhatsAppForms'));
 const WhatsappFormsConfigure = lazy(() => import('containers/WhatsAppForms/Configure/Configure'));
-const AIEvaluationCreate = lazy(() => import('containers/AIEvals/AIEvaluationCreate/AIEvaluationCreate'));
-const AIEvalsPage = lazy(() => import('containers/AIEvals/AIEvalsPage/AIEvalsPage'));
-const AIEvalsRequestAcess = lazy(() => import('containers/AIEvals/AIEvalsRequestAcess/AIEvalsRequestAcess'));
+const AIEvaluation = lazy(() => import('containers/AIEvaluation/AIEvaluation'));
+const AIEvaluationAssistantDetail = lazy(() => import('containers/AIEvaluation/AssistantDetail/AssistantDetail'));
 
 const staffRoutes = (
   <Routes>
@@ -89,6 +87,7 @@ const staffRoutes = (
     <Route path="contact-profile/:id/*" element={<ContactProfile />} />
     <Route path="blocked-contacts" element={<BlockContactList />} />
     <Route path="myaccount" element={<MyAccount />} />
+    <Route path="analytics" element={<Analytics />} />
     <Route path="/*" element={<Chat />} />
   </Routes>
 );
@@ -126,18 +125,13 @@ const adminRoutes = (
     <Route path="staff-management/:id/edit" element={<StaffManagement />} />
     <Route path="contact-profile/:id/*" element={<ContactProfile />} />
     <Route path="myaccount" element={<MyAccount />} />
-    <Route path="template" element={<HSMList />} />
-    <Route path="template/add" element={<HSM />} />
-    <Route path="template/:id/edit" element={<HSM />} />
-    <Route path="template-v2" element={<HSMListV2 />} />
-    <Route path="template-v2/add" element={<HSMV2 />} />
-    <Route path="template-v2/:id/edit" element={<HSMV2 />} />
     <Route path="ticket" element={<TicketList />} />
     <Route path="settings" element={<SettingList />}>
       <Route path="" element={<Navigate to="organization" />} />
       <Route path="organization" element={<Organization />} />
       <Route path="organization-flows" element={<OrganizationFlows />} />
       <Route path="billing" element={<Billing />} />
+      <Route path="web_channel" element={<WebChannel />} />
       <Route path=":type" element={<Providers />} />
     </Route>
     <Route path="blocked-contacts" element={<BlockContactList />} />
@@ -171,9 +165,6 @@ const adminRoutes = (
       <Route path=":id/edit" element={<WhatsappFormsConfigure />} />
       <Route path=":id/configure" element={<WhatsAppForms />} />
     </Route>
-    <Route path="ai-evaluations" element={<AIEvalsPage />} />
-    <Route path="ai-evaluations/intro" element={<AIEvalsRequestAcess />} />
-    <Route path="ai-evaluations/create" element={<AIEvaluationCreate />} />
     <Route path="/*" element={<Chat />} />
   </>
 );
@@ -207,6 +198,14 @@ export const AuthenticatedRoute = () => {
   const [provider, setProvider] = useState<string>('');
   const [showAskGlific, setShowAskGlific] = useState(false);
   const isAskGlificEnabled = getOrganizationServices('askGlificEnabled');
+  const isTemplateV2Enabled = getOrganizationServices('templateV2Enabled');
+
+  const assistantRoutes = (
+    <>
+      <Route path="assistants" element={<AIEvaluation />} />
+      <Route path="assistants/:assistantId" element={<AIEvaluationAssistantDetail />} />
+    </>
+  );
 
   useEffect(() => {
     if (organizationProvider) {
@@ -244,9 +243,20 @@ export const AuthenticatedRoute = () => {
     route = (
       <Routes>
         {adminRoutes}
-        <Route path="assistants" element={<AssistantList />} />
-        <Route path="assistants/:assistantId" element={<AssistantDetail />} />
-        <Route path="assistants/:assistantId/version/:versionNumber" element={<AssistantDetail />} />
+        {assistantRoutes}
+        {isTemplateV2Enabled ? (
+          <>
+            <Route path="template" element={<HSMListV2 />} />
+            <Route path="template/add" element={<HSMV2 />} />
+            <Route path="template/:id/edit" element={<HSMV2 />} />
+          </>
+        ) : (
+          <>
+            <Route path="template" element={<HSMList />} />
+            <Route path="template/add" element={<HSM />} />
+            <Route path="template/:id/edit" element={<HSM />} />
+          </>
+        )}
       </Routes>
     );
   }
@@ -285,7 +295,7 @@ export const AuthenticatedRoute = () => {
                       </Fab>
                     </Tooltip>
                   )}
-                  {showAskGlific && <AskGlific open={showAskGlific} setOpen={setShowAskGlific} />}
+                  <AskGlific open={showAskGlific} setOpen={setShowAskGlific} />
                 </>
               )}
             </ErrorBoundary>
