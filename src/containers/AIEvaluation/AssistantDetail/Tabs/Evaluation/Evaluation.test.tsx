@@ -2416,6 +2416,57 @@ test('a second run cannot be started while one is still going', async () => {
   expect(screen.getByTestId('runEvaluationButton')).toBeDisabled();
 });
 
+describe('with unsaved changes on the page', () => {
+  const renderWithRun = (props: { isDirty: boolean; onUnsavedHintChange?: (showing: boolean) => void }) =>
+    render(
+      <MockedProvider
+        mocks={[
+          listMock(oneSet),
+          {
+            request: { query: LIST_AI_EVALUATIONS, variables: runVariables },
+            result: { data: { aiEvaluations: [runFor('r1', 'a1', 'mine')] } },
+            maxUsageCount: Number.POSITIVE_INFINITY,
+          },
+        ]}
+      >
+        <Evaluation assistantId="a1" versionId="v-r1" versionLabel="1.0" assistantName="Assistant" {...props} />
+      </MockedProvider>
+    );
+
+  test('Run another evaluation is greyed out and says to save a new version first', async () => {
+    renderWithRun({ isDirty: true });
+
+    const button = await screen.findByRole('button', { name: 'Run another evaluation' });
+    expect(button).toBeDisabled();
+
+    fireEvent.mouseOver(button.parentElement as HTMLElement);
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Save this as a new version to run an evaluation on your changes.'
+    );
+  });
+
+  test('hovering the greyed out button points at Save Version, and leaving stops it', async () => {
+    const onUnsavedHintChange = vi.fn();
+    renderWithRun({ isDirty: true, onUnsavedHintChange });
+
+    await screen.findByRole('button', { name: 'Run another evaluation' });
+    fireEvent.mouseEnter(screen.getByTestId('runEvaluationButtonWrap'));
+    expect(onUnsavedHintChange).toHaveBeenLastCalledWith(true);
+
+    fireEvent.mouseLeave(screen.getByTestId('runEvaluationButtonWrap'));
+    expect(onUnsavedHintChange).toHaveBeenLastCalledWith(false);
+  });
+
+  test('once everything is saved the button works and hovering it points nowhere', async () => {
+    const onUnsavedHintChange = vi.fn();
+    renderWithRun({ isDirty: false, onUnsavedHintChange });
+
+    expect(await screen.findByRole('button', { name: 'Run another evaluation' })).not.toBeDisabled();
+    fireEvent.mouseEnter(screen.getByTestId('runEvaluationButtonWrap'));
+    expect(onUnsavedHintChange).not.toHaveBeenCalledWith(true);
+  });
+});
+
 test('once the run settles another one can be started', async () => {
   render(
     <MockedProvider

@@ -136,6 +136,7 @@ export const AssistantDetail = () => {
   const [versionScores, setVersionScores] = useState<Record<string, number>>({});
   const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
   const [runRequest, setRunRequest] = useState(0);
+  const [unsavedHintShown, setUnsavedHintShown] = useState(false);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [pendingVersionId, setPendingVersionId] = useState<string | null>(null);
   const [awaitingVersionAbove, setAwaitingVersionAbove] = useState<AssistantVersion | null | undefined>(undefined);
@@ -528,6 +529,8 @@ export const AssistantDetail = () => {
         versionLabel={selectedVersion?.versionLabel}
         versionStatus={selectedVersion?.status}
         assistantName={assistant?.name}
+        isDirty={isDirty}
+        onUnsavedHintChange={setUnsavedHintShown}
         onRunningChange={setEvaluationRunning}
         onLastRunChange={setLastVersionRun}
         onVersionScoresChange={setVersionScores}
@@ -589,6 +592,7 @@ export const AssistantDetail = () => {
             isDirty={isDirty}
             saving={saving}
             saveDisabled={uploadingFiles.length > 0}
+            highlightSave={unsavedHintShown && activeTab === 'evaluation'}
             onDiscard={() => setDiscardOpen(true)}
             onSave={handleSaveVersion}
             showPublish={!isCreateMode}

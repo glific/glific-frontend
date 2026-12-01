@@ -181,12 +181,51 @@
 }
 
 .BannerSummary {
-  max-height: 9rem;
-  overflow-y: auto;
   margin-top: var(--app-space-sm);
   font-size: var(--app-font-size-sm);
   line-height: 1.6;
   color: var(--app-color-text-primary);
+}
+
+.SummaryCollapsed {
+  max-height: 6.4em;
+  overflow: hidden;
+}
+
+.SummaryFaded {
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+
+.SummaryToggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2xs);
+  margin-top: var(--app-space-sm);
+  padding: var(--app-space-2xs) var(--app-space-lg);
+  border: none;
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-raised);
+  color: var(--app-color-text-heading);
+  font: inherit;
+  font-size: var(--app-font-size-sm);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: box-shadow 0.15s ease;
+}
+
+.SummaryToggle:hover {
+  box-shadow: 0 2px 6px rgb(var(--app-color-green-secondary-rgb) / 20%);
+}
+
+.SummaryToggleIcon {
+  width: var(--app-size-icon-md);
+  height: var(--app-size-icon-md);
+}
+
+.SummaryToggle:focus-visible {
+  outline: 2px solid var(--app-color-green-primary);
+  outline-offset: 2px;
 }
 
 .BuiltFrom {

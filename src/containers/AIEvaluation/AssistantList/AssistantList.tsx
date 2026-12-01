@@ -2,9 +2,11 @@ import { useApolloClient, useMutation, useQuery } from '@apollo/client';
 import { ChangeEvent, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
+import { Tooltip as TapTooltip } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { IconButton } from 'components/UI/IconButton/IconButton';
 import { Tooltip } from 'components/UI/Tooltip/Tooltip';
+import tooltipStyles from 'components/UI/Tooltip/Tooltip.module.css';
 import { BAND_ICON } from 'containers/AIEvaluation/utils/evaluation/bandIcon';
 import DuplicateIcon from 'assets/images/icons/Duplicate.svg?react';
 import EditIcon from 'assets/images/icons/Edit.svg?react';
@@ -208,13 +210,28 @@ export const AssistantList = () => {
     {
       label: (
         <span className={styles.HealthHeader}>
-          {t('Evaluation health')}
-          <Tooltip
-            title={t('Scored 0–5 by our automated judge. 0–1 = Needs improvement. 2–3 = Could improve. 4–5 = Good.')}
+          {t('Live version health')}
+          <TapTooltip
+            title={
+              <span className={styles.HealthTip} data-testid="liveHealthTip">
+                <b>{t('Score for the live version only')}</b>
+                <span>
+                  {t(
+                    "This is the latest evaluation of the version that's live in your flows. Drafts and older evaluations aren't shown here."
+                  )}
+                </span>
+                <span>{t('Made a new version live? Run an evaluation to update this score.')}</span>
+              </span>
+            }
             placement="top"
+            arrow
+            disableInteractive
+            enterTouchDelay={0}
+            leaveTouchDelay={4000}
+            classes={{ tooltip: tooltipStyles.Tooltip, arrow: tooltipStyles.TooltipArrow }}
           >
             <InfoOutlinedIcon className={styles.HealthHeaderIcon} data-testid="evaluationHealthInfo" />
-          </Tooltip>
+          </TapTooltip>
         </span>
       ),
     },

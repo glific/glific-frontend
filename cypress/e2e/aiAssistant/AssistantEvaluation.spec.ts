@@ -13,6 +13,7 @@ import {
   WEAK_SCORES,
 } from '../../utils/assistant-fixtures';
 import {
+  editPrompt,
   openAssistant,
   openAssistantPage,
   openTab,
@@ -41,6 +42,21 @@ describe('the Golden Q&A Evaluation tab of a saved assistant', () => {
       .first()
       .should('contain', 'When is the first check-up?')
       .and('contain', 'In the first trimester.');
+  });
+
+  it('asks for the unsaved changes to be saved before running another evaluation', () => {
+    openTab('persona');
+    editPrompt('Answer in one short sentence.');
+    openTab('evaluation');
+
+    cy.get('[data-testid="runEvaluationButton"]').should('be.disabled');
+    cy.get('[data-testid="runEvaluationButton"]')
+      .parent()
+      .trigger('mouseover', BELOW_STICKY_HEADER);
+    cy.get('[role="tooltip"]').should(
+      'contain',
+      'Save this as a new version to run an evaluation on your changes.'
+    );
   });
 
   it('runs an evaluation against the set and duplication that were picked', () => {

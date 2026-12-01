@@ -1,6 +1,7 @@
 import { useApolloClient, useQuery, useSubscription } from '@apollo/client';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Tooltip as TapTooltip } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
@@ -9,7 +10,7 @@ import { Button } from 'components/UI/Form/Button/Button';
 import { EmptyState } from 'components/UI/EmptyState/EmptyState';
 import { Loading } from 'components/UI/Layout/Loading/Loading';
 import { SegmentedControl } from 'components/UI/SegmentedControl/SegmentedControl';
-import { Tooltip } from 'components/UI/Tooltip/Tooltip';
+import tooltipStyles from 'components/UI/Tooltip/Tooltip.module.css';
 import { GOLDEN_QA_LIST_VARIABLES, LIST_AI_EVALUATIONS, LIST_GOLDEN_QA } from 'graphql/queries/AIEvaluations';
 import { AI_EVALUATION_UPDATED } from 'graphql/subscriptions/AIEvaluations';
 import DocumentIcon from 'assets/images/icons/Document/Dark.svg?react';
@@ -37,6 +38,8 @@ export interface EvaluationProps {
   versionLabel?: string;
   versionStatus?: string;
   assistantName?: string;
+  isDirty?: boolean;
+  onUnsavedHintChange?: (showing: boolean) => void;
   onRunningChange?: (running: boolean) => void;
   onLastRunChange?: (run: EvaluationRun | null) => void;
   onVersionScoresChange?: (scores: Record<string, number>) => void;
@@ -50,6 +53,8 @@ export const Evaluation = ({
   versionLabel,
   versionStatus,
   assistantName,
+  isDirty = false,
+  onUnsavedHintChange,
   onRunningChange,
   onLastRunChange,
   onVersionScoresChange,
@@ -120,6 +125,7 @@ export const Evaluation = ({
   const versionRunInProgress = versionRuns.some(isRunInProgress);
 
   const runBlockedReason = () => {
+    if (isDirty) return t('Save this as a new version to run an evaluation on your changes.');
     if (versionRunInProgress) return t('An evaluation is already running for this version. Wait for it to finish.');
     if (versionStatus === 'failed')
       return t('This version failed to build, so it cannot be evaluated. Save a new version.');
@@ -261,19 +267,34 @@ export const Evaluation = ({
             >
               {t('Manage Golden Q&A')}
             </Button>
-            <Tooltip title={runBlockedReason()} placement="top">
-              <Button
-                variant="contained"
-                color="primary"
-                className={styles.RunButton}
-                startIcon={<PlayArrowIcon />}
-                disabled={!versionId || Boolean(runBlockedReason())}
-                onClick={() => setRunOpen(true)}
-                data-testid="runEvaluationButton"
+            <TapTooltip
+              title={runBlockedReason()}
+              placement="top"
+              arrow
+              disableInteractive
+              enterTouchDelay={0}
+              leaveTouchDelay={4000}
+              classes={{ tooltip: tooltipStyles.Tooltip, arrow: tooltipStyles.TooltipArrow }}
+            >
+              <span
+                className={styles.RunButtonWrap}
+                onMouseEnter={() => isDirty && onUnsavedHintChange?.(true)}
+                onMouseLeave={() => onUnsavedHintChange?.(false)}
+                data-testid="runEvaluationButtonWrap"
               >
-                {latestRun ? t('Run another evaluation') : t('Run evaluation')}
-              </Button>
-            </Tooltip>
+                <Button
+                  variant="contained"
+                  color="primary"
+                  className={styles.RunButton}
+                  startIcon={<PlayArrowIcon />}
+                  disabled={!versionId || Boolean(runBlockedReason())}
+                  onClick={() => setRunOpen(true)}
+                  data-testid="runEvaluationButton"
+                >
+                  {latestRun ? t('Run another evaluation') : t('Run evaluation')}
+                </Button>
+              </span>
+            </TapTooltip>
           </div>
         )}
       </div>
