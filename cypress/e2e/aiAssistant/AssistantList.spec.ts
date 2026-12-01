@@ -83,7 +83,7 @@ describe('AI Assistant list', () => {
   it('lays out the columns the new flow adds', () => {
     cy.get('[data-testid="tableHead"]').within(() => {
       cy.contains('Assistant Name').should('be.visible');
-      cy.contains('Live Version Health').should('be.visible');
+      cy.contains('Live version health').should('be.visible');
       cy.contains('Live Version').should('be.visible');
       cy.contains('Actions').should('be.visible');
     });
