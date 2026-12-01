@@ -2,11 +2,9 @@ import { useApolloClient, useMutation, useQuery } from '@apollo/client';
 import { ChangeEvent, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
-import { Tooltip as TapTooltip } from '@mui/material';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { IconButton } from 'components/UI/IconButton/IconButton';
 import { Tooltip } from 'components/UI/Tooltip/Tooltip';
-import tooltipStyles from 'components/UI/Tooltip/Tooltip.module.css';
 import { BAND_ICON } from 'containers/AIEvaluation/utils/evaluation/bandIcon';
 import DuplicateIcon from 'assets/images/icons/Duplicate.svg?react';
 import EditIcon from 'assets/images/icons/Edit.svg?react';
@@ -211,7 +209,7 @@ export const AssistantList = () => {
       label: (
         <span className={styles.HealthHeader}>
           {t('Live version health')}
-          <TapTooltip
+          <Tooltip
             title={
               <span className={styles.HealthTip} data-testid="liveHealthTip">
                 <b>{t('Score for the live version only')}</b>
@@ -224,14 +222,9 @@ export const AssistantList = () => {
               </span>
             }
             placement="top"
-            arrow
-            disableInteractive
-            enterTouchDelay={0}
-            leaveTouchDelay={4000}
-            classes={{ tooltip: tooltipStyles.Tooltip, arrow: tooltipStyles.TooltipArrow }}
           >
             <InfoOutlinedIcon className={styles.HealthHeaderIcon} data-testid="evaluationHealthInfo" />
-          </TapTooltip>
+          </Tooltip>
         </span>
       ),
     },

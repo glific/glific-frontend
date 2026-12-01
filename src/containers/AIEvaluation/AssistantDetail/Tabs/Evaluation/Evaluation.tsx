@@ -1,7 +1,6 @@
 import { useApolloClient, useQuery, useSubscription } from '@apollo/client';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Tooltip as TapTooltip } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
@@ -10,7 +9,7 @@ import { Button } from 'components/UI/Form/Button/Button';
 import { EmptyState } from 'components/UI/EmptyState/EmptyState';
 import { Loading } from 'components/UI/Layout/Loading/Loading';
 import { SegmentedControl } from 'components/UI/SegmentedControl/SegmentedControl';
-import tooltipStyles from 'components/UI/Tooltip/Tooltip.module.css';
+import { Tooltip } from 'components/UI/Tooltip/Tooltip';
 import { GOLDEN_QA_LIST_VARIABLES, LIST_AI_EVALUATIONS, LIST_GOLDEN_QA } from 'graphql/queries/AIEvaluations';
 import { AI_EVALUATION_UPDATED } from 'graphql/subscriptions/AIEvaluations';
 import DocumentIcon from 'assets/images/icons/Document/Dark.svg?react';
@@ -267,21 +266,13 @@ export const Evaluation = ({
             >
               {t('Manage Golden Q&A')}
             </Button>
-            <TapTooltip
-              title={runBlockedReason()}
-              placement="top"
-              arrow
-              disableInteractive
-              enterTouchDelay={0}
-              leaveTouchDelay={4000}
-              classes={{ tooltip: tooltipStyles.Tooltip, arrow: tooltipStyles.TooltipArrow }}
+            <span
+              className={styles.RunButtonWrap}
+              onMouseEnter={() => isDirty && onUnsavedHintChange?.(true)}
+              onMouseLeave={() => onUnsavedHintChange?.(false)}
+              data-testid="runEvaluationButtonWrap"
             >
-              <span
-                className={styles.RunButtonWrap}
-                onMouseEnter={() => isDirty && onUnsavedHintChange?.(true)}
-                onMouseLeave={() => onUnsavedHintChange?.(false)}
-                data-testid="runEvaluationButtonWrap"
-              >
+              <Tooltip title={runBlockedReason()} placement="top">
                 <Button
                   variant="contained"
                   color="primary"
@@ -293,8 +284,8 @@ export const Evaluation = ({
                 >
                   {latestRun ? t('Run another evaluation') : t('Run evaluation')}
                 </Button>
-              </span>
-            </TapTooltip>
+              </Tooltip>
+            </span>
           </div>
         )}
       </div>
