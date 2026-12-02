@@ -8,5 +8,3 @@ export const ReadOnlyChip = ({ children, testId = 'readOnlyChip' }: { children: 
     {children}
   </span>
 );
-
-export default ReadOnlyChip;

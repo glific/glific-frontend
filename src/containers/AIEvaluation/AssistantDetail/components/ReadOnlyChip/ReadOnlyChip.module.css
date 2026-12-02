@@ -3,12 +3,12 @@
   align-items: center;
   gap: var(--app-space-2xs);
   padding: var(--app-space-2xs) var(--app-space-lg);
-  border: 1px solid var(--app-color-border);
+  border: 1px solid var(--app-color-border-muted);
   border-radius: var(--app-radius-pill);
-  background-color: var(--app-color-surface-raised);
-  color: var(--app-color-text-heading);
+  background-color: var(--app-color-surface-page);
+  color: var(--app-color-text-tertiary);
   font-size: var(--app-font-size-sm);
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 

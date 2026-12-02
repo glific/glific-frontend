@@ -2806,3 +2806,22 @@ describe('a version on a deprecated model', () => {
     expect(screen.queryByTestId('publishLockedButton')).not.toBeInTheDocument();
   });
 });
+
+test('the live version named in the version bar opens it', async () => {
+  renderDetail('/assistants/1', [
+    getAssistant('1'),
+    versionsMock([{ ...version(1, false), model: 'gpt-4o', prompt: 'Old prompt.' }, version(2, true)]),
+  ]);
+
+  fireEvent.click(await screen.findByTestId('versionPill'));
+  fireEvent.click(screen.getByTestId('versionOption-1.0'));
+  await screen.findByTestId('deprecatedModelNote');
+
+  fireEvent.click(screen.getByTestId('liveVersionLink'));
+
+  await waitFor(() => {
+    expect(screen.getByTestId('versionPill')).toHaveTextContent('Version 2.0');
+  });
+  // on the live version itself there is nothing to jump to
+  expect(screen.queryByTestId('liveVersionLink')).not.toBeInTheDocument();
+});

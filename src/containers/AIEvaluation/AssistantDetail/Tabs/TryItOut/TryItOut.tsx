@@ -275,7 +275,7 @@ export const TryItOut = ({
     );
   }
 
-  if (deprecatedModel && !isDirty) {
+  if (deprecatedModel) {
     return blocker(
       t('Version {{version}} uses a deprecated model', { version: versionLabel }),
       t(

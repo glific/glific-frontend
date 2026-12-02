@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import styles from './DeprecatedPill.module.css';
 
-export const DeprecatedPill = ({ testId = 'deprecatedPill' }: { testId?: string }) => {
+export const DeprecatedPill = ({ testId }: { testId: string }) => {
   const { t } = useTranslation();
 
   return (
@@ -10,5 +10,3 @@ export const DeprecatedPill = ({ testId = 'deprecatedPill' }: { testId?: string 
     </span>
   );
 };
-
-export default DeprecatedPill;

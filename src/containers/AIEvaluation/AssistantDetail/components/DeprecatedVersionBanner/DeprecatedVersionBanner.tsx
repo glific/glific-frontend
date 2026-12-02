@@ -47,5 +47,3 @@ export const DeprecatedVersionBanner = ({
     </div>
   );
 };
-
-export default DeprecatedVersionBanner;

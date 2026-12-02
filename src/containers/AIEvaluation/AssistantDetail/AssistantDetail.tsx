@@ -401,7 +401,7 @@ export const AssistantDetail = () => {
             onSave={handleSaveVersion}
             showPublish={!isCreateMode}
             publishing={publishing}
-            publishDisabled={publishing || publishLocked || !canPublishVersion(selectedVersion)}
+            publishDisabled={publishing || !canPublishVersion(selectedVersion)}
             publishDisabledReason={publishBlockedReason()}
             publishLocked={publishLocked}
             onPublish={() => setPublishConfirmOpen(true)}

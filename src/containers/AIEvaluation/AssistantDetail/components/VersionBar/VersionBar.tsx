@@ -121,11 +121,21 @@ export const VersionBar = ({
 
   const liveNote = () => {
     if (!liveVersion) return t('Nothing published yet');
+    const label = `${t('Version')} ${liveVersion.versionLabel}`;
     return (
       <>
-        <b>
-          {t('Version')} {liveVersion.versionLabel}
-        </b>{' '}
+        {liveVersion.id === selectedVersion?.id ? (
+          <b>{label}</b>
+        ) : (
+          <button
+            type="button"
+            className={styles.LiveVersionLink}
+            onClick={() => onSelectVersion(liveVersion.id)}
+            data-testid="liveVersionLink"
+          >
+            {label}
+          </button>
+        )}{' '}
         {t('is live in your flows')}
       </>
     );
@@ -204,8 +214,13 @@ export const VersionBar = ({
           </Tooltip>
 
           <div className={styles.LiveNote} data-testid="liveNote">
-            {statusNote() && <>{statusNote()} · </>}
-            {liveNote()}
+            {statusNote() && (
+              <>
+                {statusNote()}
+                <span className={styles.NoteDivider} aria-hidden="true" />
+              </>
+            )}
+            <span>{liveNote()}</span>
           </div>
         </>
       )}

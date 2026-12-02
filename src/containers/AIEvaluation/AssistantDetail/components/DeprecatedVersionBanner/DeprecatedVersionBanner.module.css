@@ -14,18 +14,17 @@
 .IconBox {
   display: grid;
   place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
+  width: 2.5rem;
+  height: 2.5rem;
   flex-shrink: 0;
-  border: 1px solid color-mix(in srgb, var(--app-color-error) 30%, transparent);
+  border: 1px solid color-mix(in srgb, var(--app-color-error) 20%, transparent);
   border-radius: var(--app-radius-lg);
   background-color: var(--app-color-surface-raised);
   color: var(--app-color-error);
 }
 
 .Icon {
-  width: var(--app-size-icon-md);
-  height: var(--app-size-icon-md);
+  font-size: 1.375rem !important;
 }
 
 .Text {

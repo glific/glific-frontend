@@ -169,6 +169,8 @@ button.VersionPillLive {
 }
 
 .LiveNote {
+  display: flex;
+  align-items: center;
   margin-left: auto;
   font-size: var(--app-font-size-xs);
   color: var(--app-color-text-tertiary);
@@ -224,4 +226,32 @@ button.VersionPillDeprecated {
 .DeprecatedNote {
   font-weight: 700;
   color: var(--app-color-error);
+}
+
+.NoteDivider {
+  align-self: stretch;
+  width: 1px;
+  min-height: 1.25rem;
+  margin: 0 var(--app-space-lg);
+  background-color: var(--app-color-border);
+}
+
+.LiveVersionLink {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--app-color-brand-primary);
+  cursor: pointer;
+}
+
+.LiveVersionLink:hover {
+  text-decoration: underline;
+}
+
+.LiveVersionLink:focus-visible {
+  outline: 2px solid var(--app-color-green-primary);
+  outline-offset: 2px;
+  border-radius: var(--app-radius-pill);
 }
