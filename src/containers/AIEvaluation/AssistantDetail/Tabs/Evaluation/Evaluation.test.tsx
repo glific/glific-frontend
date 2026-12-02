@@ -14,6 +14,7 @@ import {
   LIST_AI_EVALUATIONS,
   LIST_GOLDEN_QA,
 } from 'graphql/queries/AIEvaluations';
+import { getEvaluationRunsMock } from 'mocks/AIEvaluations';
 import Evaluation from './Evaluation';
 import { ViewGoldenQaSetDialog } from './GoldenQA';
 
@@ -2419,16 +2420,7 @@ test('a second run cannot be started while one is still going', async () => {
 describe('with unsaved changes on the page', () => {
   const renderWithRun = (props: { isDirty: boolean; onUnsavedHintChange?: (showing: boolean) => void }) =>
     render(
-      <MockedProvider
-        mocks={[
-          listMock(oneSet),
-          {
-            request: { query: LIST_AI_EVALUATIONS, variables: runVariables },
-            result: { data: { aiEvaluations: [runFor('r1', 'a1', 'mine')] } },
-            maxUsageCount: Number.POSITIVE_INFINITY,
-          },
-        ]}
-      >
+      <MockedProvider mocks={[listMock(oneSet), getEvaluationRunsMock([runFor('r1', 'a1', 'mine')])]}>
         <Evaluation assistantId="a1" versionId="v-r1" versionLabel="1.0" assistantName="Assistant" {...props} />
       </MockedProvider>
     );

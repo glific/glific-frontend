@@ -1,5 +1,5 @@
 import { CREATE_EVALUATION } from 'graphql/mutations/AIEvaluations';
-import { GET_GOLDEN_QA } from 'graphql/queries/AIEvaluations';
+import { GET_GOLDEN_QA, LIST_AI_EVALUATIONS } from 'graphql/queries/AIEvaluations';
 
 const evaluationSuccessResult = {
   data: {
@@ -23,6 +23,15 @@ export const getCreateEvaluationWithVariablesMock = (input: {
 }) => ({
   request: { query: CREATE_EVALUATION, variables: { input } },
   result: evaluationSuccessResult,
+});
+
+export const getEvaluationRunsMock = (aiEvaluations: any[]) => ({
+  request: {
+    query: LIST_AI_EVALUATIONS,
+    variables: { filter: {}, opts: { order: 'DESC', orderWith: 'inserted_at' } },
+  },
+  result: { data: { aiEvaluations } },
+  maxUsageCount: Number.POSITIVE_INFINITY,
 });
 
 export const getGoldenQaDownloadErrorMock = (id = '1') => ({

@@ -1255,7 +1255,7 @@
   "All the web conversation data for this contact will be deleted permanently from Glific. Their WhatsApp conversation is kept. This action cannot be undone.": "All the web conversation data for this contact will be deleted permanently from Glific. Their WhatsApp conversation is kept. This action cannot be undone.",
   "All active web flows for the contact will be stopped. Their WhatsApp flows keep running. They can initiate a flow via keyword or you will need to do it manually.": "All active web flows for the contact will be stopped. Their WhatsApp flows keep running. They can initiate a flow via keyword or you will need to do it manually.",
   "Only WhatsApp flows can be triggered.": "Only WhatsApp flows can be triggered.",
-  "Live version health": "Live version health",
+  "Live Version Health": "Live Version Health",
   "Score for the live version only": "Score for the live version only",
   "This is the latest evaluation of the version that's live in your flows. Drafts and older evaluations aren't shown here.": "This is the latest evaluation of the version that's live in your flows. Drafts and older evaluations aren't shown here.",
   "Made a new version live? Run an evaluation to update this score.": "Made a new version live? Run an evaluation to update this score.",

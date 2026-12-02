@@ -5,6 +5,7 @@ import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
+import { Button } from 'components/UI/Form/Button/Button';
 import { Tooltip } from 'components/UI/Tooltip/Tooltip';
 import { BAND_ICON } from 'containers/AIEvaluation/utils/evaluation/bandIcon';
 import { MarkdownAnswer } from '../../../components';
@@ -191,21 +192,24 @@ export const EvaluationResult = ({
                     <MarkdownAnswer text={markdownBoldToWhatsApp(summary)} />
                   </div>
                   {summaryOverflows && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="text"
+                      disableRipple
                       className={styles.SummaryToggle}
                       onClick={() => setSummaryExpanded((expanded) => !expanded)}
                       aria-expanded={summaryExpanded}
                       aria-controls={summaryId}
+                      endIcon={
+                        summaryExpanded ? (
+                          <ExpandLessIcon className={styles.SummaryToggleIcon} />
+                        ) : (
+                          <ExpandMoreIcon className={styles.SummaryToggleIcon} />
+                        )
+                      }
                       data-testid="summaryToggle"
                     >
                       {summaryExpanded ? t('Show less') : t('Read full summary')}
-                      {summaryExpanded ? (
-                        <ExpandLessIcon className={styles.SummaryToggleIcon} />
-                      ) : (
-                        <ExpandMoreIcon className={styles.SummaryToggleIcon} />
-                      )}
-                    </button>
+                    </Button>
                   )}
                 </>
               )}

@@ -59,11 +59,11 @@ test('an assistant that has never been evaluated says so rather than showing a s
   renderAssistantList();
 
   await waitFor(() => {
-    expect(screen.getByText('Live version health')).toBeInTheDocument();
+    expect(screen.getByText('Live Version Health')).toBeInTheDocument();
   });
 
   const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
-  expect(headers.slice(0, 2)).toEqual(['Assistant Name', 'Live version health']);
+  expect(headers.slice(0, 2)).toEqual(['Assistant Name', 'Live Version Health']);
 
   const firstRowCells = screen.getAllByRole('row')[1].querySelectorAll('td');
   expect(firstRowCells[1]).toHaveTextContent('Not evaluated');
@@ -202,15 +202,15 @@ describe('debounced search', () => {
   });
 });
 
-test('the info icon beside the Live version health header explains it only scores the live version', async () => {
+test('the info icon beside the Live Version Health header explains it only scores the live version', async () => {
   renderAssistantList();
 
   await waitFor(() => {
-    expect(screen.getByText('Live version health')).toBeInTheDocument();
+    expect(screen.getByText('Live Version Health')).toBeInTheDocument();
   });
 
   // the header text itself stays quiet — only the info icon explains the score
-  fireEvent.mouseOver(screen.getByText('Live version health'));
+  fireEvent.mouseOver(screen.getByText('Live Version Health'));
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
   fireEvent.mouseOver(screen.getByTestId('evaluationHealthInfo'));

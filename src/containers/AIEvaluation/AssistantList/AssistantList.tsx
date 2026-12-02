@@ -208,7 +208,7 @@ export const AssistantList = () => {
     {
       label: (
         <span className={styles.HealthHeader}>
-          {t('Live version health')}
+          {t('Live Version Health')}
           <Tooltip
             title={
               <span className={styles.HealthTip} data-testid="liveHealthTip">
