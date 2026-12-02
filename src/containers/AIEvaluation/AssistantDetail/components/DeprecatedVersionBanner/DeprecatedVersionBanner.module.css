@@ -47,11 +47,17 @@
 
 .Actions {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   gap: var(--app-space-sm);
 }
 
-.GoToLive {
+.Action {
   margin-right: 0 !important;
+  padding: var(--app-space-2xs) var(--app-space-lg) !important;
+  font-size: var(--app-font-size-sm) !important;
+}
+
+.GoToLive {
   background-color: var(--app-color-surface-raised) !important;
 }

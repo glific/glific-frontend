@@ -36,11 +36,22 @@ export const DeprecatedVersionBanner = ({
       </div>
       <div className={styles.Actions}>
         {liveVersionLabel && onGoToLive && (
-          <Button variant="outlined" className={styles.GoToLive} onClick={onGoToLive} data-testid="goToLiveVersion">
+          <Button
+            variant="outlined"
+            className={`${styles.Action} ${styles.GoToLive}`}
+            onClick={onGoToLive}
+            data-testid="goToLiveVersion"
+          >
             {t('Go to live Version {{version}}', { version: liveVersionLabel })}
           </Button>
         )}
-        <Button variant="contained" color="primary" onClick={onCopyToDraft} data-testid="copyToDraftButton">
+        <Button
+          variant="contained"
+          color="primary"
+          className={styles.Action}
+          onClick={onCopyToDraft}
+          data-testid="copyToDraftButton"
+        >
           {t('Copy into a new draft')}
         </Button>
       </div>
