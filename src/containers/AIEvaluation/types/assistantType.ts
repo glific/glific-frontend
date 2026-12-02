@@ -19,7 +19,7 @@ export interface RawAssistantModel {
   category?: string | null;
 }
 
-export type ModelCategory = 'recommended' | 'all' | 'to_be_deprecated';
+export type ModelCategory = 'recommended' | 'all' | 'deprecated';
 
 export interface AssistantModel {
   modelName: string;

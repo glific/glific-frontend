@@ -81,7 +81,7 @@ export const getAssistant = (
           cloneStatus: options?.cloneStatus ?? 'none',
           lastEvaluationSummary: null,
           name: 'Assistant-405db438',
-          model: options?.model ?? 'gpt-4o',
+          model: options?.model ?? 'gpt-5.4',
           instructions: null,
           status: 'active',
           temperature: 1,

@@ -1,5 +1,5 @@
-import { useApolloClient, useMutation, useQuery, useSubscription } from '@apollo/client';
-import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { useMutation, useQuery } from '@apollo/client';
+import { ReactNode, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import { Loading } from 'components/UI/Layout/Loading/Loading';
@@ -11,37 +11,21 @@ import {
   UPDATE_ASSISTANT,
 } from 'graphql/mutations/Assistant';
 import { GOLDEN_QA_LIST_VARIABLES, LIST_GOLDEN_QA } from 'graphql/queries/AIEvaluations';
-import { IMPROVE_PROMPT_UPDATED } from 'graphql/subscriptions/AIEvaluations';
-import { ASSISTANT_CONFIG_VERSION_UPDATED, KNOWLEDGE_BASE_VERSION_UPDATED } from 'graphql/subscriptions/Assistant';
 import { GET_ASSISTANT, GET_ASSISTANT_MODELS, GET_ASSISTANT_VERSIONS } from 'graphql/queries/Assistant';
-import type { AssistantVersion, EditorState, ModelConfig } from 'containers/AIEvaluation/types/assistantType';
-import {
-  compareVersionsDesc,
-  isNewerThan,
-  mergeVersionUpdate,
-  nextPublishLabel,
-} from 'containers/AIEvaluation/utils/assistantVersions';
+import type { AssistantVersion } from 'containers/AIEvaluation/types/assistantType';
+import { compareVersionsDesc, isNewerThan, nextPublishLabel } from 'containers/AIEvaluation/utils/assistantVersions';
 import {
   GUARDRAIL_SETUP_HINT,
   GUARDRAIL_SETUP_TITLE,
   incompleteGuardrails,
-  EMPTY_GUARDRAIL_SPECS,
-  NEW_ASSISTANT_GUARDRAIL_SPECS,
-  parseGuardrailSpecs,
-  sameGuardrails,
 } from 'containers/AIEvaluation/utils/guardrails/guardrails';
 import { getOrganizationServices } from 'services/AuthService';
-import {
-  DEFAULT_MODEL_CONFIG,
-  configForModel,
-  defaultModelName,
-  getModel,
-  getParamSpec,
-  parseAssistantModels,
-} from './assistantModels';
+import { configForModel, defaultModelName, getModel, isDeprecatedModel, parseAssistantModels } from './assistantModels';
+import { saveVersionInput } from './editorState';
 import {
   AssistantHeader,
   canPublishVersion,
+  DeprecatedVersionBanner,
   DiscardDialog,
   HeaderActions,
   LeaveDialog,
@@ -52,84 +36,22 @@ import {
   VersionBar,
 } from './components';
 import { Guardrails, KnowledgeBase, PersonaPrompt, TryItOut, Evaluation } from './Tabs';
+import { useAssistantEditor } from './hooks/useAssistantEditor';
+import { useAssistantName } from './hooks/useAssistantName';
+import { useVersionSubscriptions } from './hooks/useVersionSubscriptions';
 import type { EvaluationRun } from 'containers/AIEvaluation/types/evaluationType';
-import type { GuardrailSpecs } from 'containers/AIEvaluation/types/guardrailType';
-import type { KnowledgeBaseFile } from 'containers/AIEvaluation/types/knowledgeBaseType';
 import styles from './AssistantDetail.module.css';
 
 const LIST_PATH = '/assistants';
 
-const parseSettings = (settings: unknown): Record<string, unknown> => {
-  if (typeof settings === 'string') {
-    try {
-      return JSON.parse(settings);
-    } catch {
-      return {};
-    }
-  }
-  return (settings as Record<string, unknown>) ?? {};
-};
-
-const filesFromVectorStore = (vectorStore: { files?: { id: string; name: string; fileSize?: number }[] } | null) =>
-  (vectorStore?.files ?? []).map((file) => ({
-    fileId: file.id,
-    filename: file.name,
-    fileSize: file.fileSize,
-  }));
-
-const editorStateFromVersion = (version: AssistantVersion): EditorState => {
-  const settings = parseSettings(version.settings);
-  return {
-    prompt: version.prompt ?? '',
-    config: {
-      ...DEFAULT_MODEL_CONFIG,
-      model: version.model || DEFAULT_MODEL_CONFIG.model,
-      temperature: settings.temperature != null ? String(settings.temperature) : DEFAULT_MODEL_CONFIG.temperature,
-      ...(settings.effort ? { effort: settings.effort as ModelConfig['effort'] } : {}),
-    },
-    files: filesFromVectorStore(version.vectorStore ?? null),
-    guardrails: {
-      input: parseGuardrailSpecs(version.inputGuardrails),
-      output: parseGuardrailSpecs(version.outputGuardrails),
-    },
-  };
-};
-
-const editorStateFromAssistant = (assistant: any): EditorState => ({
-  prompt: assistant.instructions ?? '',
-  config: {
-    ...DEFAULT_MODEL_CONFIG,
-    model: assistant.model || DEFAULT_MODEL_CONFIG.model,
-    temperature: assistant.temperature != null ? String(assistant.temperature) : DEFAULT_MODEL_CONFIG.temperature,
-    ...(assistant.effort ? { effort: assistant.effort as ModelConfig['effort'] } : {}),
-  },
-  files: filesFromVectorStore(assistant.vectorStore ?? null),
-  guardrails: EMPTY_GUARDRAIL_SPECS,
-});
-
 export const AssistantDetail = () => {
   const { assistantId } = useParams<{ assistantId: string }>();
   const isCreateMode = !assistantId || assistantId === 'add';
-  const initialGuardrails = isCreateMode ? NEW_ASSISTANT_GUARDRAIL_SPECS : EMPTY_GUARDRAIL_SPECS;
   const navigate = useNavigate();
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<TabKey>('persona');
-  const [isEditingName, setIsEditingName] = useState(false);
-  const [nameValue, setNameValue] = useState('');
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
-  const [prompt, setPrompt] = useState('');
-  const [modelConfig, setModelConfig] = useState<ModelConfig>(DEFAULT_MODEL_CONFIG);
-  const [knowledgeBaseFiles, setKnowledgeBaseFiles] = useState<KnowledgeBaseFile[]>([]);
-  const [guardrails, setGuardrails] = useState<GuardrailSpecs>(initialGuardrails);
-  const [guardrailErrorsShown, setGuardrailErrorsShown] = useState(false);
-  const [baseline, setBaseline] = useState<EditorState>({
-    prompt: '',
-    config: DEFAULT_MODEL_CONFIG,
-    files: [],
-    guardrails: initialGuardrails,
-  });
   const [uploadingFiles, setUploadingFiles] = useState<string[]>([]);
-  const [draftName, setDraftName] = useState('');
   const [discardOpen, setDiscardOpen] = useState(false);
   const [evaluationRunning, setEvaluationRunning] = useState(false);
   const [lastVersionRun, setLastVersionRun] = useState<EvaluationRun | null>(null);
@@ -141,7 +63,6 @@ export const AssistantDetail = () => {
   const [pendingVersionId, setPendingVersionId] = useState<string | null>(null);
   const [awaitingVersionAbove, setAwaitingVersionAbove] = useState<AssistantVersion | null | undefined>(undefined);
   const [saving, setSaving] = useState(false);
-  const loadedKey = useRef<string | null>(null);
   const defaultAssistantName = t('Untitled assistant');
 
   const { loading, data, error } = useQuery(GET_ASSISTANT, {
@@ -160,84 +81,11 @@ export const AssistantDetail = () => {
     fetchPolicy: 'network-only',
   });
 
-  const client = useApolloClient();
-
-  useSubscription(ASSISTANT_CONFIG_VERSION_UPDATED, {
+  useVersionSubscriptions({
+    assistantId,
     skip: isCreateMode,
-    onData: ({ data: subscription }) => {
-      const updated = subscription?.data?.assistantConfigVersionUpdated;
-      if (!updated) return;
-
-      const cached = client.cache.readQuery<{ assistantVersions: AssistantVersion[] }>({
-        query: GET_ASSISTANT_VERSIONS,
-        variables: { assistantId },
-      })?.assistantVersions;
-
-      if (!cached) return;
-
-      if (!cached.some((version) => version.id === updated.id)) {
-        refetchVersions();
-        return;
-      }
-
-      client.cache.updateQuery<{ assistantVersions: AssistantVersion[] }>(
-        { query: GET_ASSISTANT_VERSIONS, variables: { assistantId } },
-        (previous) => {
-          const current = previous?.assistantVersions;
-          if (!current) return previous;
-
-          return {
-            ...previous,
-            assistantVersions: current.map((version) => {
-              if (version.id === updated.id) return mergeVersionUpdate(version, updated);
-              return updated.isLive && version.isLive ? { ...version, isLive: false } : version;
-            }),
-          };
-        }
-      );
-    },
-  });
-
-  useSubscription(KNOWLEDGE_BASE_VERSION_UPDATED, {
-    skip: isCreateMode,
-    onData: ({ data: subscription }) => {
-      const updated = subscription?.data?.knowledgeBaseVersionUpdated;
-      if (!updated) return;
-
-      const versions: AssistantVersion[] =
-        client.cache.readQuery<{ assistantVersions: AssistantVersion[] }>({
-          query: GET_ASSISTANT_VERSIONS,
-          variables: { assistantId },
-        })?.assistantVersions ?? [];
-
-      const isOurs = versions.some((version) => version.vectorStore?.knowledgeBaseVersionId === updated.id);
-      if (isOurs) refetchVersions();
-    },
-  });
-
-  useSubscription(IMPROVE_PROMPT_UPDATED, {
-    skip: isCreateMode,
-    onData: async ({ data: subscription }) => {
-      const update = subscription?.data?.improvePromptUpdated;
-      if (!update) return;
-
-      if (update.error) {
-        setErrorMessage(update.error, t('The prompt could not be improved'));
-        return;
-      }
-
-      const version = update.configVersion;
-      if (!version) return;
-
-      const { data: refetched } = await refetchVersions();
-      const isOurs = (refetched?.assistantVersions ?? []).some(
-        (candidate: AssistantVersion) => candidate.id === version.id
-      );
-      if (!isOurs) return;
-
-      setSelectedVersionId(version.id);
-      setNotification(t('A new version with the improved prompt is ready'));
-    },
+    refetchVersions,
+    onVersionReady: setSelectedVersionId,
   });
 
   const { data: modelData, loading: modelsLoading } = useQuery(GET_ASSISTANT_MODELS);
@@ -262,22 +110,33 @@ export const AssistantDetail = () => {
   const selectedVersion =
     sortedVersions.find((version) => version.id === selectedVersionId) ?? liveVersion ?? sortedVersions[0];
 
-  useEffect(() => {
-    const fetched = data?.assistant?.assistant;
-    if (!fetched) return;
+  const {
+    prompt,
+    setPrompt,
+    modelConfig,
+    setModelConfig,
+    knowledgeBaseFiles,
+    setKnowledgeBaseFiles,
+    guardrails,
+    setGuardrails,
+    guardrailErrorsShown,
+    setGuardrailErrorsShown,
+    filesChanged,
+    dirtyTabs,
+    isDirty,
+    readOnly,
+    discard,
+    markSaved,
+  } = useAssistantEditor({ isCreateMode, assistant, selectedVersion, models });
 
-    const key = selectedVersion?.id ?? `assistant-${fetched.id}`;
-    if (key === loadedKey.current) return;
-    loadedKey.current = key;
-
-    const loaded = selectedVersion ? editorStateFromVersion(selectedVersion) : editorStateFromAssistant(fetched);
-    setPrompt(loaded.prompt);
-    setModelConfig(loaded.config);
-    setKnowledgeBaseFiles(loaded.files);
-    setGuardrails(loaded.guardrails);
-    setGuardrailErrorsShown(false);
-    setBaseline(loaded);
-  }, [data, selectedVersion]);
+  const { isEditingName, nameValue, setNameValue, draftName, startEditingName, saveName, cancelEditingName } =
+    useAssistantName({
+      isCreateMode,
+      assistantId,
+      currentName: assistant?.name,
+      defaultName: defaultAssistantName,
+      updateAssistant,
+    });
 
   useEffect(() => {
     if (awaitingVersionAbove === undefined) return;
@@ -287,30 +146,9 @@ export const AssistantDetail = () => {
     setAwaitingVersionAbove(undefined);
   }, [awaitingVersionAbove, versionData]);
 
-  useEffect(() => {
-    if (models.length === 0 || modelConfig.model) return;
-    const loaded = configForModel(getModel(models, defaultModelName(models)), modelConfig);
-    setModelConfig(loaded);
-    setBaseline((current) => ({ ...current, config: loaded }));
-  }, [models, modelConfig]);
-
-  const filesChanged = JSON.stringify(knowledgeBaseFiles) !== JSON.stringify(baseline.files);
-
   const unfinishedGuardrails = getOrganizationServices('aiGuardrailEnabled') ? incompleteGuardrails(guardrails) : [];
-
-  const dirtyTabs: Partial<Record<TabKey, boolean>> = {
-    persona: prompt !== baseline.prompt || JSON.stringify(modelConfig) !== JSON.stringify(baseline.config),
-    knowledgeBase: filesChanged,
-    guardrails: !sameGuardrails(guardrails, baseline.guardrails),
-  };
-  const isDirty = Object.values(dirtyTabs).some(Boolean);
-
-  useEffect(() => {
-    if (!isDirty) return undefined;
-    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
-    window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
-  }, [isDirty]);
+  const replacementModel = defaultModelName(models);
+  const publishLocked = readOnly && !selectedVersion?.isLive;
 
   const leavePage = () => navigate(LIST_PATH);
 
@@ -323,11 +161,7 @@ export const AssistantDetail = () => {
   };
 
   const handleDiscard = () => {
-    setPrompt(baseline.prompt);
-    setModelConfig(baseline.config);
-    setKnowledgeBaseFiles(baseline.files);
-    setGuardrails(baseline.guardrails);
-    setGuardrailErrorsShown(false);
+    discard();
     setDiscardOpen(false);
   };
 
@@ -348,20 +182,7 @@ export const AssistantDetail = () => {
     setSaving(true);
     const knowledgeBaseStoreId =
       (selectedVersion ? selectedVersion.vectorStore?.id : assistant?.vectorStore?.id) ?? null;
-    const temperature = Number(modelConfig.temperature);
-    // the backend rejects a temperature on a model that does not take one
-    const selectedModel = getModel(models, modelConfig.model);
-    const takesTemperature = Boolean(getParamSpec(selectedModel, 'temperature'));
-    const takesEffort = Boolean(getParamSpec(selectedModel, 'effort'));
-
-    const input: Record<string, any> = {
-      instructions: prompt,
-      model: modelConfig.model,
-      ...(takesTemperature && modelConfig.temperature !== '' && Number.isFinite(temperature) ? { temperature } : {}),
-      ...(takesEffort && modelConfig.effort ? { effort: modelConfig.effort } : {}),
-      inputGuardrails: JSON.stringify(guardrails.input),
-      outputGuardrails: JSON.stringify(guardrails.output),
-    };
+    const input = saveVersionInput({ prompt, config: modelConfig, guardrails }, models);
 
     try {
       if (filesChanged) {
@@ -403,47 +224,13 @@ export const AssistantDetail = () => {
         setErrorMessage(errors[0]);
         return;
       }
-      setBaseline({ prompt, config: modelConfig, files: knowledgeBaseFiles, guardrails });
-      setGuardrailErrorsShown(false);
+      markSaved();
       setAwaitingVersionAbove(sortedVersions[0] ?? null);
       setNotification(t('Changes saved successfully'));
     } catch (err: unknown) {
       setErrorMessage(err);
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleEditName = () => {
-    setNameValue(isCreateMode ? draftName || defaultAssistantName : (assistant?.name ?? ''));
-    setIsEditingName(true);
-  };
-
-  const handleSaveName = async () => {
-    const trimmed = nameValue.trim();
-
-    if (isCreateMode) {
-      setDraftName(trimmed);
-      setIsEditingName(false);
-      return;
-    }
-
-    if (!trimmed || trimmed === assistant?.name) {
-      setIsEditingName(false);
-      return;
-    }
-    try {
-      const response = await updateAssistant({
-        variables: { updateAssistantId: assistantId, input: { name: trimmed } },
-        refetchQueries: [{ query: GET_ASSISTANT, variables: { assistantId } }],
-      });
-      if (response.data?.updateAssistant?.errors?.length > 0) {
-        setErrorMessage(response.data.updateAssistant.errors[0]);
-        return;
-      }
-      setIsEditingName(false);
-    } catch (err: unknown) {
-      setErrorMessage(err);
     }
   };
 
@@ -460,6 +247,14 @@ export const AssistantDetail = () => {
   const confirmSwitchVersion = () => {
     setSelectedVersionId(pendingVersionId);
     setPendingVersionId(null);
+  };
+
+  const handleCopyToDraft = () => {
+    setModelConfig(configForModel(getModel(models, replacementModel), modelConfig));
+    setActiveTab('persona');
+    setNotification(
+      t('Copied into a new draft on {{model}}. Save it as a new version to keep it.', { model: replacementModel })
+    );
   };
 
   const handlePublish = async () => {
@@ -485,6 +280,7 @@ export const AssistantDetail = () => {
   };
 
   const publishBlockedReason = () => {
+    if (publishLocked) return t('This version uses a deprecated model. Copy it into a new draft to go live.');
     if (!selectedVersion || canPublishVersion(selectedVersion)) return undefined;
     if (selectedVersion.status === 'in_progress') return t('This version is still being prepared');
     if (selectedVersion.status === 'failed') return t('Cannot set a failed version as live');
@@ -519,6 +315,8 @@ export const AssistantDetail = () => {
         models={models}
         onPromptChange={setPrompt}
         onConfigChange={setModelConfig}
+        readOnly={readOnly}
+        versionLabel={selectedVersion?.versionLabel}
       />
     ),
     evaluation: (
@@ -530,6 +328,7 @@ export const AssistantDetail = () => {
         versionStatus={selectedVersion?.status}
         assistantName={assistant?.name}
         isDirty={isDirty}
+        readOnly={readOnly}
         onUnsavedHintChange={setUnsavedHintShown}
         onRunningChange={setEvaluationRunning}
         onLastRunChange={setLastVersionRun}
@@ -546,6 +345,7 @@ export const AssistantDetail = () => {
         onUploadingChange={setUploadingFiles}
         vectorStoreId={vectorStore?.vectorStoreId ?? null}
         legacy={vectorStore?.legacy ?? false}
+        readOnly={readOnly}
       />
     ),
     guardrails: (
@@ -553,6 +353,7 @@ export const AssistantDetail = () => {
         value={guardrails}
         onChange={setGuardrails}
         invalidTypes={guardrailErrorsShown ? unfinishedGuardrails : []}
+        readOnly={readOnly}
       />
     ),
     tryItOut: (
@@ -568,6 +369,9 @@ export const AssistantDetail = () => {
         onGoToPersona={() => setActiveTab('persona')}
         onSave={handleSaveVersion}
         onRunEvaluation={() => setActiveTab('evaluation')}
+        deprecatedModel={readOnly ? modelConfig.model : null}
+        replacementModel={replacementModel}
+        onCopyToDraft={handleCopyToDraft}
       />
     ),
   };
@@ -583,9 +387,9 @@ export const AssistantDetail = () => {
         nameValue={nameValue}
         savingName={savingName}
         onNameChange={setNameValue}
-        onEditName={handleEditName}
-        onSaveName={handleSaveName}
-        onCancelName={() => setIsEditingName(false)}
+        onEditName={startEditingName}
+        onSaveName={saveName}
+        onCancelName={cancelEditingName}
         onBack={handleBack}
         actions={
           <HeaderActions
@@ -597,8 +401,9 @@ export const AssistantDetail = () => {
             onSave={handleSaveVersion}
             showPublish={!isCreateMode}
             publishing={publishing}
-            publishDisabled={publishing || !canPublishVersion(selectedVersion)}
+            publishDisabled={publishing || publishLocked || !canPublishVersion(selectedVersion)}
             publishDisabledReason={publishBlockedReason()}
+            publishLocked={publishLocked}
             onPublish={() => setPublishConfirmOpen(true)}
           />
         }
@@ -611,7 +416,22 @@ export const AssistantDetail = () => {
         liveVersion={liveVersion}
         onSelectVersion={handleSelectVersion}
         isCreateMode={isCreateMode}
+        isDeprecated={(version) => isDeprecatedModel(models, version.model)}
       />
+
+      {readOnly && (
+        <DeprecatedVersionBanner
+          modelName={modelConfig.model}
+          replacementModel={replacementModel}
+          liveVersionLabel={
+            liveVersion && liveVersion.id !== selectedVersion?.id && !isDeprecatedModel(models, liveVersion.model)
+              ? liveVersion.versionLabel
+              : null
+          }
+          onGoToLive={() => liveVersion && handleSelectVersion(liveVersion.id)}
+          onCopyToDraft={handleCopyToDraft}
+        />
+      )}
 
       <TabBar
         activeTab={activeTab}

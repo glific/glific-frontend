@@ -32,7 +32,7 @@ const STAGE_ORDER: GuardrailStage[] = ['incoming', 'reply'];
 const TIER_ORDER: GuardrailTier[] = ['recommended', 'additional'];
 const ACTIONS: GuardrailAction[] = ['fix', 'block'];
 
-export const Guardrails = ({ value, onChange, invalidTypes }: GuardrailsProps) => {
+export const Guardrails = ({ value, onChange, invalidTypes, readOnly }: GuardrailsProps) => {
   const { t } = useTranslation();
   const isAiGuardrailEnabled = Boolean(getOrganizationServices('aiGuardrailEnabled'));
 
@@ -44,10 +44,10 @@ export const Guardrails = ({ value, onChange, invalidTypes }: GuardrailsProps) =
     );
   }
 
-  return <GuardrailsLoader value={value} onChange={onChange} invalidTypes={invalidTypes} />;
+  return <GuardrailsLoader value={value} onChange={onChange} invalidTypes={invalidTypes} readOnly={readOnly} />;
 };
 
-const GuardrailsLoader = ({ value, onChange, invalidTypes }: GuardrailsProps) => {
+const GuardrailsLoader = ({ value, onChange, invalidTypes, readOnly }: GuardrailsProps) => {
   const { t } = useTranslation();
   const { data, loading, error } = useQuery<GuardrailValidatorsData>(GET_GUARDRAIL_VALIDATORS);
 
@@ -67,11 +67,18 @@ const GuardrailsLoader = ({ value, onChange, invalidTypes }: GuardrailsProps) =>
       value={value}
       onChange={onChange}
       invalidTypes={invalidTypes}
+      readOnly={readOnly}
     />
   );
 };
 
-export const GuardrailsPanel = ({ initialRules, value, onChange, invalidTypes = [] }: GuardrailsPanelProps) => {
+export const GuardrailsPanel = ({
+  initialRules,
+  value,
+  onChange,
+  invalidTypes = [],
+  readOnly = false,
+}: GuardrailsPanelProps) => {
   const { t } = useTranslation();
   const [rules, setRules] = useState<GuardrailRule[]>(() => rulesWithSpecs(initialRules, value));
   const [howItWorksOpen, setHowItWorksOpen] = useState(false);
@@ -99,6 +106,7 @@ export const GuardrailsPanel = ({ initialRules, value, onChange, invalidTypes = 
   };
 
   const updateRule = (id: string, patch: Partial<GuardrailRule>) => {
+    if (readOnly) return;
     const next = rules.map((rule) => {
       if (rule.id !== id) return rule;
       const control = patch.enabled && nothingPicked(rule.control) ? restoredControl(rule) : rule.control;
@@ -190,54 +198,56 @@ export const GuardrailsPanel = ({ initialRules, value, onChange, invalidTypes = 
         {howItWorksOpen && <GuardrailsHowItWorks />}
       </div>
 
-      {STAGE_ORDER.map((stage) => {
-        const stageRules = rules.filter((rule) => rule.stage === stage);
-        if (stageRules.length === 0) return null;
+      <fieldset className={styles.Stages} disabled={readOnly} data-testid="guardrailStages">
+        {STAGE_ORDER.map((stage) => {
+          const stageRules = rules.filter((rule) => rule.stage === stage);
+          if (stageRules.length === 0) return null;
 
-        const stageCopy = GUARDRAIL_STAGE_COPY[stage];
-        let runningNumber = 0;
+          const stageCopy = GUARDRAIL_STAGE_COPY[stage];
+          let runningNumber = 0;
 
-        return (
-          <div className={styles.Stage} key={stage} data-testid={`guardrailStage-${stage}`}>
-            <div className={styles.StageHeader}>
-              <span className={styles.StageTitle}>{t(stageCopy.title)}</span>
-              <span className={styles.StageNote}>{t(stageCopy.note)}</span>
-            </div>
+          return (
+            <div className={styles.Stage} key={stage} data-testid={`guardrailStage-${stage}`}>
+              <div className={styles.StageHeader}>
+                <span className={styles.StageTitle}>{t(stageCopy.title)}</span>
+                <span className={styles.StageNote}>{t(stageCopy.note)}</span>
+              </div>
 
-            {TIER_ORDER.map((tier) => {
-              const tierRules = stageRules.filter((rule) => rule.tier === tier);
-              if (tierRules.length === 0) return null;
+              {TIER_ORDER.map((tier) => {
+                const tierRules = stageRules.filter((rule) => rule.tier === tier);
+                if (tierRules.length === 0) return null;
 
-              return (
-                <div className={styles.TierZone} key={tier}>
-                  <div className={styles.TierLabel}>{t(GUARDRAIL_TIER_LABEL[tier])}</div>
-                  <div className={styles.TierCard}>
-                    {tierRules.map((rule) => {
-                      runningNumber += 1;
-                      return (
-                        <GuardrailRuleCard
-                          key={rule.id}
-                          id={rule.id}
-                          number={runningNumber}
-                          title={t(rule.title)}
-                          description={t(rule.description)}
-                          link={rule.link}
-                          action={rule.action}
-                          enabled={rule.enabled}
-                          invalid={invalidTypes.includes(rule.type)}
-                          onToggle={(enabled) => updateRule(rule.id, { enabled })}
-                        >
-                          {renderControl(rule)}
-                        </GuardrailRuleCard>
-                      );
-                    })}
+                return (
+                  <div className={styles.TierZone} key={tier}>
+                    <div className={styles.TierLabel}>{t(GUARDRAIL_TIER_LABEL[tier])}</div>
+                    <div className={styles.TierCard}>
+                      {tierRules.map((rule) => {
+                        runningNumber += 1;
+                        return (
+                          <GuardrailRuleCard
+                            key={rule.id}
+                            id={rule.id}
+                            number={runningNumber}
+                            title={t(rule.title)}
+                            description={t(rule.description)}
+                            link={rule.link}
+                            action={rule.action}
+                            enabled={rule.enabled}
+                            invalid={invalidTypes.includes(rule.type)}
+                            onToggle={(enabled) => updateRule(rule.id, { enabled })}
+                          >
+                            {renderControl(rule)}
+                          </GuardrailRuleCard>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              );
-            })}
-          </div>
-        );
-      })}
+                );
+              })}
+            </div>
+          );
+        })}
+      </fieldset>
     </div>
   );
 };

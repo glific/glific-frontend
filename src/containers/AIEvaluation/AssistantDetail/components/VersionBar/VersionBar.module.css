@@ -210,3 +210,18 @@ button.VersionPillLive {
   height: var(--app-size-icon-md);
   flex-shrink: 0;
 }
+
+button.VersionPillDeprecated {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0,
+    transparent 0.5rem,
+    var(--app-color-surface-hover) 0.5rem,
+    var(--app-color-surface-hover) 1rem
+  );
+}
+
+.DeprecatedNote {
+  font-weight: 700;
+  color: var(--app-color-error);
+}

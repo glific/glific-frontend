@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import { Button } from 'components/UI/Form/Button/Button';
 import { Tooltip } from 'components/UI/Tooltip/Tooltip';
 import styles from './HeaderActions.module.css';
@@ -14,6 +15,7 @@ export interface HeaderActionsProps {
   publishing?: boolean;
   publishDisabled?: boolean;
   publishDisabledReason?: string;
+  publishLocked?: boolean;
   onPublish?: () => void;
 }
 
@@ -28,6 +30,7 @@ export const HeaderActions = ({
   publishing = false,
   publishDisabled = false,
   publishDisabledReason,
+  publishLocked = false,
   onPublish,
 }: HeaderActionsProps) => {
   const { t } = useTranslation();
@@ -64,6 +67,24 @@ export const HeaderActions = ({
   }
 
   if (!showPublish) return null;
+
+  if (publishLocked) {
+    return (
+      <Tooltip title={publishDisabledReason} placement="bottom">
+        <span>
+          <Button
+            variant="outlined"
+            className={styles.LockedButton}
+            startIcon={<LockOutlinedIcon />}
+            disabled
+            data-testid="publishLockedButton"
+          >
+            {t("Can't go live")}
+          </Button>
+        </span>
+      </Tooltip>
+    );
+  }
 
   const publishButton = (
     <Button

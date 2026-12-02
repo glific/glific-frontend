@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import AddIcon from '@mui/icons-material/Add';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import AssignmentOutlinedIcon from '@mui/icons-material/AssignmentOutlined';
+import LockOutlinedIcon from '@mui/icons-material/LockOutlined';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import { Button } from 'components/UI/Form/Button/Button';
 import { EmptyState } from 'components/UI/EmptyState/EmptyState';
@@ -38,6 +39,7 @@ export interface EvaluationProps {
   versionStatus?: string;
   assistantName?: string;
   isDirty?: boolean;
+  readOnly?: boolean;
   onUnsavedHintChange?: (showing: boolean) => void;
   onRunningChange?: (running: boolean) => void;
   onLastRunChange?: (run: EvaluationRun | null) => void;
@@ -53,6 +55,7 @@ export const Evaluation = ({
   versionStatus,
   assistantName,
   isDirty = false,
+  readOnly = false,
   onUnsavedHintChange,
   onRunningChange,
   onLastRunChange,
@@ -124,6 +127,7 @@ export const Evaluation = ({
   const versionRunInProgress = versionRuns.some(isRunInProgress);
 
   const runBlockedReason = () => {
+    if (readOnly) return t('This version uses a deprecated model. Copy it into a new draft to run an evaluation.');
     if (isDirty) return t('Save this as a new version to run an evaluation on your changes.');
     if (versionRunInProgress) return t('An evaluation is already running for this version. Wait for it to finish.');
     if (versionStatus === 'failed')
@@ -277,7 +281,7 @@ export const Evaluation = ({
                   variant="contained"
                   color="primary"
                   className={styles.RunButton}
-                  startIcon={<PlayArrowIcon />}
+                  startIcon={readOnly ? <LockOutlinedIcon /> : <PlayArrowIcon />}
                   disabled={!versionId || Boolean(runBlockedReason())}
                   onClick={() => setRunOpen(true)}
                   data-testid="runEvaluationButton"

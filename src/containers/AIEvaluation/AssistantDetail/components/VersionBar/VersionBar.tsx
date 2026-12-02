@@ -8,6 +8,7 @@ import { Tooltip } from 'components/UI/Tooltip/Tooltip';
 import type { AssistantVersion } from 'containers/AIEvaluation/types/assistantType';
 import { BAND_LABEL, formatScore, scoreBand } from 'containers/AIEvaluation/utils/evaluation/evaluation';
 import { BAND_ICON } from 'containers/AIEvaluation/utils/evaluation/bandIcon';
+import { DeprecatedPill } from '../DeprecatedPill/DeprecatedPill';
 import { LivePill } from '../LivePill/LivePill';
 import styles from './VersionBar.module.css';
 
@@ -29,6 +30,7 @@ export interface VersionBarProps {
   liveVersion?: AssistantVersion;
   onSelectVersion: (versionId: string) => void;
   isCreateMode?: boolean;
+  isDeprecated?: (version: AssistantVersion) => boolean;
 }
 
 export const VersionBar = ({
@@ -38,8 +40,14 @@ export const VersionBar = ({
   liveVersion,
   onSelectVersion,
   isCreateMode = false,
+  isDeprecated = () => false,
 }: VersionBarProps) => {
   const { t } = useTranslation();
+  const selectedDeprecated = Boolean(selectedVersion && isDeprecated(selectedVersion));
+  const orderedVersions = [
+    ...versions.filter((version) => !isDeprecated(version)),
+    ...versions.filter((version) => isDeprecated(version)),
+  ];
 
   const publishPill = (version: AssistantVersion) => (version.isLive ? <LivePill /> : null);
 
@@ -60,6 +68,8 @@ export const VersionBar = ({
         </span>
       );
     }
+
+    if (isDeprecated(version)) return <DeprecatedPill testId={`deprecatedPill-${version.versionLabel}`} />;
 
     return null;
   };
@@ -98,6 +108,12 @@ export const VersionBar = ({
   );
 
   const statusNote = () => {
+    if (selectedDeprecated)
+      return (
+        <span className={styles.DeprecatedNote} data-testid="deprecatedModelNote">
+          {selectedVersion?.model} · {t('deprecated')}
+        </span>
+      );
     if (selectedVersion?.status === 'in_progress') return t('This version is still being prepared');
     if (selectedVersion?.status === 'failed') return t('Cannot set a failed version as live');
     return null;
@@ -142,7 +158,9 @@ export const VersionBar = ({
         <>
           <SelectMenu
             testId="versionPill"
-            triggerClassName={`${styles.VersionPill} ${selectedVersion.isLive ? styles.VersionPillLive : ''}`}
+            triggerClassName={`${styles.VersionPill} ${selectedVersion.isLive ? styles.VersionPillLive : ''} ${
+              selectedDeprecated ? styles.VersionPillDeprecated : ''
+            }`}
             paperClassName={styles.VersionMenuPaper}
             header={t('Versions')}
             footer={t('Saving creates a minor version. Publishing promotes it to the next major and makes it live.')}
@@ -159,8 +177,9 @@ export const VersionBar = ({
                 </span>
               </>
             }
-            options={versions.map((version) => ({
+            options={orderedVersions.map((version) => ({
               id: version.id,
+              group: isDeprecated(version) ? t('Deprecated · view only') : undefined,
               testId: `versionOption-${version.versionLabel}`,
               startAdornment: (
                 <span className={`${styles.VersionDot} ${version.isLive ? styles.VersionDotLive : ''}`} />

@@ -1,0 +1,58 @@
+.Banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+  gap: var(--app-space-lg);
+  margin: var(--app-space-lg) var(--app-space-3xl) 0;
+  padding: var(--app-space-lg) var(--app-space-xl);
+  border: 1px solid color-mix(in srgb, var(--app-color-error) 30%, transparent);
+  border-radius: var(--app-radius-lg);
+  background-color: color-mix(in srgb, var(--app-color-error) 6%, transparent);
+}
+
+.IconBox {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  border: 1px solid color-mix(in srgb, var(--app-color-error) 30%, transparent);
+  border-radius: var(--app-radius-lg);
+  background-color: var(--app-color-surface-raised);
+  color: var(--app-color-error);
+}
+
+.Icon {
+  width: var(--app-size-icon-md);
+  height: var(--app-size-icon-md);
+}
+
+.Text {
+  flex: 1;
+  min-width: 16rem;
+}
+
+.Title {
+  font-size: var(--app-font-size-md);
+  font-weight: 800;
+  color: var(--app-color-error);
+}
+
+.Body {
+  margin-top: var(--app-space-2xs);
+  font-size: var(--app-font-size-sm);
+  line-height: 1.5;
+  color: var(--app-color-text-primary);
+}
+
+.Actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-sm);
+}
+
+.GoToLive {
+  margin-right: 0 !important;
+  background-color: var(--app-color-surface-raised) !important;
+}

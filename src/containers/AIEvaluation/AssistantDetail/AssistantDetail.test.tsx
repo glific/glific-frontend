@@ -31,7 +31,7 @@ const version = (major: number, isLive: boolean) => ({
   majorVersion: major,
   minorVersion: 0,
   versionLabel: `${major}.0`,
-  model: 'gpt-4o',
+  model: 'gpt-5.4',
   prompt: 'You are a helpful assistant.',
   settings: { temperature: 1 } as { temperature: number } | string,
   inputGuardrails: '[]' as unknown,
@@ -661,7 +661,7 @@ describe('Unsaved changes', () => {
           updateAssistantId: '1',
           input: {
             instructions: 'Be concise.',
-            model: 'gpt-4o',
+            model: 'gpt-5.4',
             temperature: 1,
             knowledgeBaseVersionId: 'llm-vs-1',
             name: 'Assistant-405db438',
@@ -706,7 +706,7 @@ describe('Unsaved changes', () => {
 
   const saveInputWithoutVersion = {
     instructions: 'Be concise.',
-    model: 'gpt-4o',
+    model: 'gpt-5.4',
     temperature: 1,
     name: 'Assistant-405db438',
     ...NO_GUARDRAILS,
@@ -816,7 +816,7 @@ describe('Unsaved changes', () => {
           // no `temperature` key at all — the schema would reject an empty string
           input: {
             instructions: 'You are a helpful assistant.',
-            model: 'gpt-4o',
+            model: 'gpt-5.4',
             knowledgeBaseVersionId: 'llm-vs-1',
             name: 'Assistant-405db438',
             ...NO_GUARDRAILS,
@@ -1032,7 +1032,7 @@ describe('knowledge base', () => {
           input: {
             // the editor is loaded from the live version, not the assistant record
             instructions: 'You are a helpful assistant.',
-            model: 'gpt-4o',
+            model: 'gpt-5.4',
             temperature: 1,
             knowledgeBaseVersionId: 'kbv-9',
             name: 'Assistant-405db438',
@@ -1533,7 +1533,7 @@ test('the version pill explains minor and major versions on hover', async () => 
 });
 
 describe('switching versions', () => {
-  const liveV1 = { ...version(1, true), prompt: 'You are a helpful assistant.', model: 'gpt-4o' };
+  const liveV1 = { ...version(1, true), prompt: 'You are a helpful assistant.', model: 'gpt-5.4' };
   const draftV2 = {
     ...version(2, false),
     prompt: 'Answer in one line.',
@@ -1554,7 +1554,7 @@ describe('switching versions', () => {
     await waitFor(() => {
       expect(screen.getByTestId('promptInput')).toHaveValue('You are a helpful assistant.');
     });
-    expect(screen.getByTestId('modelSelect')).toHaveTextContent('gpt-4o');
+    expect(screen.getByTestId('modelSelect')).toHaveTextContent('gpt-5.4');
     expect(screen.getByTestId('temperatureInput')).toHaveValue(1);
 
     await openVersionMenu();
@@ -1838,7 +1838,7 @@ describe('switching versions', () => {
           updateAssistantId: '1',
           input: {
             instructions: 'Be concise.',
-            model: 'gpt-4o',
+            model: 'gpt-5.4',
             temperature: 1,
             knowledgeBaseVersionId: 'llm-vs-1',
             name: 'Assistant-405db438',
@@ -1848,7 +1848,7 @@ describe('switching versions', () => {
       },
       result: { data: { updateAssistant: { errors: null } } },
     };
-    const savedV3 = { ...version(3, false), prompt: 'Be concise.', model: 'gpt-4o' };
+    const savedV3 = { ...version(3, false), prompt: 'Be concise.', model: 'gpt-5.4' };
 
     renderDetail('/assistants/1', [
       getAssistant('1'),
@@ -2563,7 +2563,7 @@ describe('guardrails', () => {
           updateAssistantId: '1',
           input: {
             instructions: 'You are a helpful assistant.',
-            model: 'gpt-4o',
+            model: 'gpt-5.4',
             temperature: 1,
             knowledgeBaseVersionId: 'llm-vs-1',
             name: 'Assistant-405db438',
@@ -2694,4 +2694,115 @@ test('the Guardrails tab has no New badge while guardrails are off', async () =>
 
   await waitFor(() => expect(screen.getByTestId('tab-guardrails')).toBeInTheDocument());
   expect(within(screen.getByTestId('tab-guardrails')).queryByTestId('beta-tag')).not.toBeInTheDocument();
+});
+
+describe('a version on a deprecated model', () => {
+  const oldV1 = { ...version(1, false), model: 'gpt-4o', prompt: 'Old prompt.' };
+  const liveV2 = version(2, true);
+  const evaluationMocks = [
+    {
+      request: { query: LIST_GOLDEN_QA },
+      variableMatcher: () => true,
+      result: {
+        data: { goldenQas: [{ id: 'g1', name: 'core_set', totalItems: 10, insertedAt: '2026-08-10T10:00:00Z' }] },
+      },
+      maxUsageCount: Number.POSITIVE_INFINITY,
+    },
+    {
+      request: { query: LIST_AI_EVALUATIONS },
+      variableMatcher: () => true,
+      result: { data: { aiEvaluations: [] } },
+      maxUsageCount: Number.POSITIVE_INFINITY,
+    },
+  ];
+  const mocks = () => [getAssistant('1'), versionsMock([oldV1, liveV2]), ...evaluationMocks];
+
+  const openOldVersion = async () => {
+    fireEvent.click(await screen.findByTestId('versionPill'));
+    fireEvent.click(screen.getByTestId('versionOption-1.0'));
+    return screen.findByTestId('deprecatedVersionBanner');
+  };
+
+  test('the version menu files it under its own group, below the usable ones', async () => {
+    renderDetail('/assistants/1', mocks());
+
+    fireEvent.click(await screen.findByTestId('versionPill'));
+
+    expect(screen.getByTestId('group-Deprecated · view only')).toBeInTheDocument();
+    expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('Deprecated');
+    expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('Deprecated');
+  });
+
+  test('opens view only, with every way of changing or running it locked', async () => {
+    renderDetail('/assistants/1', mocks());
+
+    const banner = await openOldVersion();
+
+    expect(banner).toHaveTextContent('The AI it uses (gpt-4o) is deprecated');
+    expect(banner).toHaveTextContent('gpt-5.6-luna');
+    expect(screen.getByTestId('versionPill')).toHaveTextContent('Deprecated');
+    expect(screen.getByTestId('deprecatedModelNote')).toHaveTextContent('gpt-4o · deprecated');
+
+    expect(screen.getByTestId('publishLockedButton')).toBeDisabled();
+    expect(screen.queryByTestId('publishButton')).not.toBeInTheDocument();
+
+    expect(screen.getByTestId('promptInput')).toBeDisabled();
+    expect(screen.getByTestId('modelSelect')).toBeDisabled();
+    expect(screen.getByTestId('knowledgeBaseReadOnly')).toBeInTheDocument();
+    expect(screen.queryByTestId('addFilesButton')).not.toBeInTheDocument();
+    expect(screen.getByTestId('tryItOutBlocker')).toHaveTextContent('Version 1.0 uses a deprecated model');
+
+    fireEvent.click(screen.getByTestId('tab-evaluation'));
+    expect(await screen.findByTestId('runEvaluationButton')).toBeDisabled();
+  });
+
+  test('copying it into a new draft unlocks the editor on the recommended model', async () => {
+    const notificationSpy = vi.spyOn(Notification, 'setNotification');
+    renderDetail('/assistants/1', mocks());
+    await openOldVersion();
+
+    fireEvent.click(screen.getByTestId('copyToDraftButton'));
+
+    expect(screen.queryByTestId('deprecatedVersionBanner')).not.toBeInTheDocument();
+    expect(screen.getByTestId('modelSelect')).toHaveTextContent('gpt-5.6-luna');
+    expect(screen.getByTestId('promptInput')).toHaveValue('Old prompt.');
+    expect(screen.getByTestId('promptInput')).not.toBeDisabled();
+    expect(screen.getByTestId('unsavedChanges')).toBeInTheDocument();
+    expect(notificationSpy).toHaveBeenCalledWith(expect.stringContaining('Copied into a new draft on gpt-5.6-luna'));
+
+    // discarding the copy puts the old version back to view only
+    fireEvent.click(screen.getByTestId('discardButton'));
+    fireEvent.click(await screen.findByText('Discard changes'));
+
+    expect(await screen.findByTestId('deprecatedVersionBanner')).toBeInTheDocument();
+    expect(screen.getByTestId('modelSelect')).toHaveTextContent('gpt-4o');
+    notificationSpy.mockRestore();
+  });
+
+  test('the banner takes the reader straight to the live version', async () => {
+    renderDetail('/assistants/1', mocks());
+    await openOldVersion();
+
+    fireEvent.click(screen.getByTestId('goToLiveVersion'));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId('deprecatedVersionBanner')).not.toBeInTheDocument();
+    });
+    expect(screen.getByTestId('versionPill')).toHaveTextContent('Version 2.0');
+    expect(screen.getByTestId('promptInput')).not.toBeDisabled();
+  });
+
+  test('a live version on a deprecated model offers no way to a live version it already is', async () => {
+    renderDetail('/assistants/1', [
+      getAssistant('1'),
+      versionsMock([{ ...version(1, true), model: 'gpt-4o' }]),
+      ...evaluationMocks,
+    ]);
+
+    await screen.findByTestId('deprecatedVersionBanner');
+
+    expect(screen.queryByTestId('goToLiveVersion')).not.toBeInTheDocument();
+    // it is already live, so the header says nothing about going live
+    expect(screen.queryByTestId('publishLockedButton')).not.toBeInTheDocument();
+  });
 });

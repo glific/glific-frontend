@@ -193,6 +193,23 @@ export const BUILDING_VERSIONS = [VERSIONS[0], { ...VERSIONS[1], status: 'in_pro
 
 export const FAILED_VERSIONS = [VERSIONS[0], { ...VERSIONS[1], status: 'failed' }];
 
+export const DEPRECATED_MODELS = [
+  ...MODELS,
+  {
+    __typename: 'KaapiModel',
+    modelName: 'gpt-4o',
+    provider: 'openai',
+    completionType: ['text'],
+    config: JSON.stringify({
+      temperature: { description: 'How adventurous the answers are.', min: 0, max: 2, default: 1 },
+    }),
+    badge: 'Deprecated',
+    category: 'deprecated',
+  },
+];
+
+export const DEPRECATED_VERSIONS = [VERSIONS[0], { ...VERSIONS[1], model: 'gpt-4o' }];
+
 export const RUNNING_RUN = { ...COMPLETED_RUN, id: 'r3', status: 'RUNNING', results: null };
 
 export const FAILED_RUN = {
