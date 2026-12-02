@@ -1453,6 +1453,44 @@ describe('version status', () => {
     });
   });
 
+  test('with unsaved changes the run button is greyed out and points at Save Version', async () => {
+    const evaluationMocks = [
+      {
+        request: { query: LIST_GOLDEN_QA },
+        variableMatcher: () => true,
+        result: {
+          data: { goldenQas: [{ id: 'g1', name: 'core_set', totalItems: 10, insertedAt: '2026-08-10T10:00:00Z' }] },
+        },
+        maxUsageCount: Number.POSITIVE_INFINITY,
+      },
+      {
+        request: { query: LIST_AI_EVALUATIONS },
+        variableMatcher: () => true,
+        result: { data: { aiEvaluations: [] } },
+        maxUsageCount: Number.POSITIVE_INFINITY,
+      },
+    ];
+
+    renderDetail('/assistants/1', [...defaultMocks(), ...evaluationMocks]);
+    await waitFor(() => expect(screen.getByTestId('promptInput')).toHaveValue('You are a helpful assistant.'));
+    fireEvent.change(screen.getByTestId('promptInput'), { target: { value: 'Be concise.' } });
+    fireEvent.click(screen.getByTestId('tab-evaluation'));
+
+    const runButton = await screen.findByTestId('runEvaluationButton');
+    expect(runButton).toBeDisabled();
+    expect(screen.getByTestId('saveVersionButton').className).not.toMatch(/SaveHighlight/);
+
+    fireEvent.mouseEnter(screen.getByTestId('runEvaluationButtonWrap'));
+    expect(screen.getByTestId('saveVersionButton').className).toMatch(/SaveHighlight/);
+
+    fireEvent.mouseLeave(screen.getByTestId('runEvaluationButtonWrap'));
+    expect(screen.getByTestId('saveVersionButton').className).not.toMatch(/SaveHighlight/);
+
+    fireEvent.mouseEnter(screen.getByTestId('runEvaluationButtonWrap'));
+    fireEvent.click(screen.getByTestId('tab-persona'));
+    expect(screen.getByTestId('saveVersionButton').className).not.toMatch(/SaveHighlight/);
+  });
+
   test('a live version being rebuilt keeps its LIVE badge', async () => {
     const rebuildingLive = { ...version(1, true), status: 'in_progress' };
     renderDetail('/assistants/1', [getAssistant('1'), versionsMock([rebuildingLive, version(2, false)])]);

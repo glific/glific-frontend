@@ -7,6 +7,7 @@ export interface HeaderActionsProps {
   isDirty: boolean;
   saving?: boolean;
   saveDisabled?: boolean;
+  highlightSave?: boolean;
   onDiscard: () => void;
   onSave: () => void;
   showPublish?: boolean;
@@ -20,6 +21,7 @@ export const HeaderActions = ({
   isDirty,
   saving = false,
   saveDisabled = false,
+  highlightSave = false,
   onDiscard,
   onSave,
   showPublish = false,
@@ -49,7 +51,7 @@ export const HeaderActions = ({
         <Button
           variant="contained"
           color="primary"
-          className={styles.PublishButton}
+          className={`${styles.PublishButton} ${highlightSave ? styles.SaveHighlight : ''}`}
           onClick={onSave}
           loading={saving}
           disabled={saving || saveDisabled}

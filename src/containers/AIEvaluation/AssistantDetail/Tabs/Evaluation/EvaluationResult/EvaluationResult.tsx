@@ -1,8 +1,11 @@
-import { ReactNode } from 'react';
+import { ReactNode, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
+import { Button } from 'components/UI/Form/Button/Button';
 import { Tooltip } from 'components/UI/Tooltip/Tooltip';
 import { BAND_ICON } from 'containers/AIEvaluation/utils/evaluation/bandIcon';
 import { MarkdownAnswer } from '../../../components';
@@ -59,6 +62,25 @@ export const EvaluationResult = ({
   children,
 }: EvaluationResultProps) => {
   const { t } = useTranslation();
+
+  const summaryRef = useRef<HTMLDivElement>(null);
+  const summaryId = useId();
+  const [summaryExpanded, setSummaryExpanded] = useState(false);
+  const [summaryOverflows, setSummaryOverflows] = useState(false);
+
+  useEffect(() => setSummaryExpanded(false), [summary]);
+
+  useLayoutEffect(() => {
+    const element = summaryRef.current;
+    if (!element || summaryExpanded) return undefined;
+
+    const measure = () => setSummaryOverflows(element.scrollHeight > element.clientHeight + 1);
+    measure();
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [summary, summaryExpanded, loading]);
 
   const metrics = parseEvaluationResults(run.results);
   const overall = reported ?? overallScore(metrics);
@@ -158,9 +180,38 @@ export const EvaluationResult = ({
                 <EvaluationLatency avgResponseMs={avgResponseMs} variant="chip" />
               </div>
               {summary && (
-                <div className={styles.BannerSummary} data-testid="evaluationSummary">
-                  <MarkdownAnswer text={markdownBoldToWhatsApp(summary)} />
-                </div>
+                <>
+                  <div
+                    ref={summaryRef}
+                    id={summaryId}
+                    className={`${styles.BannerSummary} ${summaryExpanded ? '' : styles.SummaryCollapsed} ${
+                      !summaryExpanded && summaryOverflows ? styles.SummaryFaded : ''
+                    }`}
+                    data-testid="evaluationSummary"
+                  >
+                    <MarkdownAnswer text={markdownBoldToWhatsApp(summary)} />
+                  </div>
+                  {summaryOverflows && (
+                    <Button
+                      variant="text"
+                      disableRipple
+                      className={styles.SummaryToggle}
+                      onClick={() => setSummaryExpanded((expanded) => !expanded)}
+                      aria-expanded={summaryExpanded}
+                      aria-controls={summaryId}
+                      endIcon={
+                        summaryExpanded ? (
+                          <ExpandLessIcon className={styles.SummaryToggleIcon} />
+                        ) : (
+                          <ExpandMoreIcon className={styles.SummaryToggleIcon} />
+                        )
+                      }
+                      data-testid="summaryToggle"
+                    >
+                      {summaryExpanded ? t('Show less') : t('Read full summary')}
+                    </Button>
+                  )}
+                </>
               )}
             </div>
           </div>

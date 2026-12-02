@@ -83,18 +83,20 @@ describe('AI Assistant list', () => {
   it('lays out the columns the new flow adds', () => {
     cy.get('[data-testid="tableHead"]').within(() => {
       cy.contains('Assistant Name').should('be.visible');
-      cy.contains('Evaluation Health').should('be.visible');
-      cy.contains('Live Version').should('be.visible');
+      cy.contains('Live Version Health').should('be.visible');
+      cy.contains(/^Live Version$/).should('be.visible');
       cy.contains('Actions').should('be.visible');
     });
   });
 
-  it('explains the health scale on hover rather than in the header', () => {
+  it('explains on hover that the health score is for the live version only', () => {
     cy.get('[data-testid="evaluationHealthInfo"]')
       .first()
       .trigger('mouseover', BELOW_STICKY_HEADER);
 
-    cy.get('[role="tooltip"]').should('contain', 'Scored 0–5 by our automated judge');
+    cy.get('[role="tooltip"]')
+      .should('contain', 'Score for the live version only')
+      .and('contain', 'Made a new version live? Run an evaluation to update this score.');
   });
 
   it('asks the server for the term that was typed, and reports an empty search', () => {

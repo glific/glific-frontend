@@ -208,9 +208,19 @@ export const AssistantList = () => {
     {
       label: (
         <span className={styles.HealthHeader}>
-          {t('Evaluation health')}
+          {t('Live Version Health')}
           <Tooltip
-            title={t('Scored 0–5 by our automated judge. 0–1 = Needs improvement. 2–3 = Could improve. 4–5 = Good.')}
+            title={
+              <span className={styles.HealthTip} data-testid="liveHealthTip">
+                <b>{t('Score for the live version only')}</b>
+                <span>
+                  {t(
+                    "This is the latest evaluation of the version that's live in your flows. Drafts and older evaluations aren't shown here."
+                  )}
+                </span>
+                <span>{t('Made a new version live? Run an evaluation to update this score.')}</span>
+              </span>
+            }
             placement="top"
           >
             <InfoOutlinedIcon className={styles.HealthHeaderIcon} data-testid="evaluationHealthInfo" />

@@ -23,6 +23,14 @@
   flex-shrink: 0;
 }
 
+.HealthTip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2xs);
+  max-width: 16rem;
+  line-height: 1.5;
+}
+
 .SearchBar {
   display: flex;
   align-items: center;

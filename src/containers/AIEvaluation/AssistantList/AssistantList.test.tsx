@@ -59,11 +59,11 @@ test('an assistant that has never been evaluated says so rather than showing a s
   renderAssistantList();
 
   await waitFor(() => {
-    expect(screen.getByText('Evaluation health')).toBeInTheDocument();
+    expect(screen.getByText('Live Version Health')).toBeInTheDocument();
   });
 
   const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent);
-  expect(headers.slice(0, 2)).toEqual(['Assistant Name', 'Evaluation health']);
+  expect(headers.slice(0, 2)).toEqual(['Assistant Name', 'Live Version Health']);
 
   const firstRowCells = screen.getAllByRole('row')[1].querySelectorAll('td');
   expect(firstRowCells[1]).toHaveTextContent('Not evaluated');
@@ -202,24 +202,25 @@ describe('debounced search', () => {
   });
 });
 
-test('hovering the info icon beside the Evaluation health header shows the scoring tooltip', async () => {
+test('the info icon beside the Live Version Health header explains it only scores the live version', async () => {
   renderAssistantList();
 
   await waitFor(() => {
-    expect(screen.getByText('Evaluation health')).toBeInTheDocument();
+    expect(screen.getByText('Live Version Health')).toBeInTheDocument();
   });
 
-  // the header text itself stays quiet — only the info icon explains the scale
-  fireEvent.mouseOver(screen.getByText('Evaluation health'));
+  // the header text itself stays quiet — only the info icon explains the score
+  fireEvent.mouseOver(screen.getByText('Live Version Health'));
   expect(screen.queryByRole('tooltip')).not.toBeInTheDocument();
 
   fireEvent.mouseOver(screen.getByTestId('evaluationHealthInfo'));
 
-  await waitFor(() => {
-    expect(screen.getByRole('tooltip')).toHaveTextContent(
-      'Scored 0–5 by our automated judge. 0–1 = Needs improvement. 2–3 = Could improve. 4–5 = Good.'
-    );
-  });
+  const tip = await screen.findByTestId('liveHealthTip');
+  expect(tip).toHaveTextContent('Score for the live version only');
+  expect(tip).toHaveTextContent(
+    "This is the latest evaluation of the version that's live in your flows. Drafts and older evaluations aren't shown here."
+  );
+  expect(tip).toHaveTextContent('Made a new version live? Run an evaluation to update this score.');
 });
 
 test('renders assistant display ID below name', async () => {

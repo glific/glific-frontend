@@ -32,3 +32,24 @@
   border-radius: var(--app-radius-pill) !important;
   text-transform: none !important;
 }
+
+.SaveHighlight {
+  animation: save-glow 0.9s ease-out 2;
+}
+
+@keyframes save-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgb(var(--app-color-green-primary-rgb) / 55%);
+  }
+
+  100% {
+    box-shadow: 0 0 0 0.6rem rgb(var(--app-color-green-primary-rgb) / 0%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .SaveHighlight {
+    animation: none;
+    box-shadow: 0 0 0 0.2rem rgb(var(--app-color-green-primary-rgb) / 35%);
+  }
+}

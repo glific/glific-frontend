@@ -37,6 +37,8 @@ export interface EvaluationProps {
   versionLabel?: string;
   versionStatus?: string;
   assistantName?: string;
+  isDirty?: boolean;
+  onUnsavedHintChange?: (showing: boolean) => void;
   onRunningChange?: (running: boolean) => void;
   onLastRunChange?: (run: EvaluationRun | null) => void;
   onVersionScoresChange?: (scores: Record<string, number>) => void;
@@ -50,6 +52,8 @@ export const Evaluation = ({
   versionLabel,
   versionStatus,
   assistantName,
+  isDirty = false,
+  onUnsavedHintChange,
   onRunningChange,
   onLastRunChange,
   onVersionScoresChange,
@@ -120,6 +124,7 @@ export const Evaluation = ({
   const versionRunInProgress = versionRuns.some(isRunInProgress);
 
   const runBlockedReason = () => {
+    if (isDirty) return t('Save this as a new version to run an evaluation on your changes.');
     if (versionRunInProgress) return t('An evaluation is already running for this version. Wait for it to finish.');
     if (versionStatus === 'failed')
       return t('This version failed to build, so it cannot be evaluated. Save a new version.');
@@ -261,19 +266,26 @@ export const Evaluation = ({
             >
               {t('Manage Golden Q&A')}
             </Button>
-            <Tooltip title={runBlockedReason()} placement="top">
-              <Button
-                variant="contained"
-                color="primary"
-                className={styles.RunButton}
-                startIcon={<PlayArrowIcon />}
-                disabled={!versionId || Boolean(runBlockedReason())}
-                onClick={() => setRunOpen(true)}
-                data-testid="runEvaluationButton"
-              >
-                {latestRun ? t('Run another evaluation') : t('Run evaluation')}
-              </Button>
-            </Tooltip>
+            <span
+              className={styles.RunButtonWrap}
+              onMouseEnter={() => isDirty && onUnsavedHintChange?.(true)}
+              onMouseLeave={() => onUnsavedHintChange?.(false)}
+              data-testid="runEvaluationButtonWrap"
+            >
+              <Tooltip title={runBlockedReason()} placement="top">
+                <Button
+                  variant="contained"
+                  color="primary"
+                  className={styles.RunButton}
+                  startIcon={<PlayArrowIcon />}
+                  disabled={!versionId || Boolean(runBlockedReason())}
+                  onClick={() => setRunOpen(true)}
+                  data-testid="runEvaluationButton"
+                >
+                  {latestRun ? t('Run another evaluation') : t('Run evaluation')}
+                </Button>
+              </Tooltip>
+            </span>
           </div>
         )}
       </div>
