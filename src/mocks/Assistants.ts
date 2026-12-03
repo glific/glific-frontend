@@ -1,71 +1,7 @@
-import {
-  CLONE_ASSISTANT,
-  CREATE_KNOWLEDGE_BASE,
-  CREATE_ASSISTANT,
-  DELETE_ASSISTANT,
-  UPDATE_ASSISTANT,
-  UPLOAD_FILE_TO_KAAPI,
-} from 'graphql/mutations/Assistant';
-import { FILTER_ASSISTANTS, GET_ASSISTANT, GET_ASSISTANTS, GET_ASSISTANTS_COUNT } from 'graphql/queries/Assistant';
+import { CLONE_ASSISTANT, DELETE_ASSISTANT } from 'graphql/mutations/Assistant';
+import { FILTER_ASSISTANTS, GET_ASSISTANT, GET_ASSISTANTS_COUNT } from 'graphql/queries/Assistant';
 
-const getAssistantsList = (limit: number = 3, cloneStatus: string = 'none') => ({
-  request: {
-    query: GET_ASSISTANTS,
-    variables: {
-      filter: {
-        name: '',
-      },
-      opts: {
-        limit: 25,
-        order: 'DESC',
-      },
-    },
-  },
-  result: {
-    data: {
-      assistants: new Array(limit).fill(null).map((val, ind) => ({
-        id: `${ind + 1}`,
-        insertedAt: '2024-10-16T15:58:26Z',
-        itemId: 'asst_UaWOAyI61Njf9l77Ey9iv0VI',
-        name: `Assistant-${ind + 1}`,
-        status: 'ready',
-        newVersionInProgress: !!ind,
-        cloneStatus,
-      })),
-    },
-  },
-});
-
-const createAssistant = {
-  request: {
-    query: CREATE_ASSISTANT,
-    variables: {
-      input: {
-        instructions: 'test instructions',
-        model: 'gpt-4o-mini',
-        name: 'test name',
-        temperature: 1.5,
-        knowledgeBaseVersionId: 'kb-1',
-        description: 'description for new changes',
-      },
-    },
-  },
-  result: {
-    data: {
-      createAssistant: {
-        assistant: {
-          id: 4,
-          name: 'Assistant-405db438',
-        },
-      },
-    },
-  },
-};
-
-export const getAssistant = (
-  assistantId: string,
-  options?: { legacy?: boolean; newVersionInProgress?: boolean; model?: string; cloneStatus?: string }
-) => ({
+export const getAssistant = (assistantId: string, options?: { model?: string; cloneStatus?: string }) => ({
   request: {
     query: GET_ASSISTANT,
     variables: { assistantId },
@@ -77,7 +13,7 @@ export const getAssistant = (
         assistant: {
           assistantId: 'asst_JhYmNWzpCVBZY2vTuohvmqjs',
           id: assistantId,
-          newVersionInProgress: options?.newVersionInProgress ?? false,
+          newVersionInProgress: false,
           cloneStatus: options?.cloneStatus ?? 'none',
           lastEvaluationSummary: null,
           name: 'Assistant-405db438',
@@ -91,7 +27,7 @@ export const getAssistant = (
             vectorStoreId: 'vs_abc123',
             knowledgeBaseVersionId: 'llm-vs-1',
             name: 'VectorStore-77ae3597',
-            legacy: options?.legacy ?? false,
+            legacy: false,
             size: 32880,
             files: [
               {
@@ -106,174 +42,6 @@ export const getAssistant = (
     },
   },
 });
-
-const loadMoreQuery = {
-  request: {
-    query: GET_ASSISTANTS,
-    variables: { filter: { name: '' }, opts: { limit: 50, offset: 25, order: 'DESC' } },
-  },
-  result: {
-    data: {
-      assistants: [],
-    },
-  },
-};
-
-const getAssistantListOnSearch = {
-  request: {
-    query: GET_ASSISTANTS,
-    variables: { filter: { name: 'testAssistant' }, opts: { limit: 25, order: 'DESC' } },
-  },
-  result: {
-    data: {
-      assistants: [
-        {
-          id: `2`,
-          insertedAt: '2024-10-16T15:58:26Z',
-          itemId: 'asst_UaWOAyI61Njf9l77Ey9iv0VI',
-          name: `testAssistant`,
-          status: 'ready',
-          cloneStatus: 'none',
-          lastEvaluationSummary: null,
-        },
-      ],
-    },
-  },
-};
-
-const uploadFileToFileSearch = {
-  request: {
-    query: UPLOAD_FILE_TO_KAAPI,
-  },
-  result: {
-    data: {
-      uploadFilesearchFile: {
-        fileId: 'file-rls90OGDUgFeLewh6e01Eamf',
-        filename: 'Accelerator Guide (1).pdf',
-        uploadedAt: '2024-10-16T15:58:26',
-        fileSize: 32880,
-      },
-    },
-  },
-  variableMatcher: (variables: any) => true,
-};
-
-export const uploadFileToFileSearchWithError = {
-  request: {
-    query: UPLOAD_FILE_TO_KAAPI,
-  },
-  result: {
-    data: {
-      uploadFilesearchFile: null,
-    },
-    errors: [
-      {
-        message: "Files with extension '.csv' not supported in Filesearch",
-        locations: [
-          {
-            line: 2,
-            column: 3,
-          },
-        ],
-      },
-    ],
-  },
-  variableMatcher: (variables: any) => true,
-};
-
-const fileWithUploadedAt = {
-  fileId: 'file-rls90OGDUgFeLewh6e01Eamf',
-  filename: 'Accelerator Guide (1).pdf',
-  uploadedAt: '2024-10-16T15:58:26',
-  fileSize: 32880,
-};
-
-const createKnowledgeBaseMock = (
-  mediaInfo: Array<{ fileId: string; filename: string; uploadedAt: string; fileSize: number }>,
-  assistantId: string | null
-) => ({
-  request: {
-    query: CREATE_KNOWLEDGE_BASE,
-    variables: {
-      createKnowledgeBaseId: assistantId,
-      mediaInfo,
-    },
-  },
-  result: {
-    data: {
-      createKnowledgeBase: {
-        knowledgeBase: {
-          id: 'kb-1',
-          knowledgeBaseVersionId: 'kb-1',
-          name: 'KnowledgeBase-1',
-        },
-      },
-    },
-  },
-});
-
-const createKnowledgeBaseWithError = {
-  request: {
-    query: CREATE_KNOWLEDGE_BASE,
-    variables: {
-      createKnowledgeBaseId: '1',
-      mediaInfo: [fileWithUploadedAt],
-    },
-  },
-  error: new Error('An error occurred'),
-};
-
-const createKnowledgeBaseForUpdate = {
-  request: {
-    query: CREATE_KNOWLEDGE_BASE,
-    variables: {
-      createKnowledgeBaseId: 'vs-1',
-      mediaInfo: [
-        { fileId: 'file-rls90OGDUgFeLewh6e01Eamf', filename: 'Accelerator Guide (1).pdf' },
-        {
-          fileId: 'file-rls90OGDUgFeLewh6e01Eamf',
-          filename: 'Accelerator Guide (1).pdf',
-          uploadedAt: '2024-10-16T15:58:26',
-          fileSize: 32880,
-        },
-      ],
-    },
-  },
-  result: {
-    data: {
-      createKnowledgeBase: {
-        knowledgeBase: {
-          id: 'kb-new',
-          knowledgeBaseVersionId: 'kb-v-new',
-          name: 'KnowledgeBase-New',
-        },
-      },
-    },
-  },
-};
-
-const updateAssistant = {
-  request: {
-    query: UPDATE_ASSISTANT,
-    variables: {
-      updateAssistantId: '1',
-      input: {
-        instructions: 'new test instructions',
-        model: 'gpt-4o-mini',
-        name: 'test name',
-        temperature: 1.5,
-        knowledgeBaseVersionId: 'kb-v-new',
-      },
-    },
-  },
-  result: {
-    data: {
-      updateAssistant: {
-        errors: null,
-      },
-    },
-  },
-};
 
 export const removeAssistant = {
   request: {
@@ -294,52 +62,6 @@ export const removeAssistant = {
     },
   },
 };
-
-const uploadFileMocks = [
-  uploadFileToFileSearch,
-  uploadFileToFileSearch,
-  uploadFileToFileSearch,
-  createKnowledgeBaseMock([fileWithUploadedAt], null),
-  createKnowledgeBaseMock([fileWithUploadedAt, fileWithUploadedAt, fileWithUploadedAt], '1'),
-];
-
-export const MOCKS = [
-  getAssistantsList(),
-  getAssistantsList(),
-  createAssistant,
-  getAssistant('1'),
-  getAssistant('1'),
-  getAssistant('1'),
-  getAssistant('2'),
-  getAssistant('2'),
-  getAssistant('2'),
-  getAssistant('4'),
-  getAssistantListOnSearch,
-  uploadFileToFileSearch,
-  createKnowledgeBaseForUpdate,
-  updateAssistant,
-  getAssistant('1'),
-  removeAssistant,
-];
-
-export const uploadSupportedFileMocks = [...MOCKS, ...uploadFileMocks];
-export const addFilesToFileSearchWithErrorMocks = [...MOCKS, uploadFileToFileSearch, createKnowledgeBaseWithError];
-
-export const legacyVectorStoreMocks = [
-  getAssistantsList(),
-  getAssistant('1', { legacy: true }),
-  getAssistant('1', { legacy: true }),
-];
-export const newVersionInProgressMocks = [
-  getAssistantsList(),
-  getAssistant('1', { newVersionInProgress: true }),
-  getAssistant('1', { newVersionInProgress: true }),
-];
-export const unknownModelMocks = [
-  getAssistantsList(),
-  getAssistant('1', { model: 'o3-mini' }),
-  getAssistant('1', { model: 'o3-mini' }),
-];
 
 export const filterAssistantsMock = {
   request: {
@@ -385,47 +107,6 @@ export const countAssistantsMock = {
   },
   result: { data: { countAssistants: 2 } },
 };
-
-const createAssistantWithoutKB = {
-  request: {
-    query: CREATE_ASSISTANT,
-    variables: {
-      input: {
-        instructions: 'test instructions',
-        model: 'gpt-4o-mini',
-        name: 'test name',
-        temperature: 1.5,
-      },
-    },
-  },
-  result: {
-    data: {
-      createAssistant: {
-        assistant: {
-          id: 5,
-          name: 'Assistant-no-kb',
-        },
-      },
-    },
-  },
-};
-
-export const createAssistantWithoutKBMocks = [
-  getAssistantsList(),
-  getAssistantsList(),
-  createAssistantWithoutKB,
-  getAssistant('5'),
-];
-export const emptyMocks = [getAssistantsList(0), getAssistant('2')];
-export const loadMoreMocks = [getAssistantsList(25), loadMoreQuery, getAssistant('1')];
-export const errorMocks = [
-  getAssistantsList(4),
-  getAssistant('1'),
-  getAssistant('1'),
-  uploadFileToFileSearch,
-  uploadFileToFileSearchWithError,
-  createKnowledgeBaseMock([fileWithUploadedAt], '1'),
-];
 
 const cloneAssistantMock = (id: string, versionId?: string) => ({
   request: {
@@ -526,31 +207,3 @@ export const cloneAssistantNullMessageMock = {
     },
   },
 };
-
-export const clonePendingMocks = [
-  getAssistantsList(3, 'pending'),
-  getAssistant('1', { cloneStatus: 'pending' }),
-  getAssistant('1', { cloneStatus: 'pending' }),
-  cloneAssistantMock('1'),
-  getAssistant('1', { cloneStatus: 'completed' }),
-];
-
-export const cloneCompletedMocks = [
-  getAssistantsList(3, 'completed'),
-  getAssistant('1', { cloneStatus: 'completed' }),
-  getAssistant('1', { cloneStatus: 'completed' }),
-];
-
-export const cloneFailedMocks = [
-  getAssistantsList(3, 'failed'),
-  getAssistant('1', { cloneStatus: 'failed' }),
-  getAssistant('1', { cloneStatus: 'failed' }),
-  cloneAssistantMock('1'),
-];
-
-export const cloneErrorMocks = [
-  getAssistantsList(3, 'pending'),
-  getAssistant('1', { cloneStatus: 'pending' }),
-  getAssistant('1', { cloneStatus: 'pending' }),
-  cloneAssistantErrorMock('1'),
-];

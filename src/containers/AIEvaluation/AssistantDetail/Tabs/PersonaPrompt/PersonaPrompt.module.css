@@ -184,8 +184,13 @@ button.ModelTrigger:hover {
   flex-shrink: 0;
 }
 
+.TriggerPill {
+  display: flex;
+  align-items: center;
+  height: 0;
+}
+
 .ModelMenuPaper {
-  /* width comes from the field itself, so the two line up */
   max-height: 25rem;
 }
 

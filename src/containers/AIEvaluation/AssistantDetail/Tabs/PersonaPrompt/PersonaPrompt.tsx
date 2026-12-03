@@ -159,7 +159,13 @@ export const PersonaPrompt = ({
         trigger={
           <>
             <span className={styles.ModelName}>{config.model}</span>
-            {readOnly ? <DeprecatedPill testId="modelDeprecatedPill" /> : <span className={styles.Caret} />}
+            {readOnly ? (
+              <span className={styles.TriggerPill}>
+                <DeprecatedPill testId="modelDeprecatedPill" />
+              </span>
+            ) : (
+              <span className={styles.Caret} />
+            )}
           </>
         }
         options={modelOptions}

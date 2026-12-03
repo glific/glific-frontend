@@ -13,7 +13,7 @@ import {
 import { EmptyState } from 'components/UI/EmptyState/EmptyState';
 import { EvaluationResult } from '../EvaluationResult/EvaluationResult';
 import { EvaluationScores } from '../EvaluationScores/EvaluationScores';
-import { SuggestedPrompt } from '../SuggestedPrompt/SuggestedPrompt';
+import { ImprovePromptButton, canImprovePrompt } from '../ImprovePromptButton/ImprovePromptButton';
 import styles from './RunPanel.module.css';
 
 const TAB_SLOT = '\u0000';
@@ -51,6 +51,8 @@ export const RunPanel = ({ run, versionLabel, onGoToHistory }: RunPanelProps) =>
   const scores = data?.evaluationScores;
   const overall = parseOverallScore(scores?.scores);
   const awaitingScores = finished && loading && !data;
+  const showImprovePrompt =
+    Boolean(run) && !awaitingScores && overall != null && canImprovePrompt(overall, parseScoreMetrics(scores?.scores));
 
   const grouped = scoresFormat === 'grouped';
   const tableScores = grouped ? groupedData?.evaluationScores : scores;
@@ -69,6 +71,7 @@ export const RunPanel = ({ run, versionLabel, onGoToHistory }: RunPanelProps) =>
           overall={overall}
           summary={parseEvaluationSummary(scores?.scores)}
           loading={awaitingScores}
+          summaryAction={showImprovePrompt && <ImprovePromptButton runId={run.id} />}
         >
           <EvaluationScores
             runId={run.id}
@@ -79,10 +82,6 @@ export const RunPanel = ({ run, versionLabel, onGoToHistory }: RunPanelProps) =>
             onFormatChange={setScoresFormat}
           />
         </EvaluationResult>
-      )}
-
-      {run && !awaitingScores && overall != null && (
-        <SuggestedPrompt runId={run.id} overall={overall} metrics={parseScoreMetrics(scores?.scores)} />
       )}
 
       {!run && (

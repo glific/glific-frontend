@@ -36,6 +36,7 @@ export interface EvaluationResultProps {
   overall?: number | null;
   summary?: string | null;
   loading?: boolean;
+  summaryAction?: ReactNode;
   children?: ReactNode;
 }
 
@@ -59,6 +60,7 @@ export const EvaluationResult = ({
   overall: reported,
   summary,
   loading = false,
+  summaryAction,
   children,
 }: EvaluationResultProps) => {
   const { t } = useTranslation();
@@ -82,6 +84,7 @@ export const EvaluationResult = ({
     return () => observer.disconnect();
   }, [summary, summaryExpanded, loading]);
 
+  const showToggle = Boolean(summary) && summaryOverflows;
   const metrics = parseEvaluationResults(run.results);
   const overall = reported ?? overallScore(metrics);
   const avgResponseMs = parseAvgResponseTime(run.results);
@@ -180,18 +183,20 @@ export const EvaluationResult = ({
                 <EvaluationLatency avgResponseMs={avgResponseMs} variant="chip" />
               </div>
               {summary && (
-                <>
-                  <div
-                    ref={summaryRef}
-                    id={summaryId}
-                    className={`${styles.BannerSummary} ${summaryExpanded ? '' : styles.SummaryCollapsed} ${
-                      !summaryExpanded && summaryOverflows ? styles.SummaryFaded : ''
-                    }`}
-                    data-testid="evaluationSummary"
-                  >
-                    <MarkdownAnswer text={markdownBoldToWhatsApp(summary)} />
-                  </div>
-                  {summaryOverflows && (
+                <div
+                  ref={summaryRef}
+                  id={summaryId}
+                  className={`${styles.BannerSummary} ${summaryExpanded ? '' : styles.SummaryCollapsed} ${
+                    !summaryExpanded && summaryOverflows ? styles.SummaryFaded : ''
+                  }`}
+                  data-testid="evaluationSummary"
+                >
+                  <MarkdownAnswer text={markdownBoldToWhatsApp(summary)} />
+                </div>
+              )}
+              {(showToggle || summaryAction) && (
+                <div className={styles.SummaryActions}>
+                  {showToggle && (
                     <Button
                       variant="text"
                       disableRipple
@@ -211,7 +216,8 @@ export const EvaluationResult = ({
                       {summaryExpanded ? t('Show less') : t('Read full summary')}
                     </Button>
                   )}
-                </>
+                  {summaryAction}
+                </div>
               )}
             </div>
           </div>

@@ -25,7 +25,7 @@ const parseConfig = (config?: string | null): Record<string, ModelParamSpec> => 
 
 const CATEGORIES: ModelCategory[] = ['recommended', 'all', 'deprecated'];
 
-export const CATEGORY_LABEL = {
+const CATEGORY_LABEL = {
   recommended: 'Recommended',
   all: 'All models',
   deprecated: 'Deprecated',
