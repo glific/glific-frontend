@@ -18,6 +18,7 @@ import DocumentIcon from 'assets/images/icons/Document/Dark.svg?react';
 import SettingsIcon from 'assets/images/icons/Settings/Settings.svg?react';
 import DeleteIcon from 'assets/images/icons/Delete/Red.svg?react';
 import FileDownloadOutlinedIcon from '@mui/icons-material/FileDownloadOutlined';
+import { ReadOnlyChip } from '../../components';
 import styles from './KnowledgeBase.module.css';
 
 export interface KnowledgeBaseProps {
@@ -28,6 +29,7 @@ export interface KnowledgeBaseProps {
   onUploadingChange: (names: string[]) => void;
   vectorStoreId?: string | null;
   legacy?: boolean;
+  readOnly?: boolean;
 }
 
 const MAX_CONCURRENT_UPLOADS = 10;
@@ -80,6 +82,7 @@ export const KnowledgeBase = ({
   onUploadingChange,
   vectorStoreId = null,
   legacy = false,
+  readOnly = false,
 }: KnowledgeBaseProps) => {
   const { t } = useTranslation();
 
@@ -226,15 +229,19 @@ export const KnowledgeBase = ({
           {isUploading && ` · ${uploading.length} ${t('processing')}`}
         </div>
         <div className={styles.ZoneAction}>
-          <Button
-            variant="contained"
-            color="primary"
-            onClick={() => fileInputRef.current?.click()}
-            disabled={isUploading || isReadOnly}
-            data-testid="addFilesButton"
-          >
-            + {t('Add files')}
-          </Button>
+          {readOnly ? (
+            <ReadOnlyChip testId="knowledgeBaseReadOnly">{t('Read-only')}</ReadOnlyChip>
+          ) : (
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={isUploading || isReadOnly}
+              data-testid="addFilesButton"
+            >
+              + {t('Add files')}
+            </Button>
+          )}
           <input
             ref={fileInputRef}
             type="file"
@@ -244,25 +251,32 @@ export const KnowledgeBase = ({
             onChange={handleAddFiles}
             data-testid="fileInput"
           />
-          {isReadOnly ? (
-            <Tooltip
-              title={t('This assistant uses a legacy knowledge base — its files cannot be added to or downloaded.')}
-              placement="left"
-            >
-              <InfoOutlinedIcon className={styles.LegacyInfoIcon} data-testid="legacyKnowledgeBaseInfo" />
-            </Tooltip>
-          ) : (
-            <div className={styles.FormatsHint} data-testid="supportedFormats">
-              {t('Supports PDF, DOC, DOCX, TXT, MD and HTML · {{size}}MB per file', {
-                size: MAX_FILE_SIZE_MB,
-              })}
-            </div>
-          )}
+          {!readOnly &&
+            (isReadOnly ? (
+              <Tooltip
+                title={t('This assistant uses a legacy knowledge base — its files cannot be added to or downloaded.')}
+                placement="left"
+              >
+                <InfoOutlinedIcon className={styles.LegacyInfoIcon} data-testid="legacyKnowledgeBaseInfo" />
+              </Tooltip>
+            ) : (
+              <div className={styles.FormatsHint} data-testid="supportedFormats">
+                {t('Supports PDF, DOC, DOCX, TXT, MD and HTML · {{size}}MB per file', {
+                  size: MAX_FILE_SIZE_MB,
+                })}
+              </div>
+            ))}
         </div>
       </div>
 
       <div className={styles.Card}>
-        {isReadOnly ? (
+        {readOnly ? (
+          <div className={styles.Note} data-testid="deprecatedKnowledgeBaseNotice">
+            {t(
+              "The documents this version searched when answering. Files can't be added or removed on a deprecated version."
+            )}
+          </div>
+        ) : isReadOnly ? (
           <div className={styles.Note} data-testid="legacyNotice">
             {t(
               'This assistant was created before the knowledge base rewrite, so its files cannot be added to or downloaded.'
@@ -299,7 +313,7 @@ export const KnowledgeBase = ({
                     <FileDownloadOutlinedIcon />
                   </IconButton>
                 )}
-                {!isReadOnly && (
+                {!isReadOnly && !readOnly && (
                   <IconButton
                     size="small"
                     className={`${styles.FileAction} ${styles.FileActionDanger}`}

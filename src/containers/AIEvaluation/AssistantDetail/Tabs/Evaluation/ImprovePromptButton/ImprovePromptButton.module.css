@@ -1,0 +1,55 @@
+.ImproveButton {
+  min-width: 0;
+  margin-right: 0 !important;
+  padding: var(--app-space-2xs) var(--app-space-lg) !important;
+  border-radius: var(--app-radius-pill) !important;
+  background-color: var(--app-color-brand-primary) !important;
+  box-shadow: var(--app-shadow-raised) !important;
+  color: var(--app-color-white) !important;
+  font: inherit;
+  font-size: var(--app-font-size-sm) !important;
+  letter-spacing: normal;
+  text-transform: none !important;
+  white-space: nowrap;
+  transition: box-shadow 0.15s ease;
+}
+
+.ImproveButton:hover {
+  box-shadow: 0 2px 6px rgb(var(--app-color-green-secondary-rgb) / 35%) !important;
+}
+
+.ImproveButton:focus-visible {
+  outline: 2px solid var(--app-color-green-primary);
+  outline-offset: 2px;
+}
+
+.ImproveButton :global(.MuiButton-startIcon) {
+  margin: 0 var(--app-space-2xs) 0 0;
+}
+
+.Sparkle {
+  width: var(--app-size-icon-md);
+  height: var(--app-size-icon-md);
+}
+
+.ImproveButton:disabled {
+  opacity: 0.8;
+  pointer-events: auto !important;
+  cursor: not-allowed;
+}
+
+.ImproveButton.Locked:disabled {
+  opacity: 0.5;
+}
+
+.ImproveButton:disabled:hover {
+  box-shadow: var(--app-shadow-raised) !important;
+}
+
+.ImproveButton :global(.MuiCircularProgress-root) {
+  flex-shrink: 0;
+  width: var(--app-size-icon-md) !important;
+  height: var(--app-size-icon-md) !important;
+  margin-left: var(--app-space-sm);
+  color: var(--app-color-white);
+}

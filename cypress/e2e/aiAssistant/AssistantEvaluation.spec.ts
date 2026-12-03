@@ -183,39 +183,25 @@ describe('reading and exporting the results', () => {
   });
 });
 
-describe('the prompt suggestion under a run', () => {
-  it('has nothing to suggest when the run scores well', () => {
+describe('improving the prompt from a run', () => {
+  it('has nothing to improve when the run scores well', () => {
     openAssistant();
     openTab('evaluation');
 
-    cy.get('[data-testid="suggestedPromptNone"]').should('contain', 'Nothing to change');
+    cy.get('[data-testid="evaluationResult"]').should('be.visible');
+    cy.get('[data-testid="applySuggestionButton"]').should('not.exist');
   });
 
-  it('names the weakest check and can be applied', () => {
+  it('asks the server to rewrite the prompt for a weak run', () => {
     openAssistant({ scores: WEAK_SCORES });
     openTab('evaluation');
 
-    cy.get('[data-testid="suggestedPrompt"]').scrollIntoView().should('be.visible');
-    cy.get('[data-testid="whyThisChangeButton"]').click(BELOW_STICKY_HEADER);
-    cy.get('[data-testid="whyThisChange"]').should('contain', 'knowledge base');
-
-    cy.get('[data-testid="applySuggestionButton"]').click(BELOW_STICKY_HEADER);
+    cy.get('[data-testid="applySuggestionButton"]').scrollIntoView().click(BELOW_STICKY_HEADER);
 
     cy.wait('@ImproveEvaluationPrompt').then((interception) => {
       expect(interception.request.body.variables?.evaluationId).to.eq(RUN_ID);
     });
     cy.contains('Prompt improvement started').should('be.visible');
-  });
-
-  it('can be dismissed and brought back', () => {
-    openAssistant({ scores: WEAK_SCORES });
-    openTab('evaluation');
-
-    cy.get('[data-testid="dismissSuggestionButton"]').click(BELOW_STICKY_HEADER);
-    cy.get('[data-testid="suggestedPromptDismissed"]').should('contain', 'Suggestion dismissed');
-
-    cy.get('[data-testid="restoreSuggestionButton"]').click(BELOW_STICKY_HEADER);
-    cy.get('[data-testid="suggestedPrompt"]').scrollIntoView().should('be.visible');
   });
 });
 
@@ -316,14 +302,12 @@ describe('the judge’s reasons', () => {
 });
 
 describe('a run with nothing to suggest from', () => {
-  it('has no suggestion to make when no check reported a score', () => {
+  it('offers no prompt change when no check reported a score', () => {
     openAssistant({ scores: UNSCORED_SCORES });
     openTab('evaluation');
 
-    cy.get('[data-testid="suggestedPromptUnscored"]').should(
-      'contain',
-      'No suggestion for this run'
-    );
+    cy.get('[data-testid="evaluationResult"]').should('be.visible');
+    cy.get('[data-testid="applySuggestionButton"]').should('not.exist');
   });
 });
 

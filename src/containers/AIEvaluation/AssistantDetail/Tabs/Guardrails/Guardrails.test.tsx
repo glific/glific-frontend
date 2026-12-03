@@ -662,3 +662,16 @@ describe('saving and loading', () => {
     await waitFor(() => expect(screen.getByTestId('guardrailToggle-privacy-protection')).not.toBeChecked());
   });
 });
+
+test('on a read-only version every guardrail is locked', async () => {
+  const onChange = vi.fn();
+  await renderPanel({ readOnly: true, onChange });
+
+  expect(screen.getByTestId('guardrailStages')).toBeDisabled();
+  expect(screen.getByTestId('guardrailToggle-privacy-protection')).toBeDisabled();
+
+  turnOn('privacy-protection');
+
+  expect(onChange).not.toHaveBeenCalled();
+  expect(screen.getByTestId('guardrailToggle-privacy-protection')).not.toBeChecked();
+});

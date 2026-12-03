@@ -73,3 +73,33 @@ test('a new run starts with its summary collapsed again', () => {
   expect(screen.getByTestId('evaluationSummary').className).toMatch(/SummaryCollapsed/);
   expect(screen.getByRole('button', { name: 'Read full summary' })).toBeInTheDocument();
 });
+
+test('an action passed in sits beside the summary toggle', () => {
+  layOutSummary(300, 90);
+  render(
+    <EvaluationResult
+      run={run}
+      overall={2.5}
+      summary={SUMMARY}
+      summaryAction={<button data-testid="summaryAction">act</button>}
+    />
+  );
+
+  const toggle = screen.getByTestId('summaryToggle');
+  expect(toggle.parentElement).toContainElement(screen.getByTestId('summaryAction'));
+});
+
+test('the action shows even when the summary fits and needs no toggle', () => {
+  layOutSummary(60, 60);
+  render(
+    <EvaluationResult
+      run={run}
+      overall={2.5}
+      summary={SUMMARY}
+      summaryAction={<button data-testid="summaryAction">act</button>}
+    />
+  );
+
+  expect(screen.getByTestId('summaryAction')).toBeInTheDocument();
+  expect(screen.queryByTestId('summaryToggle')).not.toBeInTheDocument();
+});

@@ -1,0 +1,18 @@
+.ReadOnlyChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2xs);
+  padding: var(--app-space-2xs) var(--app-space-sm);
+  border: 1px solid var(--app-color-border-muted);
+  border-radius: var(--app-radius-pill);
+  background-color: var(--app-color-white);
+  color: var(--app-color-text-tertiary);
+  font-size: var(--app-font-size-xs);
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.LockIcon {
+  font-size: var(--app-font-size-xs) !important;
+}

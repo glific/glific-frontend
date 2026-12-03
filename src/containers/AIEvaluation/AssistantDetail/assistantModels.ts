@@ -23,16 +23,20 @@ const parseConfig = (config?: string | null): Record<string, ModelParamSpec> => 
   }
 };
 
-const CATEGORIES: ModelCategory[] = ['recommended', 'all', 'to_be_deprecated'];
+const CATEGORIES: ModelCategory[] = ['recommended', 'all', 'deprecated'];
 
-export const CATEGORY_LABEL = {
+const CATEGORY_LABEL = {
   recommended: 'Recommended',
   all: 'All models',
-  to_be_deprecated: 'To be deprecated',
+  deprecated: 'Deprecated',
 } as const satisfies Record<ModelCategory, string>;
 
-const asCategory = (category?: string | null): ModelCategory =>
-  CATEGORIES.includes(category as ModelCategory) ? (category as ModelCategory) : 'all';
+const LEGACY_CATEGORY: Record<string, ModelCategory> = { to_be_deprecated: 'deprecated' };
+
+const asCategory = (category?: string | null): ModelCategory => {
+  if (CATEGORIES.includes(category as ModelCategory)) return category as ModelCategory;
+  return LEGACY_CATEGORY[category ?? ''] ?? 'all';
+};
 
 export const parseAssistantModels = (models?: RawAssistantModel[] | null): AssistantModel[] =>
   (models ?? [])
@@ -53,7 +57,16 @@ export const groupModelsByCategory = (models: AssistantModel[]) =>
   })).filter((group) => group.models.length > 0);
 
 export const defaultModelName = (models: AssistantModel[]) =>
-  models.find((model) => model.category === 'recommended')?.modelName ?? models[0]?.modelName ?? '';
+  models.find((model) => model.category === 'recommended')?.modelName ??
+  models.find((model) => model.category !== 'deprecated')?.modelName ??
+  models[0]?.modelName ??
+  '';
+
+export const isDeprecatedModel = (models: AssistantModel[], modelName: string) => {
+  if (!modelName || models.length === 0) return false;
+  const model = models.find((candidate) => candidate.modelName === modelName);
+  return !model || model.category === 'deprecated';
+};
 
 export const getModel = (models: AssistantModel[], modelName: string): AssistantModel | undefined =>
   models.find((model) => model.modelName === modelName) ?? models[0];

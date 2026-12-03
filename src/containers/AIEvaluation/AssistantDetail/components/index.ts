@@ -7,3 +7,6 @@ export { DiscardDialog, LeaveDialog, SwitchVersionDialog } from './UnsavedChange
 export { MarkdownAnswer } from './MarkdownAnswer/MarkdownAnswer';
 export { LivePill } from './LivePill/LivePill';
 export { PublishVersionDialog } from './PublishVersionDialog/PublishVersionDialog';
+export { DeprecatedPill } from './DeprecatedPill/DeprecatedPill';
+export { DeprecatedVersionBanner } from './DeprecatedVersionBanner/DeprecatedVersionBanner';
+export { ReadOnlyChip } from './ReadOnlyChip/ReadOnlyChip';

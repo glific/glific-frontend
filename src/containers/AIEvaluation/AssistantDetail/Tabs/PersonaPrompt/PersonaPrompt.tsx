@@ -13,6 +13,7 @@ import { setNotification } from 'common/notification';
 import { getOrganizationServices } from 'services/AuthService';
 import type { AssistantModel, ModelConfig, ModelParamSpec } from 'containers/AIEvaluation/types/assistantType';
 import { configForModel, getModel, getParamSpec, groupModelsByCategory } from '../../assistantModels';
+import { DeprecatedPill, ReadOnlyChip } from '../../components';
 import { PromptAnswers, PromptGeneratorModal, initialPromptAnswers } from './PromptGeneratorModal/PromptGeneratorModal';
 import styles from './PersonaPrompt.module.css';
 
@@ -22,9 +23,19 @@ export interface PersonaPromptProps {
   models: AssistantModel[];
   onPromptChange: (prompt: string) => void;
   onConfigChange: (config: ModelConfig) => void;
+  readOnly?: boolean;
+  versionLabel?: string;
 }
 
-export const PersonaPrompt = ({ prompt, config, models, onPromptChange, onConfigChange }: PersonaPromptProps) => {
+export const PersonaPrompt = ({
+  prompt,
+  config,
+  models,
+  onPromptChange,
+  onConfigChange,
+  readOnly = false,
+  versionLabel,
+}: PersonaPromptProps) => {
   const { t } = useTranslation();
 
   const [generatorOpen, setGeneratorOpen] = useState(false);
@@ -34,7 +45,9 @@ export const PersonaPrompt = ({ prompt, config, models, onPromptChange, onConfig
 
   const isPromptGeneratorEnabled = getOrganizationServices('promptGeneratorEnabled');
 
-  const selectedModel = getModel(models, config.model);
+  const selectedModel = readOnly
+    ? models.find((model) => model.modelName === config.model)
+    : getModel(models, config.model);
   const temperatureSpec = getParamSpec(selectedModel, 'temperature');
   const effortSpec = getParamSpec(selectedModel, 'effort');
 
@@ -43,9 +56,8 @@ export const PersonaPrompt = ({ prompt, config, models, onPromptChange, onConfig
       id: model.modelName,
       group: t(group.label),
       testId: `modelOption-${model.modelName}`,
-      label: (
-        <span className={model.category === 'to_be_deprecated' ? styles.RetiringModel : ''}>{model.modelName}</span>
-      ),
+      disabled: model.category === 'deprecated',
+      label: <span className={model.category === 'deprecated' ? styles.RetiringModel : ''}>{model.modelName}</span>,
       endAdornment: model.badge ? (
         <span className={`${styles.ModelBadge} ${model.category === 'recommended' ? styles.RecommendedBadge : ''}`}>
           {model.badge}
@@ -82,7 +94,14 @@ export const PersonaPrompt = ({ prompt, config, models, onPromptChange, onConfig
     <div className={styles.Card} data-testid="personaPrompt">
       <div className={styles.PromptHeader}>
         <div className={styles.FieldLabel}>{t('Instructions (Prompt)')}</div>
-        {isPromptGeneratorEnabled && (
+        {readOnly && (
+          <ReadOnlyChip testId="promptReadOnly">
+            {versionLabel
+              ? t('Read-only · as saved in Version {{version}}', { version: versionLabel })
+              : t('Read-only')}
+          </ReadOnlyChip>
+        )}
+        {isPromptGeneratorEnabled && !readOnly && (
           <button
             type="button"
             className={styles.GenerateButton}
@@ -99,21 +118,24 @@ export const PersonaPrompt = ({ prompt, config, models, onPromptChange, onConfig
       <Input
         textArea
         rows={6}
+        disabled={readOnly}
         endAdornment={
-          <span className={styles.Expand}>
-            <IconButton
-              size="small"
-              className={styles.ExpandButton}
-              onClick={() => {
-                setDraft(prompt);
-                setExpanded(true);
-              }}
-              aria-label={t('Edit system instructions')}
-              data-testid="expandPromptButton"
-            >
-              <ExpandIcon aria-hidden="true" focusable="false" />
-            </IconButton>
-          </span>
+          !readOnly && (
+            <span className={styles.Expand}>
+              <IconButton
+                size="small"
+                className={styles.ExpandButton}
+                onClick={() => {
+                  setDraft(prompt);
+                  setExpanded(true);
+                }}
+                aria-label={t('Edit system instructions')}
+                data-testid="expandPromptButton"
+              >
+                <ExpandIcon aria-hidden="true" focusable="false" />
+              </IconButton>
+            </span>
+          )
         }
         placeholder={t(
           'Describe who this assistant is, what it helps with, what it must never do, and what language it should reply in…'
@@ -133,14 +155,26 @@ export const PersonaPrompt = ({ prompt, config, models, onPromptChange, onConfig
         matchTriggerWidth
         selectedId={config.model}
         onSelect={(option) => handleModelChange(option.id)}
+        disabled={readOnly}
         trigger={
           <>
             <span className={styles.ModelName}>{config.model}</span>
-            <span className={styles.Caret} />
+            {readOnly ? (
+              <span className={styles.TriggerPill}>
+                <DeprecatedPill testId="modelDeprecatedPill" />
+              </span>
+            ) : (
+              <span className={styles.Caret} />
+            )}
           </>
         }
         options={modelOptions}
       />
+      {readOnly && (
+        <div className={styles.Note} data-testid="modelDeprecatedNote">
+          {t('This model is deprecated. Versions that use it can no longer be edited.')}
+        </div>
+      )}
 
       {selectedModel && (
         <div className={styles.ParamCard} data-testid="modelParams">
@@ -156,6 +190,7 @@ export const PersonaPrompt = ({ prompt, config, models, onPromptChange, onConfig
                 label={t('Reasoning effort')}
                 labelClassName={styles.FieldLabel}
                 options={segmentOptions(effortSpec)}
+                disabled={readOnly}
                 value={config.effort}
                 onChange={(effort: string) => onConfigChange({ ...config, effort })}
                 helperText={effortSpec.description}
@@ -171,6 +206,7 @@ export const PersonaPrompt = ({ prompt, config, models, onPromptChange, onConfig
                 value={config.temperature === '' ? '' : Number(config.temperature)}
                 min={temperatureSpec.min ?? 0}
                 max={temperatureSpec.max ?? 2}
+                disabled={readOnly}
                 testId="temperatureSlider"
                 inputTestId="temperatureInput"
                 onChange={handleTemperatureChange}
