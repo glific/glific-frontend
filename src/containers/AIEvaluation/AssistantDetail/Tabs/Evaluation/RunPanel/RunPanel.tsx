@@ -21,11 +21,11 @@ const TAB_SLOT = '\u0000';
 export interface RunPanelProps {
   run?: EvaluationRun;
   versionLabel?: string;
-  readOnly?: boolean;
+  readOnly: boolean;
   onGoToHistory: () => void;
 }
 
-export const RunPanel = ({ run, versionLabel, readOnly = false, onGoToHistory }: RunPanelProps) => {
+export const RunPanel = ({ run, versionLabel, readOnly, onGoToHistory }: RunPanelProps) => {
   const { t } = useTranslation();
 
   const footNote = t('See every past run in the {{tab}} tab', { tab: TAB_SLOT }).split(TAB_SLOT);
