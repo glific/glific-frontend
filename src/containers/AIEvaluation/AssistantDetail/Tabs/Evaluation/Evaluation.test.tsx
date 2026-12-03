@@ -2656,3 +2656,35 @@ describe('a version the server has not built', () => {
     expect(await screen.findByTestId('runEvaluationButton')).toBeEnabled();
   });
 });
+
+describe('a run requested from the publish dialog', () => {
+  const renderWithSignal = (props: { readOnly?: boolean } = {}) => {
+    const onRunSignalHandled = vi.fn();
+    render(
+      <MockedProvider mocks={[listMock(oneSet), noRunsMock]}>
+        <Evaluation
+          versionId="v1"
+          versionLabel="1.0"
+          openRunSignal={1}
+          onRunSignalHandled={onRunSignalHandled}
+          {...props}
+        />
+      </MockedProvider>
+    );
+    return onRunSignalHandled;
+  };
+
+  test('opens the run dialog once and marks the request handled', async () => {
+    const onRunSignalHandled = renderWithSignal();
+
+    expect(await screen.findByTestId('runEvaluationDialog')).toBeInTheDocument();
+    expect(onRunSignalHandled).toHaveBeenCalledTimes(1);
+  });
+
+  test('on a read-only version the request is dropped without opening the dialog', async () => {
+    const onRunSignalHandled = renderWithSignal({ readOnly: true });
+
+    await waitFor(() => expect(onRunSignalHandled).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('runEvaluationDialog')).not.toBeInTheDocument();
+  });
+});

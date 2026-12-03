@@ -45,6 +45,7 @@ export interface EvaluationProps {
   onLastRunChange?: (run: EvaluationRun | null) => void;
   onVersionScoresChange?: (scores: Record<string, number>) => void;
   openRunSignal?: number;
+  onRunSignalHandled?: () => void;
 }
 
 export const Evaluation = ({
@@ -61,6 +62,7 @@ export const Evaluation = ({
   onLastRunChange,
   onVersionScoresChange,
   openRunSignal = 0,
+  onRunSignalHandled,
 }: EvaluationProps) => {
   const { t } = useTranslation();
 
@@ -166,7 +168,9 @@ export const Evaluation = ({
   }, [versionScores, onVersionScoresChange]);
 
   useEffect(() => {
-    if (openRunSignal > 0 && sets.length > 0) setRunOpen(true);
+    if (openRunSignal === 0 || sets.length === 0) return;
+    if (!readOnly) setRunOpen(true);
+    onRunSignalHandled?.();
   }, [openRunSignal, sets.length]);
 
   const addDialog = addOpen && (

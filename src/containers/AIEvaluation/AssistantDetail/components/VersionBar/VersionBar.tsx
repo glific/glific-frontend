@@ -107,14 +107,14 @@ export const VersionBar = ({
   );
 
   const statusNote = () => {
+    if (selectedVersion?.status === 'in_progress') return t('This version is still being prepared');
+    if (selectedVersion?.status === 'failed') return t('Cannot set a failed version as live');
     if (selectedDeprecated)
       return (
         <span className={styles.DeprecatedNote} data-testid="deprecatedModelNote">
           {selectedVersion?.model} · {t('deprecated')}
         </span>
       );
-    if (selectedVersion?.status === 'in_progress') return t('This version is still being prepared');
-    if (selectedVersion?.status === 'failed') return t('Cannot set a failed version as live');
     return null;
   };
 

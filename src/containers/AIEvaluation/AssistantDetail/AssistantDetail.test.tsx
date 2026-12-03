@@ -2747,6 +2747,16 @@ describe('a version on a deprecated model', () => {
     expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('Deprecated');
   });
 
+  test('a failed version on a deprecated model keeps its failure note', async () => {
+    const failedOld = { ...oldV1, status: 'failed' };
+    renderDetail('/assistants/1', [getAssistant('1'), versionsMock([failedOld, liveV2]), ...evaluationMocks]);
+
+    await openOldVersion();
+
+    expect(screen.getByTestId('liveNote')).toHaveTextContent('Cannot set a failed version as live');
+    expect(screen.queryByTestId('deprecatedModelNote')).not.toBeInTheDocument();
+  });
+
   test('opens view only, with every way of changing or running it locked', async () => {
     renderDetail('/assistants/1', mocks());
 

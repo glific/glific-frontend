@@ -334,6 +334,7 @@ export const AssistantDetail = () => {
         onLastRunChange={setLastVersionRun}
         onVersionScoresChange={setVersionScores}
         openRunSignal={runRequest}
+        onRunSignalHandled={() => setRunRequest(0)}
       />
     ),
     knowledgeBase: (
