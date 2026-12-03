@@ -8,8 +8,7 @@ import { Tooltip } from 'components/UI/Tooltip/Tooltip';
 import type { AssistantVersion } from 'containers/AIEvaluation/types/assistantType';
 import { BAND_LABEL, formatScore, scoreBand } from 'containers/AIEvaluation/utils/evaluation/evaluation';
 import { BAND_ICON } from 'containers/AIEvaluation/utils/evaluation/bandIcon';
-import { DeprecatedPill } from '../DeprecatedPill/DeprecatedPill';
-import { LivePill } from '../LivePill/LivePill';
+import { DeprecatedPill, LivePill } from '../index';
 import styles from './VersionBar.module.css';
 
 dayjs.extend(relativeTime);
