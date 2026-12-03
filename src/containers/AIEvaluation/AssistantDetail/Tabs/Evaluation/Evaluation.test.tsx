@@ -1467,6 +1467,36 @@ describe('the result panel above the table', () => {
     });
   });
 
+  test('a score that could improve offers to improve the prompt beside the summary', async () => {
+    const scored = {
+      request: { query: GET_EVALUATION_SCORES, variables: { id: 'r1', exportFormat: 'row' } },
+      result: {
+        data: {
+          evaluationScores: {
+            scores: JSON.stringify({
+              score: {
+                overall: { overall_score: 2.6, ai_summary: 'Answers drift from the ground truth.' },
+                summary_scores: [{ name: 'Adherence to Ground Truth', avg: 2.6 }],
+                traces: [],
+              },
+            }),
+            errors: [],
+          },
+        },
+      },
+      maxUsageCount: Number.POSITIVE_INFINITY,
+    };
+
+    render(
+      <MockedProvider mocks={[listMock(oneSet), runsMock([run()]), scored]}>
+        <Evaluation versionId="v1" versionLabel="1.0" assistantName="Assistant" />
+      </MockedProvider>
+    );
+
+    const panel = await screen.findByTestId('evaluationResult');
+    expect(await within(panel).findByTestId('applySuggestionButton')).toHaveTextContent('Improve with AI');
+  });
+
   test('each check explains on hover what the judge is measuring', async () => {
     renderWithRun(run());
 

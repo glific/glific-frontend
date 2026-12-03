@@ -43,21 +43,16 @@ export const useVersionSubscriptions = ({
         return;
       }
 
-      client.cache.updateQuery<{ assistantVersions: AssistantVersion[] }>(
-        { query: GET_ASSISTANT_VERSIONS, variables: { assistantId } },
-        (previous) => {
-          const current = previous?.assistantVersions;
-          if (!current) return previous;
-
-          return {
-            ...previous,
-            assistantVersions: current.map((version) => {
-              if (version.id === updated.id) return mergeVersionUpdate(version, updated);
-              return updated.isLive && version.isLive ? { ...version, isLive: false } : version;
-            }),
-          };
-        }
-      );
+      client.cache.writeQuery({
+        query: GET_ASSISTANT_VERSIONS,
+        variables: { assistantId },
+        data: {
+          assistantVersions: cached.map((version) => {
+            if (version.id === updated.id) return mergeVersionUpdate(version, updated);
+            return updated.isLive && version.isLive ? { ...version, isLive: false } : version;
+          }),
+        },
+      });
     },
   });
 
@@ -89,7 +84,7 @@ export const useVersionSubscriptions = ({
       if (!version) return;
 
       const { data: refetched } = await refetchVersions();
-      const isOurs = (refetched?.assistantVersions ?? []).some((candidate) => candidate.id === version.id);
+      const isOurs = refetched?.assistantVersions?.some((candidate) => candidate.id === version.id);
       if (!isOurs) return;
 
       onVersionReady(version.id);

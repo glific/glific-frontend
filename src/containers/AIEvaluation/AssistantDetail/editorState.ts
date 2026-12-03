@@ -18,7 +18,7 @@ const parseSettings = (settings: unknown): Record<string, unknown> => {
   return (settings as Record<string, unknown>) ?? {};
 };
 
-const filesFromVectorStore = (vectorStore: { files?: { id: string; name: string; fileSize?: number }[] } | null) =>
+const filesFromVectorStore = (vectorStore?: { files?: { id: string; name: string; fileSize?: number }[] } | null) =>
   (vectorStore?.files ?? []).map((file) => ({
     fileId: file.id,
     filename: file.name,
@@ -35,7 +35,7 @@ export const editorStateFromVersion = (version: AssistantVersion): EditorState =
       temperature: settings.temperature != null ? String(settings.temperature) : DEFAULT_MODEL_CONFIG.temperature,
       ...(settings.effort ? { effort: settings.effort as ModelConfig['effort'] } : {}),
     },
-    files: filesFromVectorStore(version.vectorStore ?? null),
+    files: filesFromVectorStore(version.vectorStore),
     guardrails: {
       input: parseGuardrailSpecs(version.inputGuardrails),
       output: parseGuardrailSpecs(version.outputGuardrails),
@@ -51,7 +51,7 @@ export const editorStateFromAssistant = (assistant: any): EditorState => ({
     temperature: assistant.temperature != null ? String(assistant.temperature) : DEFAULT_MODEL_CONFIG.temperature,
     ...(assistant.effort ? { effort: assistant.effort as ModelConfig['effort'] } : {}),
   },
-  files: filesFromVectorStore(assistant.vectorStore ?? null),
+  files: filesFromVectorStore(assistant.vectorStore),
   guardrails: EMPTY_GUARDRAIL_SPECS,
 });
 

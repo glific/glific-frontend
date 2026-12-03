@@ -30,7 +30,7 @@ export interface VersionBarProps {
   liveVersion?: AssistantVersion;
   onSelectVersion: (versionId: string) => void;
   isCreateMode?: boolean;
-  isDeprecated?: (version: AssistantVersion) => boolean;
+  isDeprecated: (version: AssistantVersion) => boolean;
 }
 
 export const VersionBar = ({
@@ -40,7 +40,7 @@ export const VersionBar = ({
   liveVersion,
   onSelectVersion,
   isCreateMode = false,
-  isDeprecated = () => false,
+  isDeprecated,
 }: VersionBarProps) => {
   const { t } = useTranslation();
   const selectedDeprecated = Boolean(selectedVersion && isDeprecated(selectedVersion));

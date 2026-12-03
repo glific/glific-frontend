@@ -2165,6 +2165,20 @@ describe('a prompt improvement finishing in the background', () => {
     errorSpy.mockRestore();
   });
 
+  test('an empty update is ignored', async () => {
+    const notify = vi.spyOn(Notification, 'setNotification').mockImplementation(() => {});
+    const errorSpy = vi.spyOn(Notification, 'setErrorMessage').mockImplementation(() => {});
+
+    renderDetail('/assistants/1', [getAssistant('1'), versionsMock(), improvedMock(null)]);
+
+    await screen.findByTestId('assistantDetailContainer');
+    expect(notify).not.toHaveBeenCalledWith('A new version with the improved prompt is ready');
+    expect(errorSpy).not.toHaveBeenCalled();
+
+    notify.mockRestore();
+    errorSpy.mockRestore();
+  });
+
   test('an update carrying neither a version nor an error changes nothing', async () => {
     const notify = vi.spyOn(Notification, 'setNotification').mockImplementation(() => {});
     const errorSpy = vi.spyOn(Notification, 'setErrorMessage').mockImplementation(() => {});

@@ -30,7 +30,7 @@ export const HeaderActions = ({
   publishing = false,
   publishDisabled = false,
   publishDisabledReason,
-  publishLocked = false,
+  publishLocked,
   onPublish,
 }: HeaderActionsProps) => {
   const { t } = useTranslation();
