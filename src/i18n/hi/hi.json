@@ -1118,5 +1118,6 @@
   "This model is deprecated. Versions that use it can no longer be edited.": "यह मॉडल बंद किया जा चुका है। इसका उपयोग करने वाले संस्करणों में अब बदलाव नहीं किए जा सकते।",
   "The documents this version searched when answering. Files can't be added or removed on a deprecated version.": "वे दस्तावेज़ जिन्हें यह संस्करण जवाब देते समय खोजता था। बंद किए गए संस्करण में फ़ाइलें जोड़ी या हटाई नहीं जा सकतीं।",
   "Version {{version}} uses a deprecated model": "संस्करण {{version}} बंद किए गए मॉडल का उपयोग करता है",
-  "{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft on {{replacement}} to test the same prompt and knowledge base.": "{{model}} बंद किया जा चुका है, इसलिए इस संस्करण को अब टेस्ट नहीं किया जा सकता। वही प्रॉम्प्ट और नॉलेज बेस टेस्ट करने के लिए इसे {{replacement}} पर नए ड्राफ़्ट में कॉपी करें।"
+  "{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft on {{replacement}} to test the same prompt and knowledge base.": "{{model}} बंद किया जा चुका है, इसलिए इस संस्करण को अब टेस्ट नहीं किया जा सकता। वही प्रॉम्प्ट और नॉलेज बेस टेस्ट करने के लिए इसे {{replacement}} पर नए ड्राफ़्ट में कॉपी करें।",
+  "This version uses a deprecated model. Copy it into a new draft to improve its prompt.": "यह संस्करण बंद किए गए मॉडल का उपयोग करता है। इसका प्रॉम्प्ट बेहतर करने के लिए इसे नए ड्राफ़्ट में कॉपी करें।"
 }

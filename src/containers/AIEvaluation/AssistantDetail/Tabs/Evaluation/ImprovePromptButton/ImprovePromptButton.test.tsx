@@ -85,3 +85,21 @@ test('while the request is out the button shows a loader and cannot be pressed a
   await waitFor(() => expect(screen.queryByTestId('loadingBtn')).not.toBeInTheDocument());
   expect(screen.getByTestId('applySuggestionButton')).not.toBeDisabled();
 });
+
+test('on a deprecated model it is locked and says why', async () => {
+  render(
+    <MockedProvider mocks={[]}>
+      <ImprovePromptButton runId="r1" locked />
+    </MockedProvider>
+  );
+
+  const button = screen.getByTestId('applySuggestionButton');
+  expect(button).toBeDisabled();
+  expect(button.querySelector('[data-testid="LockOutlinedIcon"]')).toBeInTheDocument();
+  expect(button.querySelector('[data-testid="AutoAwesomeIcon"]')).not.toBeInTheDocument();
+
+  fireEvent.mouseOver(button);
+  expect(await screen.findByRole('tooltip')).toHaveTextContent(
+    'This version uses a deprecated model. Copy it into a new draft to improve its prompt.'
+  );
+});

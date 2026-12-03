@@ -295,7 +295,12 @@ export const Evaluation = ({
       </div>
 
       {subTab === 'run' ? (
-        <RunPanel run={latestRun} versionLabel={versionLabel} onGoToHistory={() => setSubTab('history')} />
+        <RunPanel
+          run={latestRun}
+          versionLabel={versionLabel}
+          readOnly={readOnly}
+          onGoToHistory={() => setSubTab('history')}
+        />
       ) : assistantRuns.length > 0 ? (
         <EvaluationHistory
           runs={historyRuns}

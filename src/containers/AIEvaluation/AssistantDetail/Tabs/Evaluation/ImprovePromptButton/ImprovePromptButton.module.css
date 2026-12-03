@@ -38,6 +38,10 @@
   cursor: not-allowed;
 }
 
+.ImproveButton.Locked:disabled {
+  opacity: 0.5;
+}
+
 .ImproveButton:disabled:hover {
   box-shadow: var(--app-shadow-raised) !important;
 }

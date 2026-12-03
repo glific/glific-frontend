@@ -21,10 +21,11 @@ const TAB_SLOT = '\u0000';
 export interface RunPanelProps {
   run?: EvaluationRun;
   versionLabel?: string;
+  readOnly?: boolean;
   onGoToHistory: () => void;
 }
 
-export const RunPanel = ({ run, versionLabel, onGoToHistory }: RunPanelProps) => {
+export const RunPanel = ({ run, versionLabel, readOnly = false, onGoToHistory }: RunPanelProps) => {
   const { t } = useTranslation();
 
   const footNote = t('See every past run in the {{tab}} tab', { tab: TAB_SLOT }).split(TAB_SLOT);
@@ -71,7 +72,7 @@ export const RunPanel = ({ run, versionLabel, onGoToHistory }: RunPanelProps) =>
           overall={overall}
           summary={parseEvaluationSummary(scores?.scores)}
           loading={awaitingScores}
-          summaryAction={showImprovePrompt && <ImprovePromptButton runId={run.id} />}
+          summaryAction={showImprovePrompt && <ImprovePromptButton runId={run.id} locked={readOnly} />}
         >
           <EvaluationScores
             runId={run.id}
