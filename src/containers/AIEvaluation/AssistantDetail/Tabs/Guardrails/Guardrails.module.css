@@ -114,6 +114,11 @@
   gap: var(--app-space-sm);
 }
 
+.StageReadOnly {
+  margin-left: auto;
+  align-self: center;
+}
+
 .StageTitle {
   font-size: var(--app-font-size-xs);
   font-weight: 700;
@@ -161,6 +166,8 @@
   border: 0;
 }
 
-.Stages:disabled {
+.Stages:disabled .StageTitle,
+.Stages:disabled .StageNote,
+.Stages:disabled .TierZone {
   opacity: 0.7;
 }

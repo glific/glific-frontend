@@ -9,6 +9,7 @@ import { Loading } from 'components/UI/Layout/Loading/Loading';
 import { GET_GUARDRAIL_VALIDATORS } from 'graphql/queries/Guardrails';
 import { getOrganizationServices } from 'services/AuthService';
 import { DetailTypesEditor, GuardrailRuleCard, GuardrailsHowItWorks, ReplyEditor, TopicsEditor } from './index';
+import { ReadOnlyChip } from '../../components';
 import type {
   GuardrailAction,
   GuardrailRule,
@@ -211,6 +212,11 @@ export const GuardrailsPanel = ({
               <div className={styles.StageHeader}>
                 <span className={styles.StageTitle}>{t(stageCopy.title)}</span>
                 <span className={styles.StageNote}>{t(stageCopy.note)}</span>
+                {readOnly && (
+                  <span className={styles.StageReadOnly}>
+                    <ReadOnlyChip testId={`guardrailsReadOnly-${stage}`}>{t('Read-only')}</ReadOnlyChip>
+                  </span>
+                )}
               </div>
 
               {TIER_ORDER.map((tier) => {

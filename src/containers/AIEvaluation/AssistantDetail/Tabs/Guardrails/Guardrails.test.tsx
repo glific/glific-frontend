@@ -667,6 +667,8 @@ test('on a read-only version every guardrail is locked', async () => {
   const onChange = vi.fn();
   await renderPanel({ readOnly: true, onChange });
 
+  expect(screen.getByTestId('guardrailsReadOnly-incoming')).toHaveTextContent('Read-only');
+  expect(screen.getByTestId('guardrailsReadOnly-reply')).toHaveTextContent('Read-only');
   expect(screen.getByTestId('guardrailStages')).toBeDisabled();
   expect(screen.getByTestId('guardrailToggle-privacy-protection')).toBeDisabled();
 
@@ -674,4 +676,23 @@ test('on a read-only version every guardrail is locked', async () => {
 
   expect(onChange).not.toHaveBeenCalled();
   expect(screen.getByTestId('guardrailToggle-privacy-protection')).not.toBeChecked();
+});
+
+test('on a read-only version a guardrail cannot be configured either', async () => {
+  await renderPanel({
+    readOnly: true,
+    value: {
+      input: [{ type: 'content_safety', on_fail: 'rephrase', fallback_message: 'Please be respectful.' }],
+      output: [],
+    },
+  });
+
+  expect(screen.getByTestId('editReplyToggle')).toBeDisabled();
+});
+
+test('an editable version shows no read-only chip', async () => {
+  await renderPanel();
+
+  expect(screen.queryByTestId('guardrailsReadOnly-incoming')).not.toBeInTheDocument();
+  expect(screen.queryByTestId('guardrailsReadOnly-reply')).not.toBeInTheDocument();
 });
