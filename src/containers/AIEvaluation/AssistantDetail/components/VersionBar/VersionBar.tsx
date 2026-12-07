@@ -8,7 +8,7 @@ import { Tooltip } from 'components/UI/Tooltip/Tooltip';
 import type { AssistantVersion } from 'containers/AIEvaluation/types/assistantType';
 import { BAND_LABEL, formatScore, scoreBand } from 'containers/AIEvaluation/utils/evaluation/evaluation';
 import { BAND_ICON } from 'containers/AIEvaluation/utils/evaluation/bandIcon';
-import { LivePill } from '../LivePill/LivePill';
+import { DeprecatedPill, LivePill } from '../index';
 import styles from './VersionBar.module.css';
 
 dayjs.extend(relativeTime);
@@ -29,6 +29,7 @@ export interface VersionBarProps {
   liveVersion?: AssistantVersion;
   onSelectVersion: (versionId: string) => void;
   isCreateMode?: boolean;
+  isDeprecated: (version: AssistantVersion) => boolean;
 }
 
 export const VersionBar = ({
@@ -38,8 +39,14 @@ export const VersionBar = ({
   liveVersion,
   onSelectVersion,
   isCreateMode = false,
+  isDeprecated,
 }: VersionBarProps) => {
   const { t } = useTranslation();
+  const selectedDeprecated = Boolean(selectedVersion && isDeprecated(selectedVersion));
+  const orderedVersions = [
+    ...versions.filter((version) => !isDeprecated(version)),
+    ...versions.filter((version) => isDeprecated(version)),
+  ];
 
   const publishPill = (version: AssistantVersion) => (version.isLive ? <LivePill /> : null);
 
@@ -60,6 +67,8 @@ export const VersionBar = ({
         </span>
       );
     }
+
+    if (isDeprecated(version)) return <DeprecatedPill testId={`deprecatedPill-${version.versionLabel}`} />;
 
     return null;
   };
@@ -100,16 +109,32 @@ export const VersionBar = ({
   const statusNote = () => {
     if (selectedVersion?.status === 'in_progress') return t('This version is still being prepared');
     if (selectedVersion?.status === 'failed') return t('Cannot set a failed version as live');
+    if (selectedDeprecated)
+      return (
+        <span className={styles.DeprecatedNote} data-testid="deprecatedModelNote">
+          {selectedVersion?.model} · {t('deprecated')}
+        </span>
+      );
     return null;
   };
 
   const liveNote = () => {
     if (!liveVersion) return t('Nothing published yet');
+    const label = `${t('Version')} ${liveVersion.versionLabel}`;
     return (
       <>
-        <b>
-          {t('Version')} {liveVersion.versionLabel}
-        </b>{' '}
+        {liveVersion.id === selectedVersion?.id ? (
+          <b>{label}</b>
+        ) : (
+          <button
+            type="button"
+            className={styles.LiveVersionLink}
+            onClick={() => onSelectVersion(liveVersion.id)}
+            data-testid="liveVersionLink"
+          >
+            {label}
+          </button>
+        )}{' '}
         {t('is live in your flows')}
       </>
     );
@@ -142,7 +167,9 @@ export const VersionBar = ({
         <>
           <SelectMenu
             testId="versionPill"
-            triggerClassName={`${styles.VersionPill} ${selectedVersion.isLive ? styles.VersionPillLive : ''}`}
+            triggerClassName={`${styles.VersionPill} ${selectedVersion.isLive ? styles.VersionPillLive : ''} ${
+              selectedDeprecated ? styles.VersionPillDeprecated : ''
+            }`}
             paperClassName={styles.VersionMenuPaper}
             header={t('Versions')}
             footer={t('Saving creates a minor version. Publishing promotes it to the next major and makes it live.')}
@@ -159,8 +186,9 @@ export const VersionBar = ({
                 </span>
               </>
             }
-            options={versions.map((version) => ({
+            options={orderedVersions.map((version) => ({
               id: version.id,
+              group: isDeprecated(version) ? t('Deprecated · view only') : undefined,
               testId: `versionOption-${version.versionLabel}`,
               startAdornment: (
                 <span className={`${styles.VersionDot} ${version.isLive ? styles.VersionDotLive : ''}`} />
@@ -185,8 +213,13 @@ export const VersionBar = ({
           </Tooltip>
 
           <div className={styles.LiveNote} data-testid="liveNote">
-            {statusNote() && <>{statusNote()} · </>}
-            {liveNote()}
+            {statusNote() && (
+              <>
+                {statusNote()}
+                <span className={styles.NoteDivider} aria-hidden="true" />
+              </>
+            )}
+            <span>{liveNote()}</span>
           </div>
         </>
       )}

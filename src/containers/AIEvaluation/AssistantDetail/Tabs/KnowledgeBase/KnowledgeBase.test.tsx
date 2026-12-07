@@ -499,3 +499,12 @@ test('a download that blows up still stops the spinner, so the row can be retrie
   download.mockRestore();
   errorSpy.mockRestore();
 });
+
+test('Add files opens the file browser', () => {
+  renderTab();
+  const browse = vi.spyOn(screen.getByTestId('fileInput'), 'click');
+
+  fireEvent.click(screen.getByTestId('addFilesButton'));
+
+  expect(browse).toHaveBeenCalled();
+});

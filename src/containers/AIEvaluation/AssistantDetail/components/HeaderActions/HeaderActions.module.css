@@ -26,7 +26,8 @@
 }
 
 .CloseButton,
-.PublishButton {
+.PublishButton,
+.LockedButton {
   flex-shrink: 0;
   margin-right: 0 !important;
   border-radius: var(--app-radius-pill) !important;

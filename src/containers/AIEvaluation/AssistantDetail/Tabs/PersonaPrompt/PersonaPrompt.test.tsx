@@ -4,7 +4,13 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import * as Notification from 'common/notification';
 import { setOrganizationServices } from 'services/AuthService';
 import type { AssistantModel, ModelConfig } from 'containers/AIEvaluation/types/assistantType';
-import { configForModel, defaultModelName, groupModelsByCategory, parseAssistantModels } from '../../assistantModels';
+import {
+  configForModel,
+  defaultModelName,
+  groupModelsByCategory,
+  isDeprecatedModel,
+  parseAssistantModels,
+} from '../../assistantModels';
 import PersonaPrompt from './PersonaPrompt';
 
 // the model field opens a grouped menu — open it, then click the option
@@ -55,8 +61,17 @@ export const rawModels = [
     }),
   },
   {
-    badge: 'Deprecating',
-    category: 'to_be_deprecated',
+    category: 'all',
+    modelName: 'gpt-5.4',
+    provider: 'openai',
+    completionType: ['text'],
+    config: JSON.stringify({
+      temperature: { description: 'Controls randomness.', type: 'float', min: 0, max: 2, default: 1 },
+    }),
+  },
+  {
+    badge: 'Deprecated',
+    category: 'deprecated',
     modelName: 'gpt-4o',
     provider: 'openai',
     completionType: ['text'],
@@ -158,6 +173,7 @@ describe('reading the model list', () => {
     expect(models.map((model) => model.modelName)).toEqual([
       'gpt-5.6-luna',
       'gpt-4.1',
+      'gpt-5.4',
       'gpt-4o',
       'gpt-5',
       'gpt-5.2-pro',
@@ -167,7 +183,7 @@ describe('reading the model list', () => {
   test('the picker files models under the group the server put them in', () => {
     const grouped = groupModelsByCategory(models);
 
-    expect(grouped.map((group) => group.label)).toEqual(['Recommended', 'All models', 'To be deprecated']);
+    expect(grouped.map((group) => group.label)).toEqual(['Recommended', 'All models', 'Deprecated']);
     expect(grouped[0].models.map((model) => model.modelName)).toEqual(['gpt-5.6-luna']);
     expect(grouped[2].models.map((model) => model.modelName)).toEqual(['gpt-4o']);
   });
@@ -185,11 +201,37 @@ describe('reading the model list', () => {
   test('with nothing recommended it falls back to the first model offered', () => {
     const noRecommendation = parseAssistantModels([
       { modelName: 'gpt-4.1', completionType: ['text'], category: 'all' },
-      { modelName: 'gpt-4o', completionType: ['text'], category: 'to_be_deprecated' },
+      { modelName: 'gpt-4o', completionType: ['text'], category: 'deprecated' },
     ]);
 
     expect(defaultModelName(noRecommendation)).toBe('gpt-4.1');
     expect(defaultModelName([])).toBe('');
+  });
+
+  test('with nothing recommended a new assistant never starts on a deprecated model', () => {
+    const deprecatedFirst = parseAssistantModels([
+      { modelName: 'gpt-4o', completionType: ['text'], category: 'deprecated' },
+      { modelName: 'gpt-5.4', completionType: ['text'], category: 'all' },
+    ]);
+
+    expect(defaultModelName(deprecatedFirst)).toBe('gpt-5.4');
+  });
+
+  test('the old to_be_deprecated category still lands in the deprecated group', () => {
+    const legacy = parseAssistantModels([
+      { modelName: 'gpt-4o', completionType: ['text'], category: 'to_be_deprecated' },
+    ]);
+
+    expect(legacy[0].category).toBe('deprecated');
+  });
+
+  test('a model is deprecated when the server says so or no longer offers it', () => {
+    expect(isDeprecatedModel(models, 'gpt-4o')).toBe(true);
+    expect(isDeprecatedModel(models, 'gpt-3.5-turbo')).toBe(true);
+    expect(isDeprecatedModel(models, 'gpt-4.1')).toBe(false);
+    // nothing is called deprecated before the list has loaded
+    expect(isDeprecatedModel([], 'gpt-4o')).toBe(false);
+    expect(isDeprecatedModel(models, '')).toBe(false);
   });
 
   test('a config that will not parse leaves the model listed with no settings', () => {
@@ -210,11 +252,11 @@ describe('the model menu', () => {
 
     expect(screen.getByTestId('group-Recommended')).toBeInTheDocument();
     expect(screen.getByTestId('group-All models')).toBeInTheDocument();
-    expect(screen.getByTestId('group-To be deprecated')).toBeInTheDocument();
+    expect(screen.getByTestId('group-Deprecated')).toBeInTheDocument();
 
     // the badge rides along with the option it belongs to
     expect(screen.getByTestId('modelOption-gpt-5.6-luna')).toHaveTextContent('Best value');
-    expect(screen.getByTestId('modelOption-gpt-4o')).toHaveTextContent('Deprecating');
+    expect(screen.getByTestId('modelOption-gpt-4o')).toHaveTextContent('Deprecated');
     // a model the server gave no badge is listed on its own
     expect(screen.getByTestId('modelOption-gpt-5')).toHaveTextContent('gpt-5');
   });
@@ -452,7 +494,7 @@ describe('settings the API describes loosely', () => {
     const notificationSpy = vi.spyOn(Notification, 'setNotification');
     renderTab({ model: 'gpt-4.1' });
 
-    pickModel('gpt-4o');
+    pickModel('gpt-5.4');
 
     expect(notificationSpy).not.toHaveBeenCalled();
     notificationSpy.mockRestore();
@@ -553,4 +595,38 @@ test('the temperature control shows the range it covers', () => {
   const control = screen.getByTestId('temperatureSlider').parentElement;
   expect(control).toHaveTextContent('0');
   expect(control).toHaveTextContent('2');
+});
+
+describe('deprecated models', () => {
+  test('a deprecated model is listed but cannot be picked', () => {
+    const { onConfigChange } = renderTab();
+
+    pickModel('gpt-4o');
+
+    expect(screen.getByTestId('modelOption-gpt-4o')).toHaveAttribute('aria-disabled', 'true');
+    expect(onConfigChange).not.toHaveBeenCalled();
+  });
+
+  test('a version on a deprecated model is shown read-only', () => {
+    setOrganizationServices('{"promptGeneratorEnabled":true}');
+    renderTab({ model: 'gpt-4o' }, { readOnly: true, versionLabel: '3.1' });
+
+    expect(screen.getByTestId('promptReadOnly')).toHaveTextContent(/Read-only · as saved in Version/);
+    expect(screen.getByTestId('promptInput')).toBeDisabled();
+    expect(screen.queryByTestId('expandPromptButton')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('generateWithAiButton')).not.toBeInTheDocument();
+
+    expect(screen.getByTestId('modelSelect')).toBeDisabled();
+    expect(screen.getByTestId('modelDeprecatedPill')).toHaveTextContent('Deprecated');
+    expect(screen.getByTestId('modelDeprecatedNote')).toBeInTheDocument();
+    expect(screen.getByTestId('temperatureInput')).toBeDisabled();
+  });
+
+  test('a read-only version on a model the server no longer lists shows no settings', () => {
+    renderTab({ model: 'gpt-3.5-turbo' }, { readOnly: true });
+
+    expect(screen.getByTestId('promptReadOnly')).toHaveTextContent('Read-only');
+    expect(screen.getByTestId('modelSelect')).toHaveTextContent('gpt-3.5-turbo');
+    expect(screen.queryByTestId('modelParams')).not.toBeInTheDocument();
+  });
 });

@@ -6,6 +6,8 @@ import {
 import {
   ASSISTANT_ID,
   BUILDING_VERSIONS,
+  DEPRECATED_MODELS,
+  DEPRECATED_VERSIONS,
   DETAIL_PATH,
   DRAFT_PROMPT,
   FAILED_VERSIONS,
@@ -94,6 +96,37 @@ describe('versions that are not ready', () => {
       'contain',
       'This version is still being prepared'
     );
+  });
+
+  it('shows a version on a deprecated model as view only, and copies it into a new draft', () => {
+    openAssistant({ models: DEPRECATED_MODELS, versions: DEPRECATED_VERSIONS });
+    selectVersion('2.1');
+
+    cy.get('[data-testid="deprecatedVersionBanner"]')
+      .should('contain', 'gpt-4o')
+      .and('contain', 'gpt-4.1');
+    cy.get('[data-testid="versionPill"]').should('contain', 'Deprecated');
+    cy.get('[data-testid="publishLockedButton"]').should('be.disabled');
+    cy.get('[data-testid="promptInput"]').should('be.disabled');
+    cy.get('[data-testid="modelSelect"]').should('be.disabled');
+
+    openTab('knowledgeBase');
+    cy.get('[data-testid="knowledgeBaseReadOnly"]').should('be.visible');
+    cy.get('[data-testid="removeFileButton"]').should('not.exist');
+
+    openTab('tryItOut');
+    cy.get('[data-testid="tryItOutBlocker"]').should(
+      'contain',
+      'Version 2.1 uses a deprecated model'
+    );
+
+    cy.get('[data-testid="copyToDraftButton"]').click();
+
+    cy.get('[data-testid="tab-persona"]').should('have.attr', 'aria-selected', 'true');
+    cy.get('[data-testid="deprecatedVersionBanner"]').should('not.exist');
+    cy.get('[data-testid="modelSelect"]').should('contain', 'gpt-4.1').and('not.be.disabled');
+    cy.get('[data-testid="promptInput"]').should('have.value', DRAFT_PROMPT).and('not.be.disabled');
+    cy.get('[data-testid="saveVersionButton"]').should('be.visible');
   });
 
   it('says a version failed to build, and offers the way back', () => {

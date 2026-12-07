@@ -1467,6 +1467,66 @@ describe('the result panel above the table', () => {
     });
   });
 
+  test('a score that could improve offers to improve the prompt beside the summary', async () => {
+    const scored = {
+      request: { query: GET_EVALUATION_SCORES, variables: { id: 'r1', exportFormat: 'row' } },
+      result: {
+        data: {
+          evaluationScores: {
+            scores: JSON.stringify({
+              score: {
+                overall: { overall_score: 2.6, ai_summary: 'Answers drift from the ground truth.' },
+                summary_scores: [{ name: 'Adherence to Ground Truth', avg: 2.6 }],
+                traces: [],
+              },
+            }),
+            errors: [],
+          },
+        },
+      },
+      maxUsageCount: Number.POSITIVE_INFINITY,
+    };
+
+    render(
+      <MockedProvider mocks={[listMock(oneSet), runsMock([run()]), scored]}>
+        <Evaluation versionId="v1" versionLabel="1.0" assistantName="Assistant" />
+      </MockedProvider>
+    );
+
+    const panel = await screen.findByTestId('evaluationResult');
+    expect(await within(panel).findByTestId('applySuggestionButton')).toHaveTextContent('Improve with AI');
+  });
+
+  test('on a deprecated version the improve button is locked too', async () => {
+    const scored = {
+      request: { query: GET_EVALUATION_SCORES, variables: { id: 'r1', exportFormat: 'row' } },
+      result: {
+        data: {
+          evaluationScores: {
+            scores: JSON.stringify({
+              score: {
+                overall: { overall_score: 2.6, ai_summary: 'Answers drift from the ground truth.' },
+                summary_scores: [{ name: 'Adherence to Ground Truth', avg: 2.6 }],
+                traces: [],
+              },
+            }),
+            errors: [],
+          },
+        },
+      },
+      maxUsageCount: Number.POSITIVE_INFINITY,
+    };
+
+    render(
+      <MockedProvider mocks={[listMock(oneSet), runsMock([run()]), scored]}>
+        <Evaluation versionId="v1" versionLabel="1.0" assistantName="Assistant" readOnly />
+      </MockedProvider>
+    );
+
+    const panel = await screen.findByTestId('evaluationResult');
+    expect(await within(panel).findByTestId('applySuggestionButton')).toBeDisabled();
+  });
+
   test('each check explains on hover what the judge is measuring', async () => {
     renderWithRun(run());
 
@@ -2594,5 +2654,37 @@ describe('a version the server has not built', () => {
     renderVersion('ready');
 
     expect(await screen.findByTestId('runEvaluationButton')).toBeEnabled();
+  });
+});
+
+describe('a run requested from the publish dialog', () => {
+  const renderWithSignal = (props: { readOnly?: boolean } = {}) => {
+    const onRunSignalHandled = vi.fn();
+    render(
+      <MockedProvider mocks={[listMock(oneSet), noRunsMock]}>
+        <Evaluation
+          versionId="v1"
+          versionLabel="1.0"
+          openRunSignal={1}
+          onRunSignalHandled={onRunSignalHandled}
+          {...props}
+        />
+      </MockedProvider>
+    );
+    return onRunSignalHandled;
+  };
+
+  test('opens the run dialog once and marks the request handled', async () => {
+    const onRunSignalHandled = renderWithSignal();
+
+    expect(await screen.findByTestId('runEvaluationDialog')).toBeInTheDocument();
+    expect(onRunSignalHandled).toHaveBeenCalledTimes(1);
+  });
+
+  test('on a read-only version the request is dropped without opening the dialog', async () => {
+    const onRunSignalHandled = renderWithSignal({ readOnly: true });
+
+    await waitFor(() => expect(onRunSignalHandled).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('runEvaluationDialog')).not.toBeInTheDocument();
   });
 });
