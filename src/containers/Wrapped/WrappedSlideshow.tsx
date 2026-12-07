@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Dialog, IconButton } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import { t } from 'i18next';
@@ -7,6 +6,8 @@ import { useTranslation } from 'react-i18next';
 import { usePostHog } from '@posthog/react';
 import { setNotification } from 'common/notification';
 import { getUserSession } from 'services/AuthService';
+import { IconButton } from 'components/UI/IconButton/IconButton';
+import { PopupDialog } from 'components/UI/PopupDialog/PopupDialog';
 import GlificLogo from 'assets/images/logo/Logo.svg';
 import { WrappedArt } from './WrappedArt';
 import { downloadBlob, linkedInShareUrl, renderShareCard, shareFileName, shareText } from './shareCard';
@@ -110,13 +111,13 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
     : String(data.year);
 
   return (
-    <Dialog
+    <PopupDialog
       open={open}
       onClose={onClose}
       onKeyDown={handleKeyDown}
-      maxWidth={false}
-      slotProps={{ paper: { className: styles.Paper }, backdrop: { className: styles.Backdrop } }}
-      aria-label={t('Glific Wrapped')}
+      paperClassName={styles.Paper}
+      backdropClassName={styles.Backdrop}
+      ariaLabel={t('Glific Wrapped')}
     >
       <div className={styles.Stage} data-testid="wrapped-slide">
         {slide.key === 'intro' ? (
@@ -241,7 +242,7 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
           <CloseIcon />
         </IconButton>
       </div>
-    </Dialog>
+    </PopupDialog>
   );
 };
 

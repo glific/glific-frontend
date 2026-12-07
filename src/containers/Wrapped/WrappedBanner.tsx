@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQuery } from '@apollo/client';
 import { usePostHog } from '@posthog/react';
-import { IconButton } from '@mui/material';
+import { IconButton } from 'components/UI/IconButton/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
 import { t } from 'i18next';
 import { GET_WRAPPED } from 'graphql/queries/Wrapped';
