@@ -114,8 +114,8 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
       open={open}
       onClose={onClose}
       onKeyDown={handleKeyDown}
-      fullScreen
-      slotProps={{ paper: { className: styles.Paper } }}
+      maxWidth={false}
+      slotProps={{ paper: { className: styles.Paper }, backdrop: { className: styles.Backdrop } }}
       aria-label={t('Glific Wrapped')}
     >
       <div className={styles.Stage} data-testid="wrapped-slide">
