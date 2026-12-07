@@ -33,6 +33,13 @@ describe('wrappedSlides', () => {
     expect(hourPersona(2).emoji).toBe('🦉');
   });
 
+  it('formats dates in the app language', () => {
+    const englishDay = buildSlides(wrappedData).find((slide) => slide.key === 'day');
+    const hindiDay = buildSlides(wrappedData, 'hi').find((slide) => slide.key === 'day');
+    expect(englishDay?.headline).toBe('messages on 14 July');
+    expect(hindiDay?.headline).toContain('जुलाई');
+  });
+
   it('builds every slide when BigQuery rankings are present', () => {
     expect(buildSlides(wrappedData).map((slide) => slide.key)).toEqual([
       'intro',

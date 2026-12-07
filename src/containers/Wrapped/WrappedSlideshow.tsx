@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Dialog, IconButton } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { usePostHog } from '@posthog/react';
 import { setNotification } from 'common/notification';
 import { WrappedArt } from './WrappedArt';
@@ -43,7 +44,9 @@ interface WrappedSlideshowProps {
 }
 
 export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps) => {
-  const slides = useMemo(() => buildSlides(data), [data]);
+  const { i18n } = useTranslation();
+  const language = i18n.language || 'en';
+  const slides = useMemo(() => buildSlides(data, language), [data, language]);
   const [index, setIndex] = useState(0);
   const slide = slides[index];
   const isLast = index === slides.length - 1;

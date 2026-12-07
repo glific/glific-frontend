@@ -1,4 +1,3 @@
-import dayjs from 'dayjs';
 import { t } from 'i18next';
 
 export interface WrappedData {
@@ -56,9 +55,18 @@ export const hourPersona = (hour: number) => {
   return { title: t('Night owls'), emoji: '\u{1F989}' };
 };
 
-const formatHour = (hour: number) => dayjs().hour(hour).minute(0).format('h A');
+// Day.js has no Hindi locale loaded, so dates use Intl in the app's language.
+const toLocale = (language: string) => (language.startsWith('hi') ? 'hi-IN' : 'en-IN');
 
-export const buildSlides = (data: WrappedData): Slide[] => {
+const formatHour = (hour: number, language: string) =>
+  new Intl.DateTimeFormat(toLocale(language), { hour: 'numeric', hour12: true }).format(new Date(2000, 0, 1, hour));
+
+const formatDate = (date: string, language: string, options: Intl.DateTimeFormatOptions) => {
+  const [year, month, day] = date.split('-').map(Number);
+  return new Intl.DateTimeFormat(toLocale(language), options).format(new Date(year, month - 1, day));
+};
+
+export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
   const slides: Slide[] = [
     {
       key: 'intro',
@@ -88,7 +96,7 @@ export const buildSlides = (data: WrappedData): Slide[] => {
       value: data.contactsReached,
       headline: t('people heard from you this year'),
       caption: data.contactsResponded
-        ? t('{{count}} of them wrote back.', { count: formatNumber(data.contactsResponded) })
+        ? t('{{total}} of them wrote back.', { total: formatNumber(data.contactsResponded) })
         : undefined,
     });
   } else if (data.newContacts) {
@@ -108,7 +116,7 @@ export const buildSlides = (data: WrappedData): Slide[] => {
       art: 'path',
       eyebrow: t('Top flow'),
       headline: topFlow.name,
-      caption: t('reached {{count}} contacts', { count: formatNumber(topFlow.contacts) }),
+      caption: t('reached {{total}} contacts', { total: formatNumber(topFlow.contacts) }),
       list: data.topFlows!.map((flow) => ({ label: flow.name, value: flow.contacts })),
     });
   } else if (data.flowsStarted) {
@@ -118,7 +126,7 @@ export const buildSlides = (data: WrappedData): Slide[] => {
       eyebrow: t('Flows'),
       value: data.flowsStarted,
       headline: t('flow runs kicked off'),
-      caption: t('{{count}} made it all the way to the end.', { count: formatNumber(data.flowsCompleted) }),
+      caption: t('{{total}} made it all the way to the end.', { total: formatNumber(data.flowsCompleted) }),
     });
   }
 
@@ -129,7 +137,7 @@ export const buildSlides = (data: WrappedData): Slide[] => {
       art: 'megaphone',
       eyebrow: t('Most sent template'),
       headline: topTemplate.label!,
-      caption: t('sent {{count}} times', { count: formatNumber(topTemplate.sends) }),
+      caption: t('sent {{total}} times', { total: formatNumber(topTemplate.sends) }),
     });
   } else if (data.hsm) {
     slides.push({
@@ -143,7 +151,7 @@ export const buildSlides = (data: WrappedData): Slide[] => {
 
   if (data.busiestHour !== null && data.busiestHour !== undefined) {
     const persona = hourPersona(data.busiestHour);
-    const month = data.busiestMonth ? dayjs(data.busiestMonth).format('MMMM') : null;
+    const month = data.busiestMonth ? formatDate(data.busiestMonth, language, { month: 'long' }) : null;
     slides.push({
       key: 'rhythm',
       art: 'clock',
@@ -151,10 +159,10 @@ export const buildSlides = (data: WrappedData): Slide[] => {
       headline: `${persona.title} ${persona.emoji}`,
       caption: month
         ? t('Busiest around {{hour}}, and {{month}} was your biggest month.', {
-            hour: formatHour(data.busiestHour),
+            hour: formatHour(data.busiestHour, language),
             month,
           })
-        : t('Busiest around {{hour}}.', { hour: formatHour(data.busiestHour) }),
+        : t('Busiest around {{hour}}.', { hour: formatHour(data.busiestHour, language) }),
       hour: data.busiestHour,
     });
   }
@@ -165,7 +173,9 @@ export const buildSlides = (data: WrappedData): Slide[] => {
       art: 'confetti',
       eyebrow: t('Biggest day'),
       value: data.busiestDayMessages,
-      headline: t('messages on {{day}}', { day: dayjs(data.busiestDay).format('D MMMM') }),
+      headline: t('messages on {{day}}', {
+        day: formatDate(data.busiestDay, language, { day: 'numeric', month: 'long' }),
+      }),
       caption: t('Your busiest day of the year.'),
     });
   }
@@ -178,8 +188,8 @@ export const buildSlides = (data: WrappedData): Slide[] => {
       eyebrow: t('Hall of fame'),
       headline: famousName,
       caption: data.topStaff
-        ? t('Your team MVP, with {{count}} replies sent by hand.', { count: formatNumber(data.topStaff.messages) })
-        : t('Your most engaged contact, with {{count}} messages.', { count: formatNumber(data.topContact!.messages) }),
+        ? t('Your team MVP, with {{total}} replies sent by hand.', { total: formatNumber(data.topStaff.messages) })
+        : t('Your most engaged contact, with {{total}} messages.', { total: formatNumber(data.topContact!.messages) }),
       list:
         data.topStaff && data.topContact
           ? [
