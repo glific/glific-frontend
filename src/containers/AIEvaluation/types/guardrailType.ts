@@ -98,6 +98,7 @@ export interface GuardrailsProps {
   value: GuardrailSpecs;
   onChange: (value: GuardrailSpecs) => void;
   invalidTypes?: string[];
+  readOnly?: boolean;
 }
 
 export interface GuardrailsPanelProps extends GuardrailsProps {

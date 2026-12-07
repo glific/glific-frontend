@@ -31,6 +31,9 @@ export interface TryItOutProps {
   onGoToPersona: () => void;
   onSave: () => void;
   onRunEvaluation: () => void;
+  deprecatedModel?: string | null;
+  replacementModel?: string;
+  onCopyToDraft?: () => void;
 }
 
 const NUDGE_AFTER_MESSAGES = 4;
@@ -67,6 +70,9 @@ export const TryItOut = ({
   onGoToPersona,
   onSave,
   onRunEvaluation,
+  deprecatedModel = null,
+  replacementModel = '',
+  onCopyToDraft,
 }: TryItOutProps) => {
   const { t } = useTranslation();
 
@@ -266,6 +272,20 @@ export const TryItOut = ({
       <Button variant="outlined" onClick={onGoToPersona} data-testid="goToPersonaButton">
         {t('Go to Model & Prompt')}
       </Button>
+    );
+  }
+
+  if (deprecatedModel) {
+    return blocker(
+      t('Version {{version}} uses a deprecated model', { version: versionLabel }),
+      t(
+        '{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft on {{replacement}} to test the same prompt and knowledge base.',
+        { model: deprecatedModel, replacement: replacementModel }
+      ),
+      <Button variant="outlined" onClick={onCopyToDraft} data-testid="copyToDraftFromTryItOut">
+        {t('Copy into a new draft')}
+      </Button>,
+      <LockOutlinedIcon fontSize="inherit" />
     );
   }
 

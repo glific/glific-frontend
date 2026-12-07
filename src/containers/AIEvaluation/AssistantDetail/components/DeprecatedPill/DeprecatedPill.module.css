@@ -1,0 +1,14 @@
+.DeprecatedPill {
+  display: inline-flex;
+  align-items: center;
+  padding: var(--app-space-2xs) var(--app-space-sm);
+  border: 1px solid color-mix(in srgb, var(--app-color-error) 35%, transparent);
+  border-radius: var(--app-radius-pill);
+  background-color: color-mix(in srgb, var(--app-color-error) 8%, transparent);
+  color: var(--app-color-error);
+  font-size: var(--app-font-size-xs);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
