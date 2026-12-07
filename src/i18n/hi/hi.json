@@ -1176,5 +1176,8 @@
   "templates sent": "टेम्पलेट भेजे गए",
   "messages exchanged with our community": "संदेश हमारे समुदाय के साथ साझा हुए",
   "Top {{percent}}% of Glific organizations": "Glific संगठनों में शीर्ष {{percent}}%",
-  "Our {{year}} on Glific: {{messages}} messages exchanged with our community. #GlificWrapped": "Glific पर हमारा {{year}}: हमारे समुदाय के साथ {{messages}} संदेश साझा हुए। #GlificWrapped"
+  "Our {{year}} on Glific: {{messages}} messages exchanged with our community. #GlificWrapped": "Glific पर हमारा {{year}}: हमारे समुदाय के साथ {{messages}} संदेश साझा हुए। #GlificWrapped",
+  "{{name}}'s {{year}}": "{{name}} का {{year}}",
+  "Unwrap it": "खोलकर देखें",
+  "biggest month": "सबसे व्यस्त महीना"
 }

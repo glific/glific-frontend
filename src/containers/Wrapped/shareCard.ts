@@ -1,12 +1,22 @@
 import { t } from 'i18next';
-import { formatNumber, hourPersona, WrappedData } from './wrappedSlides';
+import GlificLogo from 'assets/images/logo/Logo.svg';
+import { loadImage } from './loadImage';
+import { formatNumber, WrappedData } from './wrappedSlides';
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
-const FOREST = '#073f24';
+const PAPER = '#f3f4ee';
+const CARD = '#fbfcf8';
+const INK = '#073f24';
+const BRAND = '#119656';
 const LIGHT_GREEN = '#5fd39a';
-const WHITE = '#ffffff';
-const FONT = 'Heebo, Roboto, Helvetica, Arial, sans-serif';
+const MINT = '#c6ecd6';
+const LINE = '#cfd6cd';
+const SANS = 'Heebo, Roboto, Helvetica, Arial, sans-serif';
+const SERIF = "'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif";
+const MARGIN = 80;
+const CARD_TOP = 230;
+const CARD_BOTTOM = 1130;
 
 interface Stat {
   value: string;
@@ -14,7 +24,7 @@ interface Stat {
 }
 
 // Only org-level totals go on the card: it is posted publicly, so no contact or staff names.
-export const shareStats = (data: WrappedData): Stat[] => {
+export const shareStats = (data: WrappedData, locale = 'en-IN'): Stat[] => {
   const stats: Stat[] = [];
   if (data.contactsReached) {
     stats.push({ value: formatNumber(data.contactsReached), label: t('people reached') });
@@ -23,9 +33,12 @@ export const shareStats = (data: WrappedData): Stat[] => {
   }
   if (data.flowsStarted) stats.push({ value: formatNumber(data.flowsStarted), label: t('flow runs') });
   if (data.hsm) stats.push({ value: formatNumber(data.hsm), label: t('templates sent') });
-  if (data.busiestHour !== null && data.busiestHour !== undefined) {
-    const persona = hourPersona(data.busiestHour);
-    stats.push({ value: persona.emoji, label: persona.title });
+  if (data.busiestMonth) {
+    const [year, month] = data.busiestMonth.split('-').map(Number);
+    stats.push({
+      value: new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(year, month - 1, 1)),
+      label: t('biggest month'),
+    });
   }
   return stats.slice(0, 4);
 };
@@ -38,108 +51,143 @@ export const shareText = (data: WrappedData) =>
 
 export const shareFileName = (data: WrappedData) => `glific-wrapped-${data.year}.png`;
 
-const fitText = (ctx: CanvasRenderingContext2D, text: string, weight: number, size: number, maxWidth: number) => {
+const fitText = (
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  font: (size: number) => string,
+  size: number,
+  maxWidth: number
+) => {
   let fontSize = size;
-  ctx.font = `${weight} ${fontSize}px ${FONT}`;
+  ctx.font = font(fontSize);
   while (fontSize > 20 && ctx.measureText(text).width > maxWidth) {
     fontSize -= 4;
-    ctx.font = `${weight} ${fontSize}px ${FONT}`;
+    ctx.font = font(fontSize);
   }
 };
 
-const roundedRect = (ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) => {
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, r);
-};
+const sans = (weight: number) => (size: number) => `${weight} ${size}px ${SANS}`;
+const serif = (size: number) => `400 ${size}px ${SERIF}`;
 
-const drawCard = (ctx: CanvasRenderingContext2D, data: WrappedData) => {
-  ctx.fillStyle = FOREST;
-  ctx.fillRect(0, 0, WIDTH, HEIGHT);
-
-  // Decorative shapes, matching the slideshow's intro art.
-  ctx.fillStyle = LIGHT_GREEN;
-  ctx.beginPath();
-  ctx.arc(930, 170, 230, 0, Math.PI * 2);
-  ctx.fill();
+const dashedLine = (ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number) => {
   ctx.save();
-  ctx.translate(720, 330);
-  ctx.rotate(0.25);
-  ctx.strokeStyle = WHITE;
-  ctx.lineWidth = 14;
-  roundedRect(ctx, -70, -70, 140, 140, 24);
+  ctx.strokeStyle = LINE;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 8]);
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
   ctx.stroke();
   ctx.restore();
+};
+
+const tag = (ctx: CanvasRenderingContext2D, text: string, x: number, y: number) => {
+  ctx.font = sans(600)(28);
+  ctx.fillStyle = MINT;
+  ctx.fillRect(x, y, ctx.measureText(text).width + 32, 50);
+  ctx.fillStyle = INK;
+  ctx.fillText(text, x + 16, y + 35);
+};
+
+const tornStrip = (ctx: CanvasRenderingContext2D) => {
+  const points = [0, 40, 60, 22, 110, 42, 170, 18, 230, 36, 290, 14, 350, 34, 420, 10, 480, 30];
+  ctx.save();
+  ctx.translate(-30, HEIGHT - 120);
+  ctx.rotate(-0.08);
+  ctx.fillStyle = LIGHT_GREEN;
+  ctx.beginPath();
+  ctx.moveTo(0, 200);
+  for (let index = 0; index < points.length; index += 2) ctx.lineTo(points[index], points[index + 1]);
+  ctx.lineTo(500, 200);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+};
+
+const drawCard = (
+  ctx: CanvasRenderingContext2D,
+  data: WrappedData,
+  logo: HTMLImageElement | null,
+  organizationName?: string
+) => {
+  const innerLeft = MARGIN + 56;
+  const innerWidth = WIDTH - 2 * innerLeft;
+
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  ctx.fillStyle = CARD;
+  ctx.fillRect(MARGIN, CARD_TOP, WIDTH - 2 * MARGIN, CARD_BOTTOM - CARD_TOP);
+  dashedLine(ctx, MARGIN, 0, MARGIN, HEIGHT);
+  dashedLine(ctx, WIDTH - MARGIN, 0, WIDTH - MARGIN, HEIGHT);
+  dashedLine(ctx, 0, CARD_TOP, WIDTH, CARD_TOP);
+  dashedLine(ctx, 0, CARD_BOTTOM, WIDTH, CARD_BOTTOM);
 
   ctx.textBaseline = 'alphabetic';
   ctx.textAlign = 'left';
+  ctx.fillStyle = INK;
+  ctx.font = sans(900)(40);
+  if (logo) {
+    const logoHeight = 72;
+    ctx.drawImage(logo, innerLeft, 82, (logo.width / logo.height) * logoHeight, logoHeight);
+  } else {
+    ctx.fillText('GLIFIC', innerLeft, 140);
+  }
+  const owner = (
+    organizationName ? t("{{name}}'s {{year}}", { name: organizationName, year: data.year }) : String(data.year)
+  ).toUpperCase();
+  ctx.textAlign = 'right';
+  fitText(ctx, owner, sans(900), 40, innerWidth - 220);
+  ctx.fillText(owner, WIDTH - innerLeft, 140);
+  ctx.textAlign = 'left';
 
-  ctx.strokeStyle = WHITE;
-  ctx.lineWidth = 3;
-  ctx.font = `700 28px ${FONT}`;
-  const pill = t('Glific Wrapped').toUpperCase();
-  const pillWidth = ctx.measureText(pill).width + 48;
-  roundedRect(ctx, 80, 90, pillWidth, 60, 30);
-  ctx.stroke();
-  ctx.fillStyle = WHITE;
-  ctx.fillText(pill, 104, 130);
+  tag(ctx, t('Glific Wrapped'), innerLeft, CARD_TOP + 56);
 
-  ctx.font = `800 220px ${FONT}`;
-  ctx.fillText(String(data.year), 72, 420);
-
-  ctx.fillStyle = LIGHT_GREEN;
-  fitText(ctx, formatNumber(data.messages), 800, 150, WIDTH - 160);
-  ctx.fillText(formatNumber(data.messages), 76, 620);
-  ctx.fillStyle = WHITE;
-  ctx.font = `500 40px ${FONT}`;
-  ctx.fillText(t('messages exchanged with our community'), 80, 680);
+  const messages = formatNumber(data.messages);
+  fitText(ctx, messages, serif, 168, innerWidth);
+  ctx.fillText(messages, innerLeft - 6, CARD_TOP + 270);
+  ctx.font = sans(600)(34);
+  ctx.fillText(t('messages exchanged with our community'), innerLeft, CARD_TOP + 330);
 
   const stats = shareStats(data);
-  const tileWidth = (WIDTH - 160 - 24) / 2;
-  const tileHeight = 190;
+  const columnWidth = innerWidth / 2;
+  const rowTop = CARD_TOP + 400;
+  dashedLine(ctx, MARGIN, rowTop, WIDTH - MARGIN, rowTop);
   stats.forEach((stat, index) => {
-    const x = 80 + (index % 2) * (tileWidth + 24);
-    const y = 750 + Math.floor(index / 2) * (tileHeight + 24);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
-    roundedRect(ctx, x, y, tileWidth, tileHeight, 28);
-    ctx.fill();
-    ctx.fillStyle = WHITE;
-    fitText(ctx, stat.value, 800, 72, tileWidth - 64);
-    ctx.fillText(stat.value, x + 32, y + 100);
+    const x = innerLeft + (index % 2) * columnWidth;
+    const y = rowTop + 40 + Math.floor(index / 2) * 170;
+    ctx.fillStyle = INK;
+    fitText(ctx, stat.value, serif, 80, columnWidth - 40);
+    ctx.fillText(stat.value, x, y + 80);
     ctx.globalAlpha = 0.75;
-    fitText(ctx, stat.label, 500, 30, tileWidth - 64);
-    ctx.fillText(stat.label, x + 32, y + 150);
+    fitText(ctx, stat.label, sans(500), 30, columnWidth - 40);
+    ctx.fillText(stat.label, x, y + 128);
     ctx.globalAlpha = 1;
   });
 
   if (data.messagesPercentile !== null && data.messagesPercentile >= 50) {
-    const badge = t('Top {{percent}}% of Glific organizations', {
-      percent: Math.max(100 - data.messagesPercentile, 1),
-    });
-    ctx.font = `700 30px ${FONT}`;
-    const badgeWidth = ctx.measureText(badge).width + 56;
-    ctx.fillStyle = LIGHT_GREEN;
-    roundedRect(ctx, 80, 1200, badgeWidth, 64, 32);
-    ctx.fill();
-    ctx.fillStyle = FOREST;
-    ctx.fillText(badge, 108, 1243);
+    tag(
+      ctx,
+      t('Top {{percent}}% of Glific organizations', { percent: Math.max(100 - data.messagesPercentile, 1) }),
+      innerLeft,
+      CARD_BOTTOM - 100
+    );
   }
 
-  ctx.fillStyle = WHITE;
-  ctx.globalAlpha = 0.75;
-  ctx.font = `500 28px ${FONT}`;
+  tornStrip(ctx);
+  ctx.fillStyle = INK;
+  ctx.font = sans(600)(30);
   ctx.textAlign = 'right';
-  ctx.fillText('glific.org', WIDTH - 80, 1243);
-  ctx.globalAlpha = 1;
+  ctx.fillText('glific.org', WIDTH - innerLeft, HEIGHT - 90);
 };
 
-export const renderShareCard = (data: WrappedData): Promise<Blob | null> => {
+export const renderShareCard = async (data: WrappedData, organizationName?: string): Promise<Blob | null> => {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const ctx = canvas.getContext('2d');
-  if (!ctx) return Promise.resolve(null);
+  if (!ctx) return null;
 
-  drawCard(ctx, data);
+  drawCard(ctx, data, await loadImage(GlificLogo), organizationName);
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 };
 

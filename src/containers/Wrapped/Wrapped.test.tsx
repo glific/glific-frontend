@@ -7,6 +7,10 @@ import { CountUp } from './WrappedSlideshow';
 import { buildSlides, formatNumber, getWrappedYear, hourPersona } from './wrappedSlides';
 import { linkedInShareUrl, renderShareCard, shareStats, shareText } from './shareCard';
 
+const logo = { width: 309, height: 188 };
+const loadImageMock = vi.fn(() => Promise.resolve(logo as HTMLImageElement | null));
+vi.mock('./loadImage', () => ({ loadImage: () => loadImageMock() }));
+
 vi.mock('i18next', () => ({
   t: (str: string, values: Record<string, unknown> = {}) =>
     str.replace(/{{(\w+)}}/g, (_match, key) => String(values[key] ?? '')),
@@ -133,9 +137,9 @@ describe('<WrappedBanner />', () => {
     fireEvent.click(screen.getByRole('button', { name: /See your Wrapped/ }));
 
     await waitFor(() => expect(screen.getByTestId('wrapped-slide')).toBeInTheDocument());
-    expect(screen.getAllByText('Glific Wrapped').length).toBeGreaterThan(0);
+    expect(screen.getByText("A year of conversations that mattered. Let's look back.")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByLabelText('Next slide'));
+    fireEvent.click(screen.getByText('Unwrap it'));
     expect(screen.getByText('Messages')).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText(formatNumber(184230))).toBeInTheDocument());
 
@@ -154,6 +158,7 @@ describe('<WrappedBanner />', () => {
     fireEvent.click(screen.getByRole('button', { name: /See your Wrapped/ }));
     await waitFor(() => expect(screen.getByTestId('wrapped-slide')).toBeInTheDocument());
 
+    fireEvent.click(screen.getByText('Unwrap it'));
     for (let step = 0; step < 12; step += 1) {
       fireEvent.click(screen.getByLabelText('Next slide'));
     }
@@ -162,25 +167,13 @@ describe('<WrappedBanner />', () => {
     fireEvent.click(screen.getByText('Watch again'));
     expect(screen.getByText("A year of conversations that mattered. Let's look back.")).toBeInTheDocument();
 
+    fireEvent.click(screen.getByText('Unwrap it'));
     for (let step = 0; step < 12; step += 1) {
       fireEvent.click(screen.getByLabelText('Next slide'));
     }
     fireEvent.click(screen.getByLabelText('Close'));
 
     await waitFor(() => expect(screen.queryByTestId('wrapped-slide')).not.toBeInTheDocument());
-  });
-
-  it('advances when the progress bar finishes', async () => {
-    renderBanner();
-
-    await waitFor(() => expect(screen.getByTestId('wrapped-banner')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: /See your Wrapped/ }));
-    await waitFor(() => expect(screen.getByTestId('wrapped-slide')).toBeInTheDocument());
-
-    const activeBar = screen.getByTestId('wrapped-slide').querySelector('[class*="ProgressActive"]');
-    fireEvent.animationEnd(activeBar!);
-
-    expect(screen.getByText('Messages')).toBeInTheDocument();
   });
 
   it('closes the slideshow with the close button', async () => {
@@ -267,9 +260,10 @@ describe('share card', () => {
       'people reached',
       'flow runs',
       'templates sent',
-      'Evening hustlers',
+      'biggest month',
     ]);
-    expect(shareStats({ ...wrappedData, contactsReached: null, flowsStarted: 0, hsm: 0, busiestHour: null })).toEqual([
+    expect(shareStats(wrappedData)[3].value).toBe('July');
+    expect(shareStats({ ...wrappedData, contactsReached: null, flowsStarted: 0, hsm: 0, busiestMonth: null })).toEqual([
       { value: formatNumber(5320), label: 'new contacts' },
     ]);
     expect(shareStats({ ...wrappedData, contactsReached: null, newContacts: 0 })[0].label).toBe('flow runs');
@@ -293,6 +287,16 @@ describe('share card', () => {
     expect(measureText.mock.calls.length).toBeGreaterThan(20);
   });
 
+  it('falls back to the wordmark when the logo cannot load', async () => {
+    const fillText = vi.fn();
+    mockCanvas(
+      new Proxy({ fillText }, { get: (target: any, key) => target[key] ?? (() => ({ width: 100 })), set: () => true })
+    );
+    loadImageMock.mockResolvedValueOnce(null);
+    await renderShareCard(wrappedData);
+    expect(fillText).toHaveBeenCalledWith('GLIFIC', expect.any(Number), expect.any(Number));
+  });
+
   it('returns nothing when canvas is unavailable', async () => {
     mockCanvas(null);
     expect(await renderShareCard(wrappedData)).toBeNull();
@@ -310,6 +314,7 @@ describe('share card', () => {
     await waitFor(() => expect(screen.getByTestId('wrapped-banner')).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: /See your Wrapped/ }));
     await waitFor(() => expect(screen.getByTestId('wrapped-slide')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('Unwrap it'));
     for (let step = 0; step < 12; step += 1) {
       fireEvent.click(screen.getByLabelText('Next slide'));
     }
@@ -337,6 +342,7 @@ describe('share card', () => {
     await waitFor(() => expect(screen.getByTestId('wrapped-banner')).toBeInTheDocument());
     fireEvent.click(screen.getByRole('button', { name: /See your Wrapped/ }));
     await waitFor(() => expect(screen.getByTestId('wrapped-slide')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('Unwrap it'));
     for (let step = 0; step < 12; step += 1) {
       fireEvent.click(screen.getByLabelText('Next slide'));
     }

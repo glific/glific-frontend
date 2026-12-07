@@ -3,21 +3,22 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 48px 8px 16px;
-  background: #ffffff;
-  border-bottom: 1px solid #eaedec;
-  color: #191c1a;
-  font-size: 14px;
+  gap: 16px;
+  min-height: 56px;
+  padding: 12px 56px 12px 24px;
+  box-sizing: border-box;
+  background: #073f24;
+  color: #ffffff;
+  font-size: 15px;
   flex-shrink: 0;
 }
 
 .BannerBadge {
   flex-shrink: 0;
-  padding: 3px 10px;
+  padding: 4px 12px;
   border-radius: 999px;
-  background: #119656;
-  color: #ffffff;
+  background: #5fd39a;
+  color: #073f24;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.02em;
@@ -33,16 +34,16 @@
 }
 
 .BannerSubtext {
-  color: #717971;
+  color: #c6ecd6;
 }
 
 .BannerButton {
   flex-shrink: 0;
   border: none;
   border-radius: 999px;
-  padding: 7px 16px;
-  background: #073f24;
-  color: #ffffff;
+  padding: 9px 20px;
+  background: #5fd39a;
+  color: #073f24;
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
@@ -52,14 +53,14 @@
 }
 
 .BannerButton:hover {
-  background: #119656;
+  background: #ffffff;
   transform: translateX(2px);
 }
 
 .BannerClose {
   position: absolute !important;
-  right: 8px;
-  color: #93a29b !important;
+  right: 12px;
+  color: #c6ecd6 !important;
 }
 
 @media only screen and (max-width: 768px) {
@@ -70,215 +71,183 @@
 
 /* Slideshow */
 .Paper {
-  width: min(400px, 94vw);
-  height: min(720px, 92vh);
-  max-height: none !important;
-  margin: 0 !important;
-  border-radius: 20px !important;
   overflow: hidden !important;
   background: transparent !important;
 }
 
 .Stage {
+  --paper: #f3f4ee;
+  --card: #fbfcf8;
+  --ink: #073f24;
+  --brand: #119656;
+  --mint: #c6ecd6;
+  --line: #cfd6cd;
+  --accent: #119656;
+  --serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;
+  --display: 'Heebo', 'Roboto', sans-serif;
   position: relative;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 760px) 1fr;
+  grid-template-rows: minmax(120px, 1fr) auto minmax(150px, 1fr);
   height: 100%;
   overflow: hidden;
-  background: var(--bg);
-  color: var(--fg);
-  transition:
-    background 0.4s ease,
-    color 0.4s ease;
+  background: var(--paper);
+  color: var(--ink);
 }
 
-.ThemeForest {
-  --bg: #073f24;
-  --fg: #ffffff;
-  --accent: #5fd39a;
+.GridColumn {
+  grid-area: 1 / 2 / 4 / 3;
+  border-left: 1px dashed var(--line);
+  border-right: 1px dashed var(--line);
+  pointer-events: none;
 }
 
-.ThemeGreen {
-  --bg: #119656;
-  --fg: #ffffff;
-  --accent: #073f24;
+.GridRow {
+  grid-area: 2 / 1 / 3 / 4;
+  border-top: 1px dashed var(--line);
+  border-bottom: 1px dashed var(--line);
+  pointer-events: none;
 }
 
-.ThemeMint {
-  --bg: #edf6f2;
-  --fg: #073f24;
-  --accent: #119656;
+.TopBar {
+  grid-area: 1 / 1 / 2 / 4;
+  align-self: start;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 36px 96px 0;
 }
 
-.ThemeInk {
-  --bg: #191c1a;
-  --fg: #ffffff;
-  --accent: #119656;
+.Logo {
+  height: 34px;
 }
 
-.ThemeCream {
-  --bg: #f8faf5;
-  --fg: #073f24;
-  --accent: #5fd39a;
-}
-
-.Progress {
-  position: absolute;
-  top: 14px;
-  left: 16px;
-  right: 56px;
+.Dots {
   display: flex;
-  gap: 4px;
-  z-index: 3;
+  gap: 10px;
 }
 
-.ProgressTrack {
-  flex: 1;
-  height: 3px;
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--fg) 20%, transparent);
+.Dot,
+.DotActive {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+  transition: background 0.2s ease;
+}
+
+.DotActive {
+  background: #5fd39a;
+  transform: scale(1.2);
+}
+
+.Owner {
+  justify-self: end;
+  font-family: var(--display);
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  white-space: nowrap;
   overflow: hidden;
-}
-
-.ProgressTrack > span {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: var(--fg);
-}
-
-.ProgressTrack > .ProgressDone {
-  width: 100%;
-}
-
-.ProgressTrack > .ProgressActive {
-  animation: fill 6s linear forwards;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .Close {
   position: absolute !important;
-  top: 4px;
-  right: 6px;
+  top: 26px;
+  right: 24px;
   z-index: 4;
-  color: var(--fg) !important;
+  color: var(--ink) !important;
+  background: var(--paper) !important;
 }
 
-.TapZone {
-  position: absolute;
-  top: 40px;
-  bottom: 0;
-  z-index: 1;
-  border: none;
-  background: transparent;
-  cursor: pointer;
-  padding: 0;
-}
-
-.TapPrevious {
-  left: 0;
-  width: 30%;
-}
-
-.TapNext {
-  right: 0;
-  width: 70%;
-}
-
-.SlideContent {
+.Card {
+  grid-area: 2 / 2 / 3 / 3;
   position: relative;
-  z-index: 2;
-  height: 100%;
-  box-sizing: border-box;
-  padding: 56px 28px 32px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  pointer-events: none;
+  z-index: 1;
+  padding: 44px 36px;
+  background: var(--card);
   animation: slideIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.SlideContent button {
-  pointer-events: auto;
-}
-
-.ArtWrapper {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 28px;
-}
-
-.Art {
-  width: 200px;
-  height: 140px;
-  overflow: visible;
-}
-
-.Eyebrow {
-  margin: 0 0 14px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1.5px solid currentColor;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.BigNumber {
-  margin: 0;
-  font-size: 68px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.045em;
-  font-variant-numeric: tabular-nums;
-}
-
-.NumberAffix {
-  font-size: 34px;
-  letter-spacing: -0.02em;
-}
-
-.Headline {
-  margin: 10px 0 0;
-  font-size: 20px;
+.Tag {
+  display: inline-block;
+  margin: 0 0 22px;
+  padding: 6px 12px;
+  background: var(--mint);
+  font-size: 15px;
   font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: -0.01em;
 }
 
-.HeadlineLarge {
+.Body {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 24px;
+}
+
+.Content {
+  min-width: 0;
+}
+
+.HeroArt {
+  display: flex;
+  align-items: flex-start;
+  padding-top: 6px;
+  color: var(--ink);
+}
+
+.HeroArt svg {
+  width: 100%;
+  height: auto;
+}
+
+.HeroText {
   margin: 0;
-  font-size: 38px;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
+  font-family: var(--serif);
+  font-size: clamp(40px, 6vw, 76px);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-.Caption {
-  margin: 12px 0 0;
-  font-size: 15px;
+.Affix {
+  font-size: 0.5em;
+}
+
+.DetailLabel {
+  margin: 18px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.DetailText {
+  max-width: 520px;
+  margin: 14px 0 0;
+  font-size: 18px;
   line-height: 1.5;
-  opacity: 0.72;
+  opacity: 0.8;
 }
 
 .List {
-  width: 100%;
-  text-align: left;
-  margin: 20px 0 0;
+  margin: 28px 0 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 .ListItem {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 72px auto;
+  grid-template-columns: minmax(0, 1fr) 140px auto;
   align-items: center;
-  gap: 10px;
-  font-size: 14px;
+  gap: 14px;
+  font-size: 16px;
   opacity: 0;
   animation: fadeUp 0.4s ease forwards;
 }
@@ -290,17 +259,17 @@
 }
 
 .ListBar {
-  height: 6px;
-  border-radius: 3px;
-  background: color-mix(in srgb, var(--fg) 15%, transparent);
+  height: 8px;
+  border-radius: 4px;
+  background: #e3e8e0;
   overflow: hidden;
 }
 
 .ListBar > span {
   display: block;
   height: 100%;
-  border-radius: 3px;
-  background: var(--accent);
+  border-radius: 4px;
+  background: var(--brand);
   animation: grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
   transform-origin: left;
 }
@@ -311,79 +280,260 @@
 }
 
 .Actions {
-  width: 100%;
   display: flex;
   gap: 10px;
   margin-top: 28px;
 }
 
-.PrimaryAction,
 .SecondaryAction {
-  flex: 1;
+  border: 1.5px solid var(--ink);
   border-radius: 999px;
-  padding: 12px 16px;
+  padding: 10px 20px;
+  background: transparent;
+  color: var(--ink);
   font-size: 15px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
 }
 
-.PrimaryAction {
-  border: none;
-  background: var(--fg);
-  color: var(--bg);
-}
-
-.SecondaryAction {
-  border: 1.5px solid var(--fg);
-  background: transparent;
-  color: var(--fg);
-}
-
-.PrimaryAction:disabled,
-.SecondaryAction:disabled {
-  opacity: 0.5;
+.SecondaryAction:disabled,
+.SharePill:disabled,
+.RoundButton:disabled {
+  opacity: 0.4;
   cursor: default;
 }
 
-.TextAction {
-  margin-top: 14px;
-  border: none;
-  background: transparent;
-  color: var(--fg);
-  font-size: 14px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-  opacity: 0.8;
+.BottomBar {
+  grid-area: 3 / 1 / 4 / 4;
+  align-self: center;
+  justify-self: center;
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
 }
 
-/* Short screens (e.g. phones in landscape): drop the art so the actions stay visible. */
-@media (max-height: 560px) {
-  .SlideContent {
-    padding: 40px 24px 16px;
+.RoundButton,
+.SharePill {
+  height: 52px;
+  border: none;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.RoundButton {
+  width: 52px;
+  border-radius: 50%;
+  font-size: 20px;
+}
+
+.RoundButtonRing {
+  box-shadow:
+    0 0 0 2px var(--paper),
+    0 0 0 3.5px var(--ink);
+}
+
+.SharePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 24px;
+  border-radius: 999px;
+}
+
+.RoundButton:not(:disabled):hover,
+.SharePill:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+
+.CornerTear {
+  position: absolute;
+  left: -40px;
+  bottom: -60px;
+  width: 34%;
+  height: 130px;
+  fill: #5fd39a;
+  transform: rotate(-6deg);
+  pointer-events: none;
+}
+
+/* Cover */
+.Cover {
+  grid-area: 1 / 1 / 4 / 4;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.CoverBand {
+  flex: 0 0 52%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--brand);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: clamp(80px, 17vh, 200px);
+  font-weight: 900;
+  line-height: 0.82;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.CoverBand span:nth-child(2) {
+  margin-left: -1.4em;
+}
+
+.CoverBand span:nth-child(3) {
+  margin-left: -0.6em;
+}
+
+.CoverTear {
+  position: absolute;
+  top: calc(52% - 70px);
+  left: 0;
+  width: 100%;
+  height: 120px;
+  fill: var(--paper);
+}
+
+.Sticker {
+  position: absolute;
+  top: calc(52% - 90px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 12px 22px 10px;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  background: #5fd39a;
+  font-family: var(--display);
+  font-weight: 900;
+  line-height: 0.95;
+  text-transform: uppercase;
+  transform: translateX(-50%) rotate(-4deg);
+  animation: stickerIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.Sticker img {
+  height: 26px;
+  margin-bottom: 4px;
+}
+
+.Sticker span {
+  font-size: 34px;
+}
+
+.CoverBody {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 32px;
+  padding: 80px 24px 32px;
+  text-align: center;
+}
+
+.CoverText {
+  max-width: 460px;
+  margin: 0;
+  font-family: var(--serif);
+  font-size: clamp(22px, 2.4vw, 28px);
+  line-height: 1.3;
+}
+
+.CoverButton {
+  border: none;
+  border-radius: 999px;
+  padding: 18px 48px;
+  background: var(--brand);
+  color: #ffffff;
+  font-family: var(--display);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 900;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.CoverButton:hover {
+  transform: scale(1.03);
+}
+
+/* Phones and short screens */
+@media (max-width: 640px) {
+  .Stage {
+    grid-template-columns: 0 minmax(0, 1fr) 0;
   }
 
-  .ArtWrapper {
+  .TopBar {
+    padding: 24px 64px 0 20px;
+    grid-template-columns: auto 1fr;
+  }
+
+  .Dots,
+  .GridColumn {
     display: none;
   }
 
-  .BigNumber {
-    font-size: 48px;
+  .Card {
+    padding: 32px 20px;
   }
 
-  .HeadlineLarge {
-    font-size: 28px;
+  .Body {
+    grid-template-columns: 56px minmax(0, 1fr);
+    gap: 14px;
   }
 
-  .List {
-    margin-top: 12px;
-    gap: 6px;
+  .ListItem {
+    grid-template-columns: minmax(0, 1fr) 72px auto;
   }
 
-  .Actions {
-    margin-top: 16px;
+  .CornerTear {
+    display: none;
   }
+}
+
+@media (max-height: 640px) {
+  .Stage {
+    grid-template-rows: auto auto auto;
+    align-content: space-between;
+  }
+
+  .TopBar {
+    padding-top: 16px;
+  }
+
+  .Card {
+    padding: 24px 28px;
+  }
+
+  .Body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .HeroArt,
+  .CornerTear {
+    display: none;
+  }
+
+  .BottomBar {
+    padding: 12px 0;
+  }
+}
+
+.Art {
+  overflow: visible;
 }
 
 /* Shape animations */
@@ -418,16 +568,6 @@
   transform-box: fill-box;
   transform-origin: bottom;
   animation: rise 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-@keyframes fill {
-  from {
-    width: 0;
-  }
-
-  to {
-    width: 100%;
-  }
 }
 
 @keyframes slideIn {
@@ -473,6 +613,18 @@
   to {
     opacity: 1;
     transform: scale(1);
+  }
+}
+
+@keyframes stickerIn {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) rotate(-12deg) scale(0.5);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(-50%) rotate(-4deg) scale(1);
   }
 }
 
@@ -527,7 +679,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .BannerBadge,
-  .SlideContent,
+  .Card,
+  .Sticker,
   .ListItem,
   .ListBar > span,
   .PopIn,

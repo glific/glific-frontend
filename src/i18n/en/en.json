@@ -1308,5 +1308,8 @@
   "templates sent": "templates sent",
   "messages exchanged with our community": "messages exchanged with our community",
   "Top {{percent}}% of Glific organizations": "Top {{percent}}% of Glific organizations",
-  "Our {{year}} on Glific: {{messages}} messages exchanged with our community. #GlificWrapped": "Our {{year}} on Glific: {{messages}} messages exchanged with our community. #GlificWrapped"
+  "Our {{year}} on Glific: {{messages}} messages exchanged with our community. #GlificWrapped": "Our {{year}} on Glific: {{messages}} messages exchanged with our community. #GlificWrapped",
+  "{{name}}'s {{year}}": "{{name}}'s {{year}}",
+  "Unwrap it": "Unwrap it",
+  "biggest month": "biggest month"
 }
