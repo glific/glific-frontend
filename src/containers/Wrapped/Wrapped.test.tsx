@@ -81,6 +81,8 @@ describe('wrappedSlides', () => {
 
     const withStaff = buildSlides({ ...wrappedData, topContact: nameless, contactsResponded: null });
     expect(withStaff.find((slide) => slide.key === 'people')?.list?.[1].label).toBe('Most engaged: 9198765*****');
+    const blankStaff = buildSlides({ ...wrappedData, topStaff: { name: '', messages: 3 }, topContact: null });
+    expect(blankStaff.find((slide) => slide.key === 'people')).toBeUndefined();
     expect(withStaff.find((slide) => slide.key === 'reach')?.caption).toBeUndefined();
   });
 
@@ -287,6 +289,30 @@ describe('share card', () => {
   it('returns nothing when canvas is unavailable', async () => {
     mockCanvas(null);
     expect(await renderShareCard(wrappedData)).toBeNull();
+  });
+
+  it('falls back to a text-only LinkedIn post when the card cannot be drawn', async () => {
+    mockCanvas(null);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 10));
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as any;
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+
+    renderBanner();
+    await waitFor(() => expect(screen.getByTestId('wrapped-banner')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /See your Wrapped/ }));
+    await waitFor(() => expect(screen.getByTestId('wrapped-slide')).toBeInTheDocument());
+    for (let step = 0; step < 12; step += 1) {
+      fireEvent.click(screen.getByLabelText('Next slide'));
+    }
+
+    await waitFor(() => expect(screen.getByText('Share on LinkedIn')).not.toBeDisabled());
+    expect(screen.queryByText('Download')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Share on LinkedIn'));
+    expect(click).not.toHaveBeenCalled();
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('linkedin.com'), '_blank', 'noopener,noreferrer');
+    vi.useRealTimers();
   });
 
   it('downloads the card and opens LinkedIn from the last slide', async () => {

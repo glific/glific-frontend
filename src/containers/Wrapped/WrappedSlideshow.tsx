@@ -49,22 +49,26 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
   const isLast = index === slides.length - 1;
   const posthog = usePostHog();
   const [card, setCard] = useState<Blob | null>(null);
+  const [cardFailed, setCardFailed] = useState(false);
 
   // Render the card ahead of the click so the LinkedIn tab opens inside the click and isn't popup-blocked.
   useEffect(() => {
-    if (!isLast || card) return;
-    renderShareCard(data).then(setCard);
-  }, [isLast, card, data]);
+    if (!isLast || card || cardFailed) return;
+    renderShareCard(data).then((blob) => (blob ? setCard(blob) : setCardFailed(true)));
+  }, [isLast, card, cardFailed, data]);
 
   const download = () => {
     downloadBlob(card!, shareFileName(data));
     posthog?.capture('wrapped_downloaded', { year: data.year });
   };
 
+  // Without a card (no canvas support) we still open a text-only LinkedIn post.
   const shareOnLinkedIn = () => {
-    downloadBlob(card!, shareFileName(data));
+    if (card) {
+      downloadBlob(card, shareFileName(data));
+      setNotification(t('Your Wrapped image is downloaded. Attach it to your LinkedIn post.'));
+    }
     window.open(linkedInShareUrl(shareText(data)), '_blank', 'noopener,noreferrer');
-    setNotification(t('Your Wrapped image is downloaded. Attach it to your LinkedIn post.'));
     posthog?.capture('wrapped_shared', { year: data.year, channel: 'linkedin' });
   };
 
@@ -155,10 +159,17 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
           {isLast && (
             <>
               <div className={styles.Actions}>
-                <button type="button" className={styles.SecondaryAction} onClick={download} disabled={!card}>
-                  {t('Download')}
-                </button>
-                <button type="button" className={styles.PrimaryAction} onClick={shareOnLinkedIn} disabled={!card}>
+                {!cardFailed && (
+                  <button type="button" className={styles.SecondaryAction} onClick={download} disabled={!card}>
+                    {t('Download')}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.PrimaryAction}
+                  onClick={shareOnLinkedIn}
+                  disabled={!card && !cardFailed}
+                >
                   {t('Share on LinkedIn')}
                 </button>
               </div>

@@ -358,6 +358,34 @@
   opacity: 0.8;
 }
 
+/* Short screens (e.g. phones in landscape): drop the art so the actions stay visible. */
+@media (max-height: 560px) {
+  .SlideContent {
+    padding: 40px 24px 16px;
+  }
+
+  .ArtWrapper {
+    display: none;
+  }
+
+  .BigNumber {
+    font-size: 48px;
+  }
+
+  .HeadlineLarge {
+    font-size: 28px;
+  }
+
+  .List {
+    margin-top: 12px;
+    gap: 6px;
+  }
+
+  .Actions {
+    margin-top: 16px;
+  }
+}
+
 /* Shape animations */
 .PopIn {
   transform-box: fill-box;
@@ -499,8 +527,26 @@
 
 @media (prefers-reduced-motion: reduce) {
   .BannerBadge,
+  .SlideContent,
+  .ListItem,
+  .ListBar > span,
+  .PopIn,
   .Spin,
+  .Rise,
+  .DrawPath,
   .Pulse {
     animation: none;
+  }
+
+  .ListItem {
+    opacity: 1;
+  }
+
+  .DrawPath {
+    stroke-dashoffset: 0;
+  }
+
+  .ClockHand {
+    transition: none;
   }
 }

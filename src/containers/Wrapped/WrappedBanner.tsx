@@ -23,7 +23,8 @@ const readDismissed = (year: number | null) => {
 export const WrappedBanner = () => {
   const year = getWrappedYear();
   const posthog = usePostHog();
-  const [dismissed, setDismissed] = useState(() => readDismissed(year));
+  const [dismissedYear, setDismissedYear] = useState<number | null>(null);
+  const dismissed = dismissedYear === year || readDismissed(year);
   const [open, setOpen] = useState(false);
 
   const { data } = useQuery(GET_WRAPPED, { variables: { year }, skip: !year || dismissed });
@@ -47,7 +48,7 @@ export const WrappedBanner = () => {
     } catch {
       // Storage can be blocked; the banner then just stays hidden for this session.
     }
-    setDismissed(true);
+    setDismissedYear(year);
   };
 
   return (

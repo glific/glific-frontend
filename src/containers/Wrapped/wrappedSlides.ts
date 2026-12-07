@@ -170,12 +170,13 @@ export const buildSlides = (data: WrappedData): Slide[] => {
     });
   }
 
-  if (data.topStaff || data.topContact) {
+  const famousName = data.topStaff?.name || data.topContact?.name || data.topContact?.phone;
+  if (famousName) {
     slides.push({
       key: 'people',
       art: 'trophy',
       eyebrow: t('Hall of fame'),
-      headline: data.topStaff?.name || data.topContact?.name || data.topContact!.phone,
+      headline: famousName,
       caption: data.topStaff
         ? t('Your team MVP, with {{count}} replies sent by hand.', { count: formatNumber(data.topStaff.messages) })
         : t('Your most engaged contact, with {{count}} messages.', { count: formatNumber(data.topContact!.messages) }),
