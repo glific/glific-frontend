@@ -1,0 +1,506 @@
+/* Banner */
+.Banner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 48px 8px 16px;
+  background: #ffffff;
+  border-bottom: 1px solid #eaedec;
+  color: #191c1a;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.BannerBadge {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #119656;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  animation: nudge 3s ease-in-out infinite;
+}
+
+.BannerText {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.BannerSubtext {
+  color: #717971;
+}
+
+.BannerButton {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  padding: 7px 16px;
+  background: #073f24;
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 13px;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    background 0.15s ease;
+}
+
+.BannerButton:hover {
+  background: #119656;
+  transform: translateX(2px);
+}
+
+.BannerClose {
+  position: absolute !important;
+  right: 8px;
+  color: #93a29b !important;
+}
+
+@media only screen and (max-width: 768px) {
+  .BannerSubtext {
+    display: none;
+  }
+}
+
+/* Slideshow */
+.Paper {
+  width: min(400px, 94vw);
+  height: min(720px, 92vh);
+  max-height: none !important;
+  margin: 0 !important;
+  border-radius: 20px !important;
+  overflow: hidden !important;
+  background: transparent !important;
+}
+
+.Stage {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--fg);
+  transition:
+    background 0.4s ease,
+    color 0.4s ease;
+}
+
+.ThemeForest {
+  --bg: #073f24;
+  --fg: #ffffff;
+  --accent: #5fd39a;
+}
+
+.ThemeGreen {
+  --bg: #119656;
+  --fg: #ffffff;
+  --accent: #073f24;
+}
+
+.ThemeMint {
+  --bg: #edf6f2;
+  --fg: #073f24;
+  --accent: #119656;
+}
+
+.ThemeInk {
+  --bg: #191c1a;
+  --fg: #ffffff;
+  --accent: #119656;
+}
+
+.ThemeCream {
+  --bg: #f8faf5;
+  --fg: #073f24;
+  --accent: #5fd39a;
+}
+
+.Progress {
+  position: absolute;
+  top: 14px;
+  left: 16px;
+  right: 56px;
+  display: flex;
+  gap: 4px;
+  z-index: 3;
+}
+
+.ProgressTrack {
+  flex: 1;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--fg) 20%, transparent);
+  overflow: hidden;
+}
+
+.ProgressTrack > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--fg);
+}
+
+.ProgressTrack > .ProgressDone {
+  width: 100%;
+}
+
+.ProgressTrack > .ProgressActive {
+  animation: fill 6s linear forwards;
+}
+
+.Close {
+  position: absolute !important;
+  top: 4px;
+  right: 6px;
+  z-index: 4;
+  color: var(--fg) !important;
+}
+
+.TapZone {
+  position: absolute;
+  top: 40px;
+  bottom: 0;
+  z-index: 1;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.TapPrevious {
+  left: 0;
+  width: 30%;
+}
+
+.TapNext {
+  right: 0;
+  width: 70%;
+}
+
+.SlideContent {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 56px 28px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+  animation: slideIn 0.45s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.SlideContent button {
+  pointer-events: auto;
+}
+
+.ArtWrapper {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+
+.Art {
+  width: 200px;
+  height: 140px;
+  overflow: visible;
+}
+
+.Eyebrow {
+  margin: 0 0 14px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.BigNumber {
+  margin: 0;
+  font-size: 68px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.NumberAffix {
+  font-size: 34px;
+  letter-spacing: -0.02em;
+}
+
+.Headline {
+  margin: 10px 0 0;
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+}
+
+.HeadlineLarge {
+  margin: 0;
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.Caption {
+  margin: 12px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  opacity: 0.72;
+}
+
+.List {
+  width: 100%;
+  text-align: left;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ListItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  opacity: 0;
+  animation: fadeUp 0.4s ease forwards;
+}
+
+.ListLabel {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ListBar {
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--fg) 15%, transparent);
+  overflow: hidden;
+}
+
+.ListBar > span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--accent);
+  animation: grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: left;
+}
+
+.ListValue {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.Actions {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  margin-top: 28px;
+}
+
+.PrimaryAction,
+.SecondaryAction {
+  flex: 1;
+  border-radius: 999px;
+  padding: 12px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.PrimaryAction {
+  border: none;
+  background: var(--fg);
+  color: var(--bg);
+}
+
+.SecondaryAction {
+  border: 1.5px solid var(--fg);
+  background: transparent;
+  color: var(--fg);
+}
+
+.PrimaryAction:disabled,
+.SecondaryAction:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.TextAction {
+  margin-top: 14px;
+  border: none;
+  background: transparent;
+  color: var(--fg);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  opacity: 0.8;
+}
+
+/* Shape animations */
+.PopIn {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: popIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.Spin {
+  animation:
+    popIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    spin 14s linear 0.6s infinite;
+}
+
+.DrawPath {
+  stroke-dasharray: 260;
+  stroke-dashoffset: 260;
+  animation: dash 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.Pulse {
+  animation: pulse 1.8s ease-in-out infinite;
+}
+
+.ClockHand {
+  transform-origin: 100px 70px;
+  transition: transform 1s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.Rise {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: rise 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes fill {
+  from {
+    width: 0;
+  }
+
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 0.25;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes rise {
+  from {
+    transform: scaleY(0);
+  }
+
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes nudge {
+  0%,
+  90%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  94% {
+    transform: rotate(-4deg);
+  }
+
+  97% {
+    transform: rotate(4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .BannerBadge,
+  .Spin,
+  .Pulse {
+    animation: none;
+  }
+}

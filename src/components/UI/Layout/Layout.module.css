@@ -7,15 +7,19 @@
   width: 100%;
   overflow: auto;
   position: relative;
+  display: flex;
+  flex-direction: column;
 }
 
 /*
  * Gives page content a real container height so it can size itself against its
- * parent (via % / flex) instead of the viewport (vh). The mobile header is
- * `display: none` on desktop, so this equals the full main area height.
+ * parent (via % / flex) instead of the viewport (vh). It takes whatever height
+ * the mobile header and the Wrapped banner leave; with neither shown, that is
+ * the full main area height.
  */
 .MainContent {
-  height: 100%;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
 }
 
