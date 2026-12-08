@@ -70,7 +70,7 @@ export const useAssistantEditor = ({ isCreateMode, assistant, selectedVersion, m
     const loaded = configForModel(getModel(models, defaultModelName(models)), modelConfig);
     setModelConfig(loaded);
     setBaseline((current) => ({ ...current, config: loaded }));
-  }, [models, modelConfig]);
+  }, [models, modelConfig, lockedBy]);
 
   const filesChanged = JSON.stringify(knowledgeBaseFiles) !== JSON.stringify(baseline.files);
 

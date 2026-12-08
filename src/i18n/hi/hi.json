@@ -1122,6 +1122,7 @@
   "Show": "दिखाएँ",
   "Versions with retired models · view only": "बंद किए गए मॉडल वाले संस्करण · केवल देखने के लिए",
   "{{model}} (retired)": "{{model}} (बंद किया गया)",
+  "{{model}} (deprecated)": "{{model}} (अप्रचलित)",
   "live": "लाइव",
   "draft": "ड्राफ़्ट",
   "live until {{date}}": "{{date}} तक लाइव",

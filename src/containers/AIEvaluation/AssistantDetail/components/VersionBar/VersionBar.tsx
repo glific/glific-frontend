@@ -187,7 +187,10 @@ export const VersionBar = ({
   const versionMeta = (version: AssistantVersion) => {
     const parts = isDeprecated(version)
       ? [
-          version.model && t('{{model}} (retired)', { model: version.model }),
+          version.model &&
+            (versionLock(version) === 'retired'
+              ? t('{{model}} (retired)', { model: version.model })
+              : t('{{model}} (deprecated)', { model: version.model })),
           version.description,
           liveSpan(version),
           evaluationCount(version, true),

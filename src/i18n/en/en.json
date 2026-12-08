@@ -1254,6 +1254,7 @@
   "Show": "Show",
   "Versions with retired models · view only": "Versions with retired models · view only",
   "{{model}} (retired)": "{{model}} (retired)",
+  "{{model}} (deprecated)": "{{model}} (deprecated)",
   "live": "live",
   "draft": "draft",
   "live until {{date}}": "live until {{date}}",

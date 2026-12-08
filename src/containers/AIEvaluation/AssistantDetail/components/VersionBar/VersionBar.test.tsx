@@ -185,6 +185,8 @@ test('a retired version is labelled retired, a deprecated model deprecated', () 
 
   openMenu();
   expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('Deprecated');
+  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('gpt-4o (deprecated)');
+  expect(screen.getByTestId('versionOption-1.0')).not.toHaveTextContent('retired');
 });
 
 test('the live-until date follows the language the app is shown in', () => {

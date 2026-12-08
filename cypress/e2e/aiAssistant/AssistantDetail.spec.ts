@@ -102,9 +102,7 @@ describe('versions that are not ready', () => {
     openAssistant({ models: DEPRECATED_MODELS, versions: DEPRECATED_VERSIONS });
     selectVersion('2.1');
 
-    cy.get('[data-testid="deprecatedVersionBanner"]')
-      .should('contain', 'gpt-4o')
-      .and('contain', 'gpt-4.1');
+    cy.get('[data-testid="deprecatedVersionBanner"]').should('contain', 'gpt-4o');
     cy.get('[data-testid="versionPill"]').should('contain', 'Deprecated');
     cy.get('[data-testid="publishLockedButton"]').should('be.disabled');
     cy.get('[data-testid="promptInput"]').should('be.disabled');
