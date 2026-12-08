@@ -1,12 +1,12 @@
 import { useTranslation } from 'react-i18next';
 import styles from './DeprecatedPill.module.css';
 
-export const DeprecatedPill = ({ testId }: { testId: string }) => {
+export const DeprecatedPill = ({ testId, retired }: { testId: string; retired?: boolean }) => {
   const { t } = useTranslation();
 
   return (
     <span className={styles.DeprecatedPill} data-testid={testId}>
-      {t('Deprecated')}
+      {retired ? t('Retired') : t('Deprecated')}
     </span>
   );
 };

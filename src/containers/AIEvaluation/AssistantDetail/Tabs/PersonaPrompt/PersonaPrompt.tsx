@@ -24,6 +24,8 @@ export interface PersonaPromptProps {
   onPromptChange: (prompt: string) => void;
   onConfigChange: (config: ModelConfig) => void;
   readOnly?: boolean;
+  retired?: boolean;
+  unavailableModel?: string | null;
   versionLabel?: string;
 }
 
@@ -34,6 +36,8 @@ export const PersonaPrompt = ({
   onPromptChange,
   onConfigChange,
   readOnly = false,
+  retired = false,
+  unavailableModel = null,
   versionLabel,
 }: PersonaPromptProps) => {
   const { t } = useTranslation();
@@ -51,13 +55,17 @@ export const PersonaPrompt = ({
   const temperatureSpec = getParamSpec(selectedModel, 'temperature');
   const effortSpec = getParamSpec(selectedModel, 'effort');
 
+  // a draft copied from a view-only version may not go back to the model that version was locked on
+  const isUnavailable = (model: AssistantModel) =>
+    model.category === 'deprecated' || model.modelName === unavailableModel;
+
   const modelOptions = groupModelsByCategory(models).flatMap((group) =>
     group.models.map((model) => ({
       id: model.modelName,
       group: t(group.label),
       testId: `modelOption-${model.modelName}`,
-      disabled: model.category === 'deprecated',
-      label: <span className={model.category === 'deprecated' ? styles.RetiringModel : ''}>{model.modelName}</span>,
+      disabled: isUnavailable(model),
+      label: <span className={isUnavailable(model) ? styles.RetiringModel : ''}>{model.modelName}</span>,
       endAdornment: model.badge ? (
         <span className={`${styles.ModelBadge} ${model.category === 'recommended' ? styles.RecommendedBadge : ''}`}>
           {model.badge}
@@ -161,7 +169,7 @@ export const PersonaPrompt = ({
             <span className={styles.ModelName}>{config.model}</span>
             {readOnly ? (
               <span className={styles.TriggerPill}>
-                <DeprecatedPill testId="modelDeprecatedPill" />
+                <DeprecatedPill testId="modelDeprecatedPill" retired={retired} />
               </span>
             ) : (
               <span className={styles.Caret} />
@@ -172,7 +180,9 @@ export const PersonaPrompt = ({
       />
       {readOnly && (
         <div className={styles.Note} data-testid="modelDeprecatedNote">
-          {t('This model is deprecated. Versions that use it can no longer be edited.')}
+          {retired
+            ? t('This version is retired, so its model can no longer be changed.')
+            : t('This model is deprecated. Versions that use it can no longer be edited.')}
         </div>
       )}
 

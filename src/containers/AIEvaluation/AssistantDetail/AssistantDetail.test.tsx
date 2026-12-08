@@ -463,6 +463,20 @@ describe('edit mode', () => {
     });
   });
 
+  test('a versions query that fails shows an error instead of an editor that could save', async () => {
+    const versionsError = {
+      request: { query: GET_ASSISTANT_VERSIONS, variables: { assistantId: '1' } },
+      error: new Error('Network error'),
+    };
+    renderDetail('/assistants/1', [getAssistant('1'), versionsError]);
+
+    expect(await screen.findByTestId('versionsLoadError')).toHaveTextContent(
+      'Could not load the versions of this assistant. Reload the page to try again.'
+    );
+    expect(screen.queryByTestId('promptInput')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('saveVersionButton')).not.toBeInTheDocument();
+  });
+
   test('shows a not-found message when the assistant is missing', async () => {
     const emptyMock = {
       request: { query: GET_ASSISTANT, variables: { assistantId: '1' } },
@@ -2330,10 +2344,10 @@ describe('a version changing while the page is open', () => {
   });
 
   test('a version update landing before the list does is left to the list', async () => {
-    // nothing is cached yet, so there is no list to merge into and none to refetch either
+    // the versions never load, so there is no list to merge into and none to refetch either
     renderDetail('/assistants/1', [getAssistant('1'), configUpdate(version(2, false))]);
 
-    await screen.findByTestId('assistantDetailContainer');
+    await screen.findByTestId('versionsLoadError');
     expect(screen.queryByTestId('versionPill')).not.toBeInTheDocument();
   });
 
@@ -2345,10 +2359,10 @@ describe('a version changing while the page is open', () => {
   });
 
   test('a knowledge base update landing before the versions do is ignored', async () => {
-    // nothing is in the cache yet, so there is no version to match the update against
+    // the versions never load, so there is no version to match the update against
     renderDetail('/assistants/1', [getAssistant('1'), knowledgeBaseUpdate({ id: 'llm-vs-1', status: 'completed' })]);
 
-    await screen.findByTestId('assistantDetailContainer');
+    await screen.findByTestId('versionsLoadError');
     expect(screen.queryByTestId('versionPill')).not.toBeInTheDocument();
   });
 
@@ -2883,6 +2897,75 @@ describe('a version the server stamped deprecated', () => {
 
     expect(screen.queryByTestId('goToLiveVersion')).not.toBeInTheDocument();
   });
+
+  test('is worded as retired, not as a deprecated model', async () => {
+    renderDetail('/assistants/1', [getAssistant('1'), versionsMock([stampedV1, version(2, true)])]);
+
+    const banner = await openStampedVersion();
+
+    expect(banner).toHaveTextContent('This version is retired');
+    expect(banner).not.toHaveTextContent('deprecated');
+    expect(screen.getByTestId('modelDeprecatedPill')).toHaveTextContent('Retired');
+    expect(screen.getByTestId('modelDeprecatedNote')).toHaveTextContent('This version is retired');
+    expect(screen.getByTestId('deprecatedModelNote')).toHaveTextContent('gpt-5.4 · retired');
+    expect(screen.getByTestId('tryItOutBlocker')).toHaveTextContent('Version 1.0 is retired');
+    expect(screen.getByTestId('tryItOutBlocker')).toHaveTextContent(
+      'This version is retired, so it can no longer be tested'
+    );
+  });
+
+  test('a copy cannot go back to the model the stamped version used', async () => {
+    renderDetail('/assistants/1', [getAssistant('1'), versionsMock([stampedV1, version(2, true)])]);
+
+    await openStampedVersion();
+    fireEvent.click(screen.getByTestId('copyToDraftButton'));
+    fireEvent.click(screen.getByTestId('modelSelect'));
+
+    expect(await screen.findByTestId('modelOption-gpt-5.4')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByTestId('modelOption-gpt-4.1')).not.toHaveAttribute('aria-disabled');
+  });
+
+  test('saved without a model it stays locked rather than taking the default model', async () => {
+    const modelless = { ...stampedV1, model: '' };
+    renderDetail('/assistants/1', [getAssistant('1'), versionsMock([modelless, version(2, true)])]);
+
+    await openStampedVersion();
+
+    expect(screen.getByTestId('promptInput')).toBeDisabled();
+    expect(screen.getByTestId('modelSelect')).not.toHaveTextContent('gpt-5.6-luna');
+
+    fireEvent.click(screen.getByTestId('copyToDraftButton'));
+
+    expect(screen.getByTestId('promptInput')).not.toBeDisabled();
+    expect(screen.getByTestId('modelSelect')).toHaveTextContent('gpt-5.6-luna');
+    expect(screen.getByTestId('unsavedChanges')).toBeInTheDocument();
+  });
+
+  test('with no model to move to it cannot be copied', async () => {
+    const noModels = { request: { query: GET_ASSISTANT_MODELS }, result: { data: { kaapiModels: [] } } };
+    renderDetail('/assistants/1', [getAssistant('1'), versionsMock([stampedV1, version(2, true)]), noModels]);
+
+    await openStampedVersion();
+
+    expect(screen.getByTestId('copyToDraftButton')).toBeDisabled();
+    expect(screen.getByTestId('copyToDraftFromTryItOut')).toBeDisabled();
+    expect(screen.getByTestId('promptInput')).toBeDisabled();
+  });
+});
+
+test('an assistant with no versions on a deprecated model opens view only', async () => {
+  renderDetail('/assistants/1', [getAssistant('1', { model: 'gpt-4o' }), versionsMock([])]);
+
+  expect(await screen.findByTestId('deprecatedVersionBanner')).toHaveTextContent(
+    'The model it uses (gpt-4o) is deprecated'
+  );
+  expect(screen.getByTestId('promptInput')).toBeDisabled();
+
+  fireEvent.click(screen.getByTestId('copyToDraftButton'));
+
+  expect(screen.queryByTestId('deprecatedVersionBanner')).not.toBeInTheDocument();
+  expect(screen.getByTestId('promptInput')).not.toBeDisabled();
+  expect(screen.getByTestId('modelSelect')).toHaveTextContent('gpt-5.6-luna');
 });
 
 test('the version dropdown says how many evaluations each version has', async () => {

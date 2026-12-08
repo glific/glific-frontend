@@ -3,12 +3,19 @@ import type { AssistantVersion } from 'containers/AIEvaluation/types/assistantTy
 import { assistantVersion } from 'mocks/Assistants';
 import { VersionBar } from './VersionBar';
 
+const i18n = vi.hoisted(() => ({ language: undefined as string | undefined }));
+
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string, options?: Record<string, unknown>) =>
       options ? key.replace(/{{(\w+)}}/g, (token, name) => (name in options ? String(options[name]) : token)) : key,
+    i18n,
   }),
 }));
+
+afterEach(() => {
+  i18n.language = undefined;
+});
 
 const retired = { model: 'gpt-4o', deprecatedAt: '2026-11-30T10:00:00Z' };
 
@@ -34,7 +41,7 @@ const renderBar = (props: Partial<Parameters<typeof VersionBar>[0]> = {}) =>
       selectedVersion={live}
       liveVersion={live}
       onSelectVersion={vi.fn()}
-      isDeprecated={(version: AssistantVersion) => Boolean(version.deprecatedAt)}
+      versionLock={(version: AssistantVersion) => (version.deprecatedAt ? 'retired' : null)}
       {...props}
     />
   );
@@ -121,4 +128,69 @@ test('deprecated rows count evaluations in short form', () => {
   expect(screen.getByTestId('versionOption-3.1')).toHaveTextContent(/draft · 1 eval$/);
   expect(screen.getByTestId('versionOption-3.0')).toHaveTextContent(/2026 · 2 evals$/);
   expect(screen.getByTestId('versionOption-2.0')).toHaveTextContent(/2026$/);
+});
+
+test('a failed or unfinished major never claims it was live', () => {
+  const failed = assistantVersion(2, 0, { ...retired, status: 'failed', insertedAt: '2026-11-02T10:00:00Z' });
+  const building = assistantVersion(3, 0, { ...retired, status: 'in_progress', insertedAt: '2026-11-10T10:00:00Z' });
+  renderBar({ versions: [live, building, failed] });
+  openMenu();
+
+  expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('live until');
+  expect(screen.getByTestId('versionOption-2.0')).toHaveTextContent(/gpt-4o \(retired\)$/);
+  expect(screen.getByTestId('versionOption-3.0')).not.toHaveTextContent('live until');
+});
+
+test('a major that failed to publish does not end the one before it', () => {
+  const previous = assistantVersion(1, 0, { ...retired, insertedAt: '2026-11-01T10:00:00Z' });
+  const failed = assistantVersion(2, 0, { status: 'failed', insertedAt: '2026-11-02T10:00:00Z' });
+  renderBar({ versions: [live, failed, previous] });
+  openMenu();
+
+  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('live until 28 Nov 2026');
+});
+
+test('the live and the open version stay in the main list even when deprecated', () => {
+  const liveRetired = assistantVersion(1, 0, { ...retired, isLive: true });
+  const openRetired = assistantVersion(1, 1, retired);
+  const otherRetired = assistantVersion(1, 2, retired);
+  renderBar({
+    versions: [otherRetired, openRetired, liveRetired],
+    selectedVersion: openRetired,
+    liveVersion: liveRetired,
+  });
+  openMenu();
+
+  expect(screen.getByTestId('group-deprecated')).toHaveTextContent('Deprecated · 1');
+  fireEvent.click(screen.getByTestId('group-deprecated'));
+
+  const rows = screen.getAllByRole('menuitem').map((row) => row.getAttribute('data-testid'));
+  expect(rows).toEqual(['versionOption-1.1', 'versionOption-1.0', 'group-deprecated']);
+});
+
+test('a retired version is labelled retired, a deprecated model deprecated', () => {
+  const onDeprecatedModel = assistantVersion(1, 0, { model: 'gpt-4o' });
+  const stamped = assistantVersion(2, 0, { ...retired, model: '' });
+  renderBar({
+    versions: [live, stamped, onDeprecatedModel],
+    selectedVersion: stamped,
+    versionLock: (version: AssistantVersion) => {
+      if (version.model === 'gpt-4o') return 'deprecatedModel';
+      return version.deprecatedAt ? 'retired' : null;
+    },
+  });
+
+  expect(screen.getByTestId('deprecatedPill-2.0')).toHaveTextContent('Retired');
+  expect(screen.getByTestId('deprecatedModelNote')).toHaveTextContent(/^retired$/);
+
+  openMenu();
+  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('Deprecated');
+});
+
+test('the live-until date follows the language the app is shown in', () => {
+  i18n.language = 'hi-IN';
+  renderBar();
+  openMenu();
+
+  expect(screen.getByTestId('versionOption-3.0')).toHaveTextContent('live until 28 नव. 2026');
 });

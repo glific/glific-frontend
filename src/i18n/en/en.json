@@ -1249,7 +1249,7 @@
   "This model is deprecated. Versions that use it can no longer be edited.": "This model is deprecated. Versions that use it can no longer be edited.",
   "The documents this version searched when answering. Files can't be added or removed on a deprecated version.": "The documents this version searched when answering. Files can't be added or removed on a deprecated version.",
   "Version {{version}} uses a deprecated model": "Version {{version}} uses a deprecated model",
-  "{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft on {{replacement}} to test the same prompt and knowledge base.": "{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft on {{replacement}} to test the same prompt and knowledge base.",
+  "{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.": "{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.",
   "This version uses a deprecated model. Copy it into a new draft to improve its prompt.": "This version uses a deprecated model. Copy it into a new draft to improve its prompt.",
   "Show": "Show",
   "Versions with retired models · view only": "Versions with retired models · view only",
@@ -1260,5 +1260,15 @@
   "1 evaluation": "1 evaluation",
   "{{count}} evaluations": "{{count}} evaluations",
   "1 eval": "1 eval",
-  "{{count}} evals": "{{count}} evals"
+  "{{count}} evals": "{{count}} evals",
+  "Could not load the versions of this assistant. Reload the page to try again.": "Could not load the versions of this assistant. Reload the page to try again.",
+  "This version is retired. Copy it into a new draft to go live.": "This version is retired. Copy it into a new draft to go live.",
+  "This version is retired": "This version is retired",
+  "This version is retired, so it can no longer be edited. You can still look at it, or copy it into a new draft.": "This version is retired, so it can no longer be edited. You can still look at it, or copy it into a new draft.",
+  "Version {{version}} is retired": "Version {{version}} is retired",
+  "This version is retired, so it can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.": "This version is retired, so it can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.",
+  "Retired": "Retired",
+  "This version is retired, so its model can no longer be changed.": "This version is retired, so its model can no longer be changed.",
+  "retired": "retired",
+  "Deprecated · {{count}}": "Deprecated · {{count}}"
 }

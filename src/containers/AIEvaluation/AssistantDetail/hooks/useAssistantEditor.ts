@@ -12,14 +12,7 @@ import {
   NEW_ASSISTANT_GUARDRAIL_SPECS,
   sameGuardrails,
 } from 'containers/AIEvaluation/utils/guardrails/guardrails';
-import {
-  DEFAULT_MODEL_CONFIG,
-  configForModel,
-  defaultModelName,
-  getModel,
-  isDeprecatedModel,
-  isDeprecatedVersion,
-} from '../assistantModels';
+import { DEFAULT_MODEL_CONFIG, configForModel, defaultModelName, getModel, versionLock } from '../assistantModels';
 import { editorStateFromAssistant, editorStateFromVersion } from '../editorState';
 import type { TabKey } from '../components';
 
@@ -37,6 +30,7 @@ export const useAssistantEditor = ({ isCreateMode, assistant, selectedVersion, m
   const [knowledgeBaseFiles, setKnowledgeBaseFiles] = useState<KnowledgeBaseFile[]>([]);
   const [guardrails, setGuardrails] = useState<GuardrailSpecs>(initialGuardrails);
   const [guardrailErrorsShown, setGuardrailErrorsShown] = useState(false);
+  const [copiedToDraft, setCopiedToDraft] = useState(false);
   const [baseline, setBaseline] = useState<EditorState>({
     prompt: '',
     config: DEFAULT_MODEL_CONFIG,
@@ -51,6 +45,7 @@ export const useAssistantEditor = ({ isCreateMode, assistant, selectedVersion, m
     setKnowledgeBaseFiles(state.files);
     setGuardrails(state.guardrails);
     setGuardrailErrorsShown(false);
+    setCopiedToDraft(false);
   };
 
   useEffect(() => {
@@ -65,8 +60,13 @@ export const useAssistantEditor = ({ isCreateMode, assistant, selectedVersion, m
     setBaseline(loaded);
   }, [assistant, selectedVersion]);
 
+  // judged on what was loaded, so a version saved without a model cannot be unlocked by the default model filling in
+  const lockedModel = selectedVersion ? selectedVersion.model : baseline.config.model;
+  const lockedBy = isCreateMode ? null : versionLock(models, selectedVersion ?? { model: lockedModel });
+  const readOnly = lockedBy !== null && !copiedToDraft;
+
   useEffect(() => {
-    if (models.length === 0 || modelConfig.model) return;
+    if (models.length === 0 || modelConfig.model || lockedBy) return;
     const loaded = configForModel(getModel(models, defaultModelName(models)), modelConfig);
     setModelConfig(loaded);
     setBaseline((current) => ({ ...current, config: loaded }));
@@ -81,11 +81,6 @@ export const useAssistantEditor = ({ isCreateMode, assistant, selectedVersion, m
   };
   const isDirty = Object.values(dirtyTabs).some(Boolean);
 
-  const readOnly =
-    !isCreateMode &&
-    isDeprecatedVersion(models, selectedVersion) &&
-    (modelConfig.model === selectedVersion?.model || isDeprecatedModel(models, modelConfig.model));
-
   useEffect(() => {
     if (!isDirty) return undefined;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -94,6 +89,11 @@ export const useAssistantEditor = ({ isCreateMode, assistant, selectedVersion, m
   }, [isDirty]);
 
   const discard = () => load(baseline);
+
+  const copyToDraft = (config: ModelConfig) => {
+    setModelConfig(config);
+    setCopiedToDraft(true);
+  };
 
   const markSaved = () => {
     setBaseline({ prompt, config: modelConfig, files: knowledgeBaseFiles, guardrails });
@@ -115,6 +115,9 @@ export const useAssistantEditor = ({ isCreateMode, assistant, selectedVersion, m
     dirtyTabs,
     isDirty,
     readOnly,
+    lockedBy,
+    lockedModel,
+    copyToDraft,
     discard,
     markSaved,
   };

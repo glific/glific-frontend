@@ -98,7 +98,6 @@ describe('groups', () => {
     id: 'old',
     label: 'Old ones',
     icon: <svg data-testid="groupIcon" />,
-    count: 2,
     subtitle: 'Kept for reference',
   };
 
@@ -112,13 +111,13 @@ describe('groups', () => {
     expect(screen.getAllByRole('menuitem')).toHaveLength(4);
   });
 
-  test('a described group shows its icon, count and subtitle, without a toggle', async () => {
+  test('a described group shows its icon and subtitle, without a toggle', async () => {
     renderDropdown({ options: groupedOptions, groups: [oldGroup] });
 
     fireEvent.click(screen.getByTestId('selectMenu'));
 
     const heading = await screen.findByTestId('group-old');
-    expect(heading).toHaveTextContent('Old ones · 2');
+    expect(heading).toHaveTextContent('Old ones');
     expect(heading).toHaveTextContent('Kept for reference');
     expect(heading).toHaveAttribute('role', 'presentation');
     expect(screen.getByTestId('groupIcon')).toBeInTheDocument();
@@ -155,5 +154,22 @@ describe('groups', () => {
     expect(await screen.findByTestId('groupToggle-old')).toHaveTextContent('Show');
     expect(screen.queryByTestId('option-c')).not.toBeInTheDocument();
     expect(screen.getByTestId('option-b')).toBeInTheDocument();
+  });
+
+  test('options of one group that are not next to each other sit under a single heading', async () => {
+    renderDropdown({
+      options: [
+        { id: 'c', label: 'Option C', group: 'old', testId: 'option-c' },
+        { id: 'a', label: 'Option A', testId: 'option-a' },
+        { id: 'd', label: 'Option D', group: 'old', testId: 'option-d' },
+      ],
+    });
+
+    fireEvent.click(screen.getByTestId('selectMenu'));
+
+    await screen.findByTestId('group-old');
+    expect(screen.getAllByTestId('group-old')).toHaveLength(1);
+    const rows = screen.getAllByRole('menuitem').map((row) => row.getAttribute('data-testid'));
+    expect(rows).toEqual(['option-c', 'option-d', 'option-a']);
   });
 });

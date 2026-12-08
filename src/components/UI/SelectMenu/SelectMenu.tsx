@@ -19,7 +19,6 @@ export interface SelectMenuGroup {
   id: string;
   label: ReactNode;
   icon?: ReactNode;
-  count?: number;
   subtitle?: ReactNode;
   collapsible?: boolean;
   defaultCollapsed?: boolean;
@@ -94,10 +93,7 @@ export const SelectMenu = ({
               {group.icon}
             </span>
           )}
-          <span className={styles.GroupTitle}>
-            {group.label}
-            {group.count != null && ` · ${group.count}`}
-          </span>
+          <span className={styles.GroupTitle}>{group.label}</span>
           {group.collapsible && (
             <span className={styles.GroupToggle} data-testid={`groupToggle-${group.id}`}>
               {collapsed ? t('Show') : t('Hide')}
@@ -130,10 +126,19 @@ export const SelectMenu = ({
     );
   };
 
+  // a group's options are pulled together at its first one, so a group never gets a second heading
+  const orderedOptions = options.flatMap((option, index) => {
+    if (!option.group) return [option];
+    const firstOfGroup = options.findIndex((candidate) => candidate.group === option.group) === index;
+    return firstOfGroup ? options.filter((candidate) => candidate.group === option.group) : [];
+  });
+
   const items: ReactNode[] = [];
-  options.forEach((option, index) => {
+  orderedOptions.forEach((option, index) => {
     const group = groups.find((candidate) => candidate.id === option.group);
-    if (option.group && option.group !== options[index - 1]?.group) items.push(groupHeading(option.group, group));
+    if (option.group && option.group !== orderedOptions[index - 1]?.group) {
+      items.push(groupHeading(option.group, group));
+    }
     if (group && isCollapsed(group)) return;
 
     items.push(

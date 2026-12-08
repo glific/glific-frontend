@@ -1117,7 +1117,7 @@
   "This model is deprecated. Versions that use it can no longer be edited.": "यह मॉडल बंद किया जा चुका है। इसका उपयोग करने वाले संस्करणों में अब बदलाव नहीं किए जा सकते।",
   "The documents this version searched when answering. Files can't be added or removed on a deprecated version.": "वे दस्तावेज़ जिन्हें यह संस्करण जवाब देते समय खोजता था। बंद किए गए संस्करण में फ़ाइलें जोड़ी या हटाई नहीं जा सकतीं।",
   "Version {{version}} uses a deprecated model": "संस्करण {{version}} बंद किए गए मॉडल का उपयोग करता है",
-  "{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft on {{replacement}} to test the same prompt and knowledge base.": "{{model}} बंद किया जा चुका है, इसलिए इस संस्करण को अब टेस्ट नहीं किया जा सकता। वही प्रॉम्प्ट और नॉलेज बेस टेस्ट करने के लिए इसे {{replacement}} पर नए ड्राफ़्ट में कॉपी करें।",
+  "{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.": "{{model}} बंद किया जा चुका है, इसलिए इस संस्करण को अब टेस्ट नहीं किया जा सकता। वही प्रॉम्प्ट और नॉलेज बेस टेस्ट करने के लिए इसे नए ड्राफ़्ट में कॉपी करें।",
   "This version uses a deprecated model. Copy it into a new draft to improve its prompt.": "यह संस्करण बंद किए गए मॉडल का उपयोग करता है। इसका प्रॉम्प्ट बेहतर करने के लिए इसे नए ड्राफ़्ट में कॉपी करें।",
   "Show": "दिखाएँ",
   "Versions with retired models · view only": "बंद किए गए मॉडल वाले संस्करण · केवल देखने के लिए",
@@ -1128,5 +1128,15 @@
   "1 evaluation": "1 मूल्यांकन",
   "{{count}} evaluations": "{{count}} मूल्यांकन",
   "1 eval": "1 मूल्यांकन",
-  "{{count}} evals": "{{count}} मूल्यांकन"
+  "{{count}} evals": "{{count}} मूल्यांकन",
+  "Could not load the versions of this assistant. Reload the page to try again.": "इस असिस्टेंट के संस्करण लोड नहीं हो सके। फिर से कोशिश करने के लिए पेज रीलोड करें।",
+  "This version is retired. Copy it into a new draft to go live.": "यह संस्करण बंद किया जा चुका है। लाइव करने के लिए इसे नए ड्राफ़्ट में कॉपी करें।",
+  "This version is retired": "यह संस्करण बंद किया जा चुका है",
+  "This version is retired, so it can no longer be edited. You can still look at it, or copy it into a new draft.": "यह संस्करण बंद किया जा चुका है, इसलिए इसमें अब बदलाव नहीं किए जा सकते। आप इसे अब भी देख सकते हैं, या इसे नए ड्राफ़्ट में कॉपी कर सकते हैं।",
+  "Version {{version}} is retired": "संस्करण {{version}} बंद किया जा चुका है",
+  "This version is retired, so it can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.": "यह संस्करण बंद किया जा चुका है, इसलिए इसे अब टेस्ट नहीं किया जा सकता। वही प्रॉम्प्ट और नॉलेज बेस टेस्ट करने के लिए इसे नए ड्राफ़्ट में कॉपी करें।",
+  "Retired": "बंद किया गया",
+  "This version is retired, so its model can no longer be changed.": "यह संस्करण बंद किया जा चुका है, इसलिए इसका मॉडल अब बदला नहीं जा सकता।",
+  "retired": "बंद किया गया",
+  "Deprecated · {{count}}": "बंद किए गए · {{count}}"
 }
