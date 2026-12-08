@@ -1,32 +1,29 @@
+import { SvgIconComponent } from '@mui/icons-material';
+import CalendarMonthRounded from '@mui/icons-material/CalendarMonthRounded';
+import CampaignRounded from '@mui/icons-material/CampaignRounded';
+import CelebrationRounded from '@mui/icons-material/CelebrationRounded';
+import EmojiEventsRounded from '@mui/icons-material/EmojiEventsRounded';
+import ForumRounded from '@mui/icons-material/ForumRounded';
+import GroupsRounded from '@mui/icons-material/GroupsRounded';
+import LeaderboardRounded from '@mui/icons-material/LeaderboardRounded';
+import TimelineRounded from '@mui/icons-material/TimelineRounded';
 import { SlideArt } from './wrappedSlides';
-import { Bars } from './art/Bars';
-import { Bubbles } from './art/Bubbles';
-import { Calendar } from './art/Calendar';
-import { Path } from './art/Path';
-import { People } from './art/People';
-import { Shapes } from './art/Shapes';
-import { Signal } from './art/Signal';
-import { Star } from './art/Star';
+import styles from './Wrapped.module.css';
+
+const icons: Record<SlideArt, SvgIconComponent> = {
+  confetti: CelebrationRounded,
+  bubbles: ForumRounded,
+  people: GroupsRounded,
+  path: TimelineRounded,
+  megaphone: CampaignRounded,
+  calendar: CalendarMonthRounded,
+  trophy: EmojiEventsRounded,
+  podium: LeaderboardRounded,
+};
 
 export const WrappedArt = ({ art }: { art: SlideArt }) => {
-  switch (art) {
-    case 'bubbles':
-      return <Bubbles />;
-    case 'people':
-      return <People />;
-    case 'path':
-      return <Path />;
-    case 'megaphone':
-      return <Signal />;
-    case 'calendar':
-      return <Calendar />;
-    case 'trophy':
-      return <Star />;
-    case 'podium':
-      return <Bars />;
-    default:
-      return <Shapes />;
-  }
+  const Icon = icons[art];
+  return <Icon className={`${styles.ArtIcon} ${styles.PopIn}`} aria-hidden="true" data-testid={`art-${art}`} />;
 };
 
 export default WrappedArt;

@@ -223,9 +223,10 @@
   color: var(--ink);
 }
 
-.HeroArt svg {
-  width: 100%;
-  height: auto;
+.ArtIcon {
+  width: 80% !important;
+  height: auto !important;
+  color: var(--brand);
 }
 
 .HeroText {
@@ -566,37 +567,10 @@
   }
 }
 
-.Art {
-  overflow: visible;
-}
-
-/* Shape animations */
 .PopIn {
   transform-box: fill-box;
   transform-origin: center;
   animation: popIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
-}
-
-.Spin {
-  animation:
-    popIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both,
-    spin 14s linear 0.6s infinite;
-}
-
-.DrawPath {
-  stroke-dasharray: 260;
-  stroke-dashoffset: 260;
-  animation: dash 1s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
-}
-
-.Pulse {
-  animation: pulse 1.8s ease-in-out infinite;
-}
-
-.Rise {
-  transform-box: fill-box;
-  transform-origin: bottom;
-  animation: rise 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) both;
 }
 
 @keyframes slideIn {
@@ -657,39 +631,6 @@
   }
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes dash {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes pulse {
-  0%,
-  100% {
-    opacity: 0.25;
-  }
-
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes rise {
-  from {
-    transform: scaleY(0);
-  }
-
-  to {
-    transform: scaleY(1);
-  }
-}
-
 @keyframes nudge {
   0%,
   90%,
@@ -712,20 +653,12 @@
   .Sticker,
   .ListItem,
   .ListBar > span,
-  .PopIn,
-  .Spin,
-  .Rise,
-  .DrawPath,
-  .Pulse {
+  .PopIn {
     animation: none;
   }
 
   .ListItem {
     opacity: 1;
-  }
-
-  .DrawPath {
-    stroke-dashoffset: 0;
   }
 }
 
