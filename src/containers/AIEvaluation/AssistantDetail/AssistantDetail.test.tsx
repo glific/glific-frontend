@@ -2225,6 +2225,23 @@ describe('a version changing while the page is open', () => {
     result: { data: { knowledgeBaseVersionUpdated } },
   });
 
+  test('a version retired while it is being edited keeps the edits but can no longer be saved', async () => {
+    const live = version(1, true);
+
+    renderDetail('/assistants/1', [
+      getAssistant('1'),
+      versionsMock([live]),
+      { ...configUpdate({ ...live, deprecatedAt: '2026-12-01T10:00:00Z', deprecationReason: 'Retired' }), delay: 300 },
+    ]);
+
+    fireEvent.change(await screen.findByTestId('promptInput'), { target: { value: 'Edited prompt.' } });
+    expect(screen.getByTestId('saveVersionButton')).toBeEnabled();
+
+    await screen.findByTestId('deprecatedVersionBanner');
+    expect(screen.getByTestId('saveVersionButton')).toBeDisabled();
+    expect(screen.getByTestId('promptInput')).toHaveValue('Edited prompt.');
+  });
+
   test('a build finishing clears In Progress without a reload', async () => {
     const building = { ...version(2, false), status: 'in_progress' };
 

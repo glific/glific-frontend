@@ -422,7 +422,7 @@ export const AssistantDetail = () => {
           <HeaderActions
             isDirty={isDirty}
             saving={saving}
-            saveDisabled={uploadingFiles.length > 0}
+            saveDisabled={readOnly || uploadingFiles.length > 0}
             highlightSave={unsavedHintShown && activeTab === 'evaluation'}
             onDiscard={() => setDiscardOpen(true)}
             onSave={handleSaveVersion}
