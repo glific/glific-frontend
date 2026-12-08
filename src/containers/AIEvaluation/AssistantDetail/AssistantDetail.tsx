@@ -20,7 +20,13 @@ import {
   incompleteGuardrails,
 } from 'containers/AIEvaluation/utils/guardrails/guardrails';
 import { getOrganizationServices } from 'services/AuthService';
-import { configForModel, defaultModelName, getModel, isDeprecatedModel, parseAssistantModels } from './assistantModels';
+import {
+  configForModel,
+  defaultModelName,
+  getModel,
+  isDeprecatedVersion,
+  parseAssistantModels,
+} from './assistantModels';
 import { saveVersionInput } from './editorState';
 import {
   AssistantHeader,
@@ -56,6 +62,7 @@ export const AssistantDetail = () => {
   const [evaluationRunning, setEvaluationRunning] = useState(false);
   const [lastVersionRun, setLastVersionRun] = useState<EvaluationRun | null>(null);
   const [versionScores, setVersionScores] = useState<Record<string, number>>({});
+  const [versionEvaluationCounts, setVersionEvaluationCounts] = useState<Record<string, number>>({});
   const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
   const [runRequest, setRunRequest] = useState(0);
   const [unsavedHintShown, setUnsavedHintShown] = useState(false);
@@ -333,6 +340,7 @@ export const AssistantDetail = () => {
         onRunningChange={setEvaluationRunning}
         onLastRunChange={setLastVersionRun}
         onVersionScoresChange={setVersionScores}
+        onVersionEvaluationCountsChange={setVersionEvaluationCounts}
         openRunSignal={runRequest}
         onRunSignalHandled={() => setRunRequest(0)}
       />
@@ -413,19 +421,19 @@ export const AssistantDetail = () => {
       <VersionBar
         versions={sortedVersions}
         versionScores={versionScores}
+        versionEvaluationCounts={versionEvaluationCounts}
         selectedVersion={selectedVersion}
         liveVersion={liveVersion}
         onSelectVersion={handleSelectVersion}
         isCreateMode={isCreateMode}
-        isDeprecated={(version) => isDeprecatedModel(models, version.model)}
+        isDeprecated={(version) => isDeprecatedVersion(models, version)}
       />
 
       {readOnly && (
         <DeprecatedVersionBanner
           modelName={modelConfig.model}
-          replacementModel={replacementModel}
           liveVersionLabel={
-            liveVersion && liveVersion.id !== selectedVersion?.id && !isDeprecatedModel(models, liveVersion.model)
+            liveVersion && liveVersion.id !== selectedVersion?.id && !isDeprecatedVersion(models, liveVersion)
               ? liveVersion.versionLabel
               : null
           }

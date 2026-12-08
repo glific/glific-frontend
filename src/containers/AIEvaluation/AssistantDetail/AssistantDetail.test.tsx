@@ -39,6 +39,8 @@ const version = (major: number, isLive: boolean) => ({
   status: 'ready',
   isLive,
   description: null as string | null,
+  deprecatedAt: null as string | null,
+  deprecationReason: null as string | null,
   insertedAt: '2024-10-16T15:00:00Z' as string | null,
   updatedAt: '2024-10-16T15:00:00Z' as string | null,
   vectorStore: (isLive
@@ -2742,7 +2744,7 @@ describe('a version on a deprecated model', () => {
 
     fireEvent.click(await screen.findByTestId('versionPill'));
 
-    expect(screen.getByTestId('group-Deprecated · view only')).toBeInTheDocument();
+    expect(screen.getByTestId('group-deprecated')).toHaveTextContent('Deprecated · 1');
     expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('Deprecated');
     expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('Deprecated');
   });
@@ -2762,8 +2764,9 @@ describe('a version on a deprecated model', () => {
 
     const banner = await openOldVersion();
 
-    expect(banner).toHaveTextContent('The AI it uses (gpt-4o) is deprecated');
-    expect(banner).toHaveTextContent('gpt-5.6-luna');
+    expect(banner).toHaveTextContent(
+      'The model it uses (gpt-4o) is deprecated, so this version can no longer be edited. You can still look at it, or copy it into a new draft.'
+    );
     expect(screen.getByTestId('versionPill')).toHaveTextContent('Deprecated');
     expect(screen.getByTestId('deprecatedModelNote')).toHaveTextContent('gpt-4o · deprecated');
 
@@ -2829,6 +2832,68 @@ describe('a version on a deprecated model', () => {
     // it is already live, so the header says nothing about going live
     expect(screen.queryByTestId('publishLockedButton')).not.toBeInTheDocument();
   });
+});
+
+describe('a version the server stamped deprecated', () => {
+  const stampedV1 = {
+    ...version(1, false),
+    prompt: 'Old prompt.',
+    deprecatedAt: '2026-11-02T10:00:00Z',
+    deprecationReason: 'model_retired',
+  };
+
+  const openStampedVersion = async () => {
+    fireEvent.click(await screen.findByTestId('versionPill'));
+    fireEvent.click(screen.getByTestId('versionOption-1.0'));
+    return screen.findByTestId('deprecatedVersionBanner');
+  };
+
+  test('is deprecated even though its model is still offered', async () => {
+    renderDetail('/assistants/1', [getAssistant('1'), versionsMock([stampedV1, version(2, true)])]);
+
+    fireEvent.click(await screen.findByTestId('versionPill'));
+
+    expect(screen.getByTestId('group-deprecated')).toHaveTextContent('Deprecated · 1');
+    expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('gpt-5.4 (retired)');
+    expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('Deprecated');
+  });
+
+  test('opens view only until it is copied onto another model', async () => {
+    renderDetail('/assistants/1', [getAssistant('1'), versionsMock([stampedV1, version(2, true)])]);
+
+    await openStampedVersion();
+
+    expect(screen.getByTestId('promptInput')).toBeDisabled();
+    expect(screen.getByTestId('publishLockedButton')).toBeDisabled();
+
+    fireEvent.click(screen.getByTestId('copyToDraftButton'));
+
+    expect(screen.queryByTestId('deprecatedVersionBanner')).not.toBeInTheDocument();
+    expect(screen.getByTestId('modelSelect')).toHaveTextContent('gpt-5.6-luna');
+    expect(screen.getByTestId('promptInput')).not.toBeDisabled();
+  });
+
+  test('a live version that is stamped too is not offered as the way out', async () => {
+    renderDetail('/assistants/1', [
+      getAssistant('1'),
+      versionsMock([stampedV1, { ...version(2, true), deprecatedAt: '2026-11-20T10:00:00Z' }]),
+    ]);
+
+    await openStampedVersion();
+
+    expect(screen.queryByTestId('goToLiveVersion')).not.toBeInTheDocument();
+  });
+});
+
+test('the version dropdown says how many evaluations each version has', async () => {
+  renderDetail('/assistants/1', [getAssistant('1'), versionsMock(), ...runMocks({ v1: 4.32 })]);
+
+  fireEvent.click(await screen.findByTestId('versionPill'));
+
+  await waitFor(() => {
+    expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('1 evaluation');
+  });
+  expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('evaluation');
 });
 
 test('the live version named in the version bar opens it', async () => {

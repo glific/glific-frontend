@@ -1,5 +1,6 @@
 import { Menu, MenuItem } from '@mui/material';
-import { Fragment, ReactNode, useState } from 'react';
+import { ReactNode, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import styles from './SelectMenu.module.css';
 
 export interface SelectMenuOption {
@@ -13,9 +14,21 @@ export interface SelectMenuOption {
   group?: string;
 }
 
+// describes the heading for options whose `group` matches `id`; groups without one get a plain heading
+export interface SelectMenuGroup {
+  id: string;
+  label: ReactNode;
+  icon?: ReactNode;
+  count?: number;
+  subtitle?: ReactNode;
+  collapsible?: boolean;
+  defaultCollapsed?: boolean;
+}
+
 export interface SelectMenuProps {
   trigger: ReactNode;
   options: SelectMenuOption[];
+  groups?: SelectMenuGroup[];
   onSelect: (option: SelectMenuOption) => void;
   selectedId?: string | null;
   header?: ReactNode;
@@ -32,6 +45,7 @@ export interface SelectMenuProps {
 export const SelectMenu = ({
   trigger,
   options,
+  groups = [],
   onSelect,
   selectedId = null,
   header,
@@ -44,8 +58,16 @@ export const SelectMenu = ({
   matchTriggerWidth = false,
   testId = 'selectMenu',
 }: SelectMenuProps) => {
+  const { t } = useTranslation();
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const open = Boolean(anchorEl);
+
+  const isCollapsed = (group: SelectMenuGroup) =>
+    Boolean(group.collapsible && (collapsedGroups[group.id] ?? group.defaultCollapsed));
+
+  const toggleGroup = (group: SelectMenuGroup) =>
+    setCollapsedGroups((current) => ({ ...current, [group.id]: !isCollapsed(group) }));
 
   const handleSelect = (option: SelectMenuOption) => {
     // MUI only blocks disabled items via pointer-events, so guard here too
@@ -53,6 +75,87 @@ export const SelectMenu = ({
     onSelect(option);
     setAnchorEl(null);
   };
+
+  const groupHeading = (name: string, group?: SelectMenuGroup) => {
+    if (!group) {
+      return (
+        <li key={`group-${name}`} className={styles.GroupHeading} role="presentation" data-testid={`group-${name}`}>
+          {name}
+        </li>
+      );
+    }
+
+    const collapsed = isCollapsed(group);
+    const content = (
+      <>
+        <span className={styles.GroupTitleRow}>
+          {group.icon && (
+            <span className={styles.GroupIcon} aria-hidden="true">
+              {group.icon}
+            </span>
+          )}
+          <span className={styles.GroupTitle}>
+            {group.label}
+            {group.count != null && ` · ${group.count}`}
+          </span>
+          {group.collapsible && (
+            <span className={styles.GroupToggle} data-testid={`groupToggle-${group.id}`}>
+              {collapsed ? t('Show') : t('Hide')}
+            </span>
+          )}
+        </span>
+        {group.subtitle && <span className={styles.GroupSubtitle}>{group.subtitle}</span>}
+      </>
+    );
+
+    if (!group.collapsible) {
+      return (
+        <li key={`group-${group.id}`} className={styles.Group} role="presentation" data-testid={`group-${group.id}`}>
+          {content}
+        </li>
+      );
+    }
+
+    // a menu item rather than a button inside a heading, so arrow keys reach it like any other row
+    return (
+      <MenuItem
+        key={`group-${group.id}`}
+        className={`${styles.Group} ${styles.GroupCollapsible}`}
+        aria-expanded={!collapsed}
+        onClick={() => toggleGroup(group)}
+        data-testid={`group-${group.id}`}
+      >
+        {content}
+      </MenuItem>
+    );
+  };
+
+  const items: ReactNode[] = [];
+  options.forEach((option, index) => {
+    const group = groups.find((candidate) => candidate.id === option.group);
+    if (option.group && option.group !== options[index - 1]?.group) items.push(groupHeading(option.group, group));
+    if (group && isCollapsed(group)) return;
+
+    items.push(
+      <MenuItem
+        key={option.id}
+        selected={option.id === selectedId}
+        disabled={option.disabled}
+        onClick={() => handleSelect(option)}
+        className={`${styles.Option} ${optionClassName ?? ''}`}
+        data-testid={option.testId}
+      >
+        {option.startAdornment}
+        <span className={styles.OptionText}>
+          <span className={styles.OptionLabelRow}>
+            {option.label}
+            {option.endAdornment}
+          </span>
+          {option.description && <span className={styles.OptionDescription}>{option.description}</span>}
+        </span>
+      </MenuItem>
+    );
+  });
 
   return (
     <>
@@ -84,31 +187,7 @@ export const SelectMenu = ({
       >
         {header && <div className={styles.Header}>{header}</div>}
 
-        {options.map((option, index) => (
-          <Fragment key={option.id}>
-            {option.group && option.group !== options[index - 1]?.group && (
-              <li className={styles.GroupHeading} role="presentation" data-testid={`group-${option.group}`}>
-                {option.group}
-              </li>
-            )}
-            <MenuItem
-              selected={option.id === selectedId}
-              disabled={option.disabled}
-              onClick={() => handleSelect(option)}
-              className={`${styles.Option} ${optionClassName ?? ''}`}
-              data-testid={option.testId}
-            >
-              {option.startAdornment}
-              <span className={styles.OptionText}>
-                <span className={styles.OptionLabelRow}>
-                  {option.label}
-                  {option.endAdornment}
-                </span>
-                {option.description && <span className={styles.OptionDescription}>{option.description}</span>}
-              </span>
-            </MenuItem>
-          </Fragment>
-        ))}
+        {items}
 
         {footer && <div className={styles.Footer}>{footer}</div>}
       </Menu>

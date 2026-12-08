@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 import { useTranslation } from 'react-i18next';
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
+import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import type { SelectMenuOption } from 'components/UI/SelectMenu/SelectMenu';
 import { SelectMenu } from 'components/UI/SelectMenu/SelectMenu';
 import { Tooltip } from 'components/UI/Tooltip/Tooltip';
@@ -12,6 +13,8 @@ import { DeprecatedPill, LivePill } from '../index';
 import styles from './VersionBar.module.css';
 
 dayjs.extend(relativeTime);
+
+const DEPRECATED_GROUP = 'deprecated';
 
 const BAND_CLASS = {
   good: styles.Good,
@@ -25,6 +28,7 @@ export const canPublishVersion = (version?: AssistantVersion) =>
 export interface VersionBarProps {
   versions: AssistantVersion[];
   versionScores?: Record<string, number>;
+  versionEvaluationCounts?: Record<string, number>;
   selectedVersion?: AssistantVersion;
   liveVersion?: AssistantVersion;
   onSelectVersion: (versionId: string) => void;
@@ -35,6 +39,7 @@ export interface VersionBarProps {
 export const VersionBar = ({
   versions,
   versionScores = {},
+  versionEvaluationCounts = {},
   selectedVersion,
   liveVersion,
   onSelectVersion,
@@ -43,10 +48,8 @@ export const VersionBar = ({
 }: VersionBarProps) => {
   const { t } = useTranslation();
   const selectedDeprecated = Boolean(selectedVersion && isDeprecated(selectedVersion));
-  const orderedVersions = [
-    ...versions.filter((version) => !isDeprecated(version)),
-    ...versions.filter((version) => isDeprecated(version)),
-  ];
+  const deprecatedVersions = versions.filter((version) => isDeprecated(version));
+  const orderedVersions = [...versions.filter((version) => !isDeprecated(version)), ...deprecatedVersions];
 
   const publishPill = (version: AssistantVersion) => (version.isLive ? <LivePill /> : null);
 
@@ -140,10 +143,43 @@ export const VersionBar = ({
     );
   };
 
-  const versionMeta = (version: AssistantVersion) => {
+  const evaluationCount = (version: AssistantVersion, short: boolean) => {
+    const count = versionEvaluationCounts[version.id] ?? 0;
+    if (count === 0) return '';
+    if (short) return count === 1 ? t('1 eval') : t('{{count}} evals', { count });
+    return count === 1 ? t('1 evaluation') : t('{{count}} evaluations', { count });
+  };
+
+  const savedWhen = (version: AssistantVersion) => {
     const when = version.isLive ? t('published') : t('saved');
     const timestamp = version.updatedAt ?? version.insertedAt;
     return timestamp ? `${when} ${dayjs(timestamp).fromNow()}` : '';
+  };
+
+  // publishing is what creates the next major, so that major's creation is when this one stopped being live
+  const liveSpan = (version: AssistantVersion) => {
+    if (version.isLive) return t('live');
+    if (version.minorVersion !== 0) return t('draft');
+
+    const nextMajor = versions
+      .filter((candidate) => candidate.minorVersion === 0 && candidate.majorVersion > version.majorVersion)
+      .sort((a, b) => a.majorVersion - b.majorVersion)[0];
+    if (!nextMajor?.insertedAt) return t('draft');
+
+    return t('live until {{date}}', { date: dayjs(nextMajor.insertedAt).format('D MMM YYYY') });
+  };
+
+  const versionMeta = (version: AssistantVersion) => {
+    const parts = isDeprecated(version)
+      ? [
+          version.model && t('{{model}} (retired)', { model: version.model }),
+          version.description,
+          liveSpan(version),
+          evaluationCount(version, true),
+        ]
+      : [version.model, version.description, savedWhen(version), evaluationCount(version, false)];
+
+    return parts.filter(Boolean).join(' · ');
   };
 
   return (
@@ -174,6 +210,16 @@ export const VersionBar = ({
             header={t('Versions')}
             footer={t('Saving creates a minor version. Publishing promotes it to the next major and makes it live.')}
             selectedId={selectedVersion.id}
+            groups={[
+              {
+                id: DEPRECATED_GROUP,
+                label: t('Deprecated'),
+                icon: <Inventory2OutlinedIcon />,
+                count: deprecatedVersions.length,
+                subtitle: t('Versions with retired models · view only'),
+                collapsible: true,
+              },
+            ]}
             onSelect={(option: SelectMenuOption) => onSelectVersion(option.id)}
             trigger={
               <>
@@ -188,10 +234,14 @@ export const VersionBar = ({
             }
             options={orderedVersions.map((version) => ({
               id: version.id,
-              group: isDeprecated(version) ? t('Deprecated · view only') : undefined,
+              group: isDeprecated(version) ? DEPRECATED_GROUP : undefined,
               testId: `versionOption-${version.versionLabel}`,
               startAdornment: (
-                <span className={`${styles.VersionDot} ${version.isLive ? styles.VersionDotLive : ''}`} />
+                <span
+                  className={`${styles.VersionDot} ${version.isLive ? styles.VersionDotLive : ''} ${
+                    isDeprecated(version) && !version.isLive ? styles.VersionDotDeprecated : ''
+                  }`}
+                />
               ),
               label: (
                 <span className={`${styles.VersionLabel} ${version.isLive ? styles.VersionLabelLive : ''}`}>

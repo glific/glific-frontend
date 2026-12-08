@@ -1,5 +1,6 @@
 import type {
   AssistantModel,
+  AssistantVersion,
   ModelCategory,
   ModelConfig,
   ModelParamSpec,
@@ -67,6 +68,11 @@ export const isDeprecatedModel = (models: AssistantModel[], modelName: string) =
   const model = models.find((candidate) => candidate.modelName === modelName);
   return !model || model.category === 'deprecated';
 };
+
+export const isDeprecatedVersion = (
+  models: AssistantModel[],
+  version?: Pick<AssistantVersion, 'model' | 'deprecatedAt'> | null
+) => Boolean(version && (version.deprecatedAt || isDeprecatedModel(models, version.model)));
 
 export const getModel = (models: AssistantModel[], modelName: string): AssistantModel | undefined =>
   models.find((model) => model.modelName === modelName) ?? models[0];

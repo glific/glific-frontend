@@ -18,6 +18,7 @@ import {
   defaultModelName,
   getModel,
   isDeprecatedModel,
+  isDeprecatedVersion,
 } from '../assistantModels';
 import { editorStateFromAssistant, editorStateFromVersion } from '../editorState';
 import type { TabKey } from '../components';
@@ -81,7 +82,9 @@ export const useAssistantEditor = ({ isCreateMode, assistant, selectedVersion, m
   const isDirty = Object.values(dirtyTabs).some(Boolean);
 
   const readOnly =
-    !isCreateMode && isDeprecatedModel(models, baseline.config.model) && isDeprecatedModel(models, modelConfig.model);
+    !isCreateMode &&
+    isDeprecatedVersion(models, selectedVersion) &&
+    (modelConfig.model === selectedVersion?.model || isDeprecatedModel(models, modelConfig.model));
 
   useEffect(() => {
     if (!isDirty) return undefined;

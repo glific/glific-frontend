@@ -1236,9 +1236,8 @@
   "Show less": "Show less",
   "Deprecated": "Deprecated",
   "deprecated": "deprecated",
-  "Deprecated · view only": "Deprecated · view only",
   "This version uses a deprecated model": "This version uses a deprecated model",
-  "The AI it uses ({{model}}) is deprecated, so this version can no longer be edited. You can still look at it, or copy it into a new draft that uses {{replacement}}.": "The AI it uses ({{model}}) is deprecated, so this version can no longer be edited. You can still look at it, or copy it into a new draft that uses {{replacement}}.",
+  "The model it uses ({{model}}) is deprecated, so this version can no longer be edited. You can still look at it, or copy it into a new draft.": "The model it uses ({{model}}) is deprecated, so this version can no longer be edited. You can still look at it, or copy it into a new draft.",
   "Go to live Version {{version}}": "Go to live Version {{version}}",
   "Copy into a new draft": "Copy into a new draft",
   "Copied into a new draft on {{model}}. Save it as a new version to keep it.": "Copied into a new draft on {{model}}. Save it as a new version to keep it.",
@@ -1251,5 +1250,15 @@
   "The documents this version searched when answering. Files can't be added or removed on a deprecated version.": "The documents this version searched when answering. Files can't be added or removed on a deprecated version.",
   "Version {{version}} uses a deprecated model": "Version {{version}} uses a deprecated model",
   "{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft on {{replacement}} to test the same prompt and knowledge base.": "{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft on {{replacement}} to test the same prompt and knowledge base.",
-  "This version uses a deprecated model. Copy it into a new draft to improve its prompt.": "This version uses a deprecated model. Copy it into a new draft to improve its prompt."
+  "This version uses a deprecated model. Copy it into a new draft to improve its prompt.": "This version uses a deprecated model. Copy it into a new draft to improve its prompt.",
+  "Show": "Show",
+  "Versions with retired models · view only": "Versions with retired models · view only",
+  "{{model}} (retired)": "{{model}} (retired)",
+  "live": "live",
+  "draft": "draft",
+  "live until {{date}}": "live until {{date}}",
+  "1 evaluation": "1 evaluation",
+  "{{count}} evaluations": "{{count}} evaluations",
+  "1 eval": "1 eval",
+  "{{count}} evals": "{{count}} evals"
 }

@@ -5,7 +5,6 @@ import styles from './DeprecatedVersionBanner.module.css';
 
 export interface DeprecatedVersionBannerProps {
   modelName: string;
-  replacementModel: string;
   liveVersionLabel?: string | null;
   onGoToLive?: () => void;
   onCopyToDraft: () => void;
@@ -13,7 +12,6 @@ export interface DeprecatedVersionBannerProps {
 
 export const DeprecatedVersionBanner = ({
   modelName,
-  replacementModel,
   liveVersionLabel,
   onGoToLive,
   onCopyToDraft,
@@ -29,8 +27,8 @@ export const DeprecatedVersionBanner = ({
         <div className={styles.Title}>{t('This version uses a deprecated model')}</div>
         <div className={styles.Body}>
           {t(
-            'The AI it uses ({{model}}) is deprecated, so this version can no longer be edited. You can still look at it, or copy it into a new draft that uses {{replacement}}.',
-            { model: modelName, replacement: replacementModel }
+            'The model it uses ({{model}}) is deprecated, so this version can no longer be edited. You can still look at it, or copy it into a new draft.',
+            { model: modelName }
           )}
         </div>
       </div>

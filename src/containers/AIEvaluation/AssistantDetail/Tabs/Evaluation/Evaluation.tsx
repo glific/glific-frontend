@@ -16,6 +16,7 @@ import { AI_EVALUATION_UPDATED } from 'graphql/subscriptions/AIEvaluations';
 import DocumentIcon from 'assets/images/icons/Document/Dark.svg?react';
 import type { EvaluationListData, EvaluationRun, EvaluationSubTab } from 'containers/AIEvaluation/types/evaluationType';
 import {
+  isRunComplete,
   isRunFailed,
   isRunInProgress,
   mergeEvaluationUpdate,
@@ -44,6 +45,7 @@ export interface EvaluationProps {
   onRunningChange?: (running: boolean) => void;
   onLastRunChange?: (run: EvaluationRun | null) => void;
   onVersionScoresChange?: (scores: Record<string, number>) => void;
+  onVersionEvaluationCountsChange?: (counts: Record<string, number>) => void;
   openRunSignal?: number;
   onRunSignalHandled?: () => void;
 }
@@ -61,6 +63,7 @@ export const Evaluation = ({
   onRunningChange,
   onLastRunChange,
   onVersionScoresChange,
+  onVersionEvaluationCountsChange,
   openRunSignal = 0,
   onRunSignalHandled,
 }: EvaluationProps) => {
@@ -166,6 +169,21 @@ export const Evaluation = ({
   useEffect(() => {
     onVersionScoresChange?.(versionScores);
   }, [versionScores, onVersionScoresChange]);
+
+  const versionEvaluationCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+
+    assistantRuns.forEach((run) => {
+      const version = run.assistantConfigVersion?.id;
+      if (version && isRunComplete(run)) counts[version] = (counts[version] ?? 0) + 1;
+    });
+
+    return counts;
+  }, [assistantRuns]);
+
+  useEffect(() => {
+    onVersionEvaluationCountsChange?.(versionEvaluationCounts);
+  }, [versionEvaluationCounts, onVersionEvaluationCountsChange]);
 
   useEffect(() => {
     if (openRunSignal === 0 || sets.length === 0) return;
