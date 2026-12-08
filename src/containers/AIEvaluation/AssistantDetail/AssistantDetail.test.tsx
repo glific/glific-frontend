@@ -2857,7 +2857,7 @@ describe('a version the server stamped deprecated', () => {
     ...version(1, false),
     prompt: 'Old prompt.',
     deprecatedAt: '2026-11-02T10:00:00Z',
-    deprecationReason: 'model_retired',
+    deprecationReason: 'gpt-5.4 is deprecated; migrated to gpt-5.6-luna',
   };
 
   const openStampedVersion = async () => {
@@ -2874,7 +2874,9 @@ describe('a version the server stamped deprecated', () => {
 
     expect(screen.getByTestId('group-deprecated')).toHaveTextContent('Deprecated · 1');
     fireEvent.click(screen.getByTestId('group-deprecated'));
-    expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('gpt-5.4 (retired)');
+    expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent(
+      'gpt-5.4 is deprecated; migrated to gpt-5.6-luna'
+    );
     expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('Deprecated');
   });
 
@@ -2972,17 +2974,6 @@ test('an assistant with no versions on a deprecated model opens view only', asyn
   expect(screen.queryByTestId('deprecatedVersionBanner')).not.toBeInTheDocument();
   expect(screen.getByTestId('promptInput')).not.toBeDisabled();
   expect(screen.getByTestId('modelSelect')).toHaveTextContent('gpt-5.6-luna');
-});
-
-test('the version dropdown says how many evaluations each version has', async () => {
-  renderDetail('/assistants/1', [getAssistant('1'), versionsMock(), ...runMocks({ v1: 4.32 })]);
-
-  fireEvent.click(await screen.findByTestId('versionPill'));
-
-  await waitFor(() => {
-    expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('1 evaluation');
-  });
-  expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('evaluation');
 });
 
 test('the live version named in the version bar opens it', async () => {

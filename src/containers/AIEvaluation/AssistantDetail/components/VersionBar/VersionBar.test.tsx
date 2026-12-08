@@ -96,70 +96,61 @@ test('the deprecated section shows and hides again, staying open', () => {
   expect(screen.getByTestId('group-deprecated')).toHaveTextContent('Deprecated · 3');
 });
 
-test('a deprecated row says when it was live, or that it never was', () => {
-  renderBar();
+test('a deprecated row gives the reason it was deprecated and when it was saved', () => {
+  const migrated = assistantVersion(3, 1, {
+    ...retired,
+    description: 'Reworded greeting',
+    deprecationReason: 'gpt-4o is deprecated; migrated to gpt-6-luna',
+  });
+  renderBar({ versions: [live, migrated, assistantVersion(3, 0, retired)] });
   openMenuWithDeprecated();
 
-  expect(screen.getByTestId('versionOption-3.1')).toHaveTextContent('gpt-4o (retired) · Reworded greeting · draft');
-  // 3.0 stopped being live when publishing created 4.0, the lowest major above it
-  expect(screen.getByTestId('versionOption-3.0')).toHaveTextContent('gpt-4o (retired) · live until 28 Nov 2026');
-  expect(screen.getByTestId('versionOption-2.0')).toHaveTextContent('live until 10 Nov 2026');
+  expect(screen.getByTestId('versionOption-3.1')).toHaveTextContent(
+    /gpt-4o is deprecated; migrated to gpt-6-luna · saved .+ ago$/
+  );
+  expect(screen.getByTestId('versionOption-3.1')).not.toHaveTextContent('Reworded greeting');
+  expect(screen.getByTestId('versionOption-3.0')).toHaveTextContent(/Retired · saved .+ ago$/);
 });
 
-test('a deprecated major with nothing published after it reads as a draft', () => {
-  const lone = assistantVersion(1, 0, retired);
-  renderBar({ versions: [lone], selectedVersion: lone, liveVersion: undefined });
-  openMenu();
-
-  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('gpt-4o (retired) · draft');
-});
-
-test('a deprecated version that is still live says so', () => {
+test('a deprecated version that is still live says when it was published', () => {
   const liveRetired = assistantVersion(1, 0, { ...retired, isLive: true });
   renderBar({ versions: [liveRetired], selectedVersion: liveRetired, liveVersion: liveRetired });
   openMenu();
 
-  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('gpt-4o (retired) · live');
-  expect(screen.getByTestId('versionOption-1.0')).not.toHaveTextContent('live until');
+  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent(/Retired · published .+ ago$/);
 });
 
-test('usable rows carry model, description, when and how many evaluations', () => {
-  renderBar({ versionEvaluationCounts: { 'v4.0': 1, 'v4.1': 3 } });
+test('usable rows say only when they were saved or published', () => {
+  renderBar();
+  openMenu();
+
+  expect(screen.getByTestId('versionOption-4.0')).toHaveTextContent(/Version 4\.0.*published .+ ago$/);
+  expect(screen.getByTestId('versionOption-4.0')).not.toHaveTextContent('gpt-5.6-luna');
+  expect(screen.getByTestId('versionOption-4.0')).not.toHaveTextContent('Switched models');
+  expect(screen.getByTestId('versionOption-4.1')).toHaveTextContent(/Version 4\.1.*saved .+ ago$/);
+  expect(screen.getByTestId('versionOption-4.1')).not.toHaveTextContent('gpt-5.4');
+});
+
+test('a version the system made says which version it was migrated from', () => {
+  const migratedLive = assistantVersion(4, 0, {
+    isLive: true,
+    description: 'Updated by System from Version 3.0: model migrated from gpt-4o (deprecated) to gpt-6-luna.',
+  });
+  renderBar({ versions: [migratedLive], selectedVersion: migratedLive, liveVersion: migratedLive });
   openMenu();
 
   expect(screen.getByTestId('versionOption-4.0')).toHaveTextContent(
-    /gpt-5\.6-luna · Switched models · published .+ ago · 1 evaluation$/
+    /Updated by System from Version 3\.0 · published .+ ago$/
   );
-  expect(screen.getByTestId('versionOption-4.1')).toHaveTextContent(/gpt-5\.4 · saved .+ ago · 3 evaluations$/);
+  expect(screen.getByTestId('versionOption-4.0')).not.toHaveTextContent('model migrated');
 });
 
-test('deprecated rows count evaluations in short form', () => {
-  renderBar({ versionEvaluationCounts: { 'v3.1': 1, 'v3.0': 2 } });
-  openMenuWithDeprecated();
+test('a row with no saved time shows nothing for it', () => {
+  const unsaved = assistantVersion(1, 0, { insertedAt: undefined, updatedAt: undefined });
+  renderBar({ versions: [unsaved], selectedVersion: unsaved, liveVersion: undefined });
+  openMenu();
 
-  expect(screen.getByTestId('versionOption-3.1')).toHaveTextContent(/draft · 1 eval$/);
-  expect(screen.getByTestId('versionOption-3.0')).toHaveTextContent(/2026 · 2 evals$/);
-  expect(screen.getByTestId('versionOption-2.0')).toHaveTextContent(/2026$/);
-});
-
-test('a failed or unfinished major never claims it was live', () => {
-  const failed = assistantVersion(2, 0, { ...retired, status: 'failed', insertedAt: '2026-11-02T10:00:00Z' });
-  const building = assistantVersion(3, 0, { ...retired, status: 'in_progress', insertedAt: '2026-11-10T10:00:00Z' });
-  renderBar({ versions: [live, building, failed] });
-  openMenuWithDeprecated();
-
-  expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('live until');
-  expect(screen.getByTestId('versionOption-2.0')).toHaveTextContent(/gpt-4o \(retired\)$/);
-  expect(screen.getByTestId('versionOption-3.0')).not.toHaveTextContent('live until');
-});
-
-test('a major that failed to publish does not end the one before it', () => {
-  const previous = assistantVersion(1, 0, { ...retired, insertedAt: '2026-11-01T10:00:00Z' });
-  const failed = assistantVersion(2, 0, { status: 'failed', insertedAt: '2026-11-02T10:00:00Z' });
-  renderBar({ versions: [live, failed, previous] });
-  openMenuWithDeprecated();
-
-  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('live until 28 Nov 2026');
+  expect(screen.getByTestId('versionOption-1.0')).not.toHaveTextContent('saved');
 });
 
 test('the live and the open version stay in the main list even when deprecated', () => {
@@ -196,14 +187,14 @@ test('a retired version is labelled retired, a deprecated model deprecated', () 
 
   openMenuWithDeprecated();
   expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('Deprecated');
-  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('gpt-4o (deprecated)');
-  expect(screen.getByTestId('versionOption-1.0')).not.toHaveTextContent('retired');
+  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('gpt-4o is deprecated');
+  expect(screen.getByTestId('versionOption-1.0')).not.toHaveTextContent(/retired/i);
 });
 
-test('the live-until date follows the language the app is shown in', () => {
+test('when a version was saved follows the language the app is shown in', () => {
   i18n.language = 'hi-IN';
   renderBar();
-  openMenuWithDeprecated();
+  openMenu();
 
-  expect(screen.getByTestId('versionOption-3.0')).toHaveTextContent('live until 28 नव. 2026');
+  expect(screen.getByTestId('versionOption-4.1')).toHaveTextContent('पहले');
 });

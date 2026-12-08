@@ -63,7 +63,6 @@ export const AssistantDetail = () => {
   const [evaluationRunning, setEvaluationRunning] = useState(false);
   const [lastVersionRun, setLastVersionRun] = useState<EvaluationRun | null>(null);
   const [versionScores, setVersionScores] = useState<Record<string, number>>({});
-  const [versionEvaluationCounts, setVersionEvaluationCounts] = useState<Record<string, number>>({});
   const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
   const [runRequest, setRunRequest] = useState(0);
   const [unsavedHintShown, setUnsavedHintShown] = useState(false);
@@ -360,7 +359,6 @@ export const AssistantDetail = () => {
         onRunningChange={setEvaluationRunning}
         onLastRunChange={setLastVersionRun}
         onVersionScoresChange={setVersionScores}
-        onVersionEvaluationCountsChange={setVersionEvaluationCounts}
         openRunSignal={runRequest}
         onRunSignalHandled={() => setRunRequest(0)}
       />
@@ -441,7 +439,6 @@ export const AssistantDetail = () => {
       <VersionBar
         versions={sortedVersions}
         versionScores={versionScores}
-        versionEvaluationCounts={versionEvaluationCounts}
         selectedVersion={selectedVersion}
         liveVersion={liveVersion}
         onSelectVersion={handleSelectVersion}

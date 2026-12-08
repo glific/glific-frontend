@@ -7,7 +7,6 @@ import Inventory2OutlinedIcon from '@mui/icons-material/Inventory2Outlined';
 import type { SelectMenuOption } from 'components/UI/SelectMenu/SelectMenu';
 import { SelectMenu } from 'components/UI/SelectMenu/SelectMenu';
 import { Tooltip } from 'components/UI/Tooltip/Tooltip';
-import { DATE_FORMAT_WITH_MONTH } from 'common/constants';
 import type { AssistantVersion } from 'containers/AIEvaluation/types/assistantType';
 import { BAND_LABEL, formatScore, scoreBand } from 'containers/AIEvaluation/utils/evaluation/evaluation';
 import { BAND_ICON } from 'containers/AIEvaluation/utils/evaluation/bandIcon';
@@ -31,7 +30,6 @@ export const canPublishVersion = (version?: AssistantVersion) =>
 export interface VersionBarProps {
   versions: AssistantVersion[];
   versionScores?: Record<string, number>;
-  versionEvaluationCounts?: Record<string, number>;
   selectedVersion?: AssistantVersion;
   liveVersion?: AssistantVersion;
   onSelectVersion: (versionId: string) => void;
@@ -42,7 +40,6 @@ export interface VersionBarProps {
 export const VersionBar = ({
   versions,
   versionScores = {},
-  versionEvaluationCounts = {},
   selectedVersion,
   liveVersion,
   onSelectVersion,
@@ -154,51 +151,26 @@ export const VersionBar = ({
     );
   };
 
-  const evaluationCount = (version: AssistantVersion, short: boolean) => {
-    const count = versionEvaluationCounts[version.id] ?? 0;
-    if (count === 0) return '';
-    if (short) return count === 1 ? t('1 eval') : t('{{count}} evals', { count });
-    return count === 1 ? t('1 evaluation') : t('{{count}} evaluations', { count });
-  };
-
   const savedWhen = (version: AssistantVersion) => {
     const when = version.isLive ? t('published') : t('saved');
     const timestamp = version.updatedAt ?? version.insertedAt;
     return timestamp ? `${when} ${localDate(timestamp).fromNow()}` : '';
   };
 
-  // publishing is what creates the next major, so that major's creation is when this one stopped being live
-  const liveSpan = (version: AssistantVersion) => {
-    if (version.isLive) return t('live');
-    if (version.minorVersion !== 0) return t('draft');
-    if (version.status !== 'ready') return '';
+  // a version the migration script made says which version it came from, before the colon of its description
+  const systemNote = (version: AssistantVersion) => version.description?.match(/^Updated by System[^:]*/)?.[0] ?? '';
 
-    const nextMajor = versions
-      .filter(
-        (candidate) =>
-          candidate.minorVersion === 0 && candidate.status === 'ready' && candidate.majorVersion > version.majorVersion
-      )
-      .sort((a, b) => a.majorVersion - b.majorVersion)[0];
-    if (!nextMajor?.insertedAt) return t('draft');
-
-    return t('live until {{date}}', { date: localDate(nextMajor.insertedAt).format(DATE_FORMAT_WITH_MONTH) });
+  const deprecationReason = (version: AssistantVersion) => {
+    if (version.deprecationReason) return version.deprecationReason;
+    return versionLock(version) === 'deprecatedModel'
+      ? t('{{model}} is deprecated', { model: version.model })
+      : t('Retired');
   };
 
-  const versionMeta = (version: AssistantVersion) => {
-    const parts = isDeprecated(version)
-      ? [
-          version.model &&
-            (versionLock(version) === 'retired'
-              ? t('{{model}} (retired)', { model: version.model })
-              : t('{{model}} (deprecated)', { model: version.model })),
-          version.description,
-          liveSpan(version),
-          evaluationCount(version, true),
-        ]
-      : [version.model, version.description, savedWhen(version), evaluationCount(version, false)];
-
-    return parts.filter(Boolean).join(' · ');
-  };
+  const versionMeta = (version: AssistantVersion) =>
+    [systemNote(version), isDeprecated(version) && deprecationReason(version), savedWhen(version)]
+      .filter(Boolean)
+      .join(' · ');
 
   return (
     <div className={styles.VersionBar} data-testid="versionBar">
