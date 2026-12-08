@@ -348,6 +348,7 @@ describe('share card', () => {
     await waitFor(() => expect(screen.getByText('Share')).not.toBeDisabled());
     expect(screen.queryByText('Download')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Share'));
+    expect(screen.queryByText('Download image')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('LinkedIn'));
     expect(click).not.toHaveBeenCalled();
     expect(open).toHaveBeenCalledWith(expect.stringContaining('linkedin.com'), '_blank', 'noopener,noreferrer');
@@ -387,7 +388,10 @@ describe('share card', () => {
     fireEvent.click(screen.getByText('WhatsApp'));
     expect(click).toHaveBeenCalledTimes(3);
     expect(open).toHaveBeenCalledWith(expect.stringContaining('wa.me'), '_blank', 'noopener,noreferrer');
+    fireEvent.click(screen.getByText('Share'));
     expect(screen.queryByText('More apps')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('Download image'));
+    expect(click).toHaveBeenCalledTimes(4);
     vi.useRealTimers();
   });
 });

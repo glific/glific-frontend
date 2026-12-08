@@ -326,10 +326,11 @@
 }
 
 .BottomBar {
-  grid-area: 3 / 1 / 4 / 4;
-  align-self: center;
-  justify-self: center;
-  position: relative;
+  /* Pinned to the popup, not the grid, so it stays put whatever the card's height. */
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%);
   z-index: 2;
   display: flex;
   align-items: center;
@@ -527,7 +528,8 @@
 
 @media (max-height: 720px) {
   .Stage {
-    grid-template-rows: auto auto auto;
+    /* The last row keeps room for the pinned bottom bar. */
+    grid-template-rows: auto auto 84px;
     align-content: space-between;
   }
 
@@ -549,7 +551,7 @@
   }
 
   .BottomBar {
-    padding: 12px 0;
+    bottom: 16px;
   }
 }
 

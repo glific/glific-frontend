@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import CloseIcon from '@mui/icons-material/Close';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
+import DownloadIcon from '@mui/icons-material/Download';
 import ShareIcon from '@mui/icons-material/Share';
 import { t } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -112,6 +113,7 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
   const shareMenu = [
     { title: t('LinkedIn'), icon: <LinkedInIcon fontSize="small" />, onClick: () => shareByLink('linkedin') },
     { title: t('WhatsApp'), icon: <WhatsAppIcon fontSize="small" />, onClick: () => shareByLink('whatsapp') },
+    ...(card ? [{ title: t('Download image'), icon: <DownloadIcon fontSize="small" />, onClick: download }] : []),
   ];
 
   useEffect(() => {
