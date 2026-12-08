@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getWrappedQuery, statsOnlyWrappedData, wrappedData } from 'mocks/Wrapped';
 import { WrappedBanner } from './WrappedBanner';
 import { CountUp } from './WrappedSlideshow';
-import { buildSlides, formatNumber, getWrappedYear, hourPersona } from './wrappedSlides';
-import { linkedInShareUrl, renderShareCard, shareStats, shareText } from './shareCard';
+import { buildSlides, formatNumber, getWrappedYear } from './wrappedSlides';
+import { canShareFile, linkedInShareUrl, renderShareCard, shareStats, shareText, whatsAppShareUrl } from './shareCard';
 
 const logo = { width: 309, height: 188 };
 const loadImageMock = vi.fn(() => Promise.resolve(logo as HTMLImageElement | null));
@@ -30,71 +30,82 @@ describe('wrappedSlides', () => {
     expect(getWrappedYear(new Date(2026, 5, 1))).toBeNull();
   });
 
-  it('names the busiest hour', () => {
-    expect(hourPersona(7).emoji).toBe('🐦');
-    expect(hourPersona(13).emoji).toBe('☀️');
-    expect(hourPersona(19).emoji).toBe('🌆');
-    expect(hourPersona(2).emoji).toBe('🦉');
-  });
-
   it('formats dates in the app language', () => {
     const englishDay = buildSlides(wrappedData).find((slide) => slide.key === 'day');
     const hindiDay = buildSlides(wrappedData, 'hi').find((slide) => slide.key === 'day');
-    expect(englishDay?.headline).toBe('messages on 14 July');
+    expect(englishDay?.headline).toBe('14 July');
+    expect(englishDay?.caption).toBe(`${formatNumber(3120)} messages on your busiest day of the year.`);
     expect(hindiDay?.headline).toContain('जुलाई');
   });
 
   it('builds every slide when BigQuery rankings are present', () => {
-    expect(buildSlides(wrappedData).map((slide) => slide.key)).toEqual([
+    const slides = buildSlides(wrappedData);
+    expect(slides.map((slide) => slide.key)).toEqual([
       'intro',
       'messages',
       'reach',
       'flows',
-      'template',
-      'rhythm',
+      'broadcast',
+      'month',
       'day',
       'people',
       'percentile',
       'outro',
+    ]);
+    expect(slides[1].list).toEqual([
+      { label: 'Incoming', value: wrappedData.inbound },
+      { label: 'Outgoing', value: wrappedData.outbound },
+    ]);
+    expect(slides[2].headline).toBe('beneficiaries heard from you this year');
+    expect(slides[2].caption).toBe(`${formatNumber(5320)} new beneficiaries joined you this year.`);
+    expect(slides.find((slide) => slide.key === 'people')?.list?.map((item) => item.label)).toEqual([
+      'Most active staff member: Ravi',
+      'Most engaged beneficiary: Asha',
     ]);
   });
 
   it('falls back to stats totals without BigQuery rankings', () => {
     const slides = buildSlides(statsOnlyWrappedData);
 
-    expect(slides.map((slide) => slide.key)).toEqual([
-      'intro',
-      'messages',
-      'reach',
-      'flows',
-      'template',
-      'rhythm',
-      'outro',
-    ]);
+    expect(slides.map((slide) => slide.key)).toEqual(['intro', 'messages', 'reach', 'flows', 'broadcast', 'outro']);
     expect(slides.find((slide) => slide.key === 'reach')?.value).toBe(statsOnlyWrappedData.newContacts);
     expect(slides.find((slide) => slide.key === 'flows')?.value).toBe(statsOnlyWrappedData.flowsStarted);
-    expect(slides.find((slide) => slide.key === 'template')?.value).toBe(statsOnlyWrappedData.hsm);
+    expect(slides.find((slide) => slide.key === 'broadcast')?.value).toBe(statsOnlyWrappedData.hsm);
   });
 
-  it('shows the contact when there is no staff member', () => {
-    const slides = buildSlides({ ...wrappedData, topStaff: null });
-    const people = slides.find((slide) => slide.key === 'people');
+  it('encourages low-volume organizations instead of showing small counts', () => {
+    const slides = buildSlides({
+      ...statsOnlyWrappedData,
+      messages: 300,
+      busiestMonth: '2026-03-01',
+      busiestDay: '2026-03-02',
+      busiestMonthMessages: 90,
+      busiestDayMessages: 12,
+    });
 
-    expect(people?.headline).toBe('Asha');
-    expect(people?.list).toBeUndefined();
+    expect(slides.map((slide) => slide.key)).toEqual(['intro', 'messages', 'reach', 'month', 'day', 'outro']);
+    expect(slides[1].value).toBeUndefined();
+    expect(slides[1].headline).toBe('Your chatbot journey has begun!');
+    expect(slides[3].caption).toBe('March was your busiest month.');
+    expect(slides[4].caption).toBe('Your busiest day of the year.');
   });
 
-  it('falls back to the masked phone for a contact without a name', () => {
-    const nameless = { ...wrappedData.topContact!, name: null };
+  it('shows only the people it knows about in the hall of fame', () => {
+    const contactOnly = buildSlides({ ...wrappedData, topStaff: null });
+    expect(contactOnly.find((slide) => slide.key === 'people')?.list).toEqual([
+      { label: 'Most engaged beneficiary: Asha', value: 412 },
+    ]);
 
-    const contactOnly = buildSlides({ ...wrappedData, topStaff: null, topContact: nameless });
-    expect(contactOnly.find((slide) => slide.key === 'people')?.headline).toBe('9198765*****');
+    const nameless = buildSlides({ ...wrappedData, topContact: { ...wrappedData.topContact!, name: null } });
+    expect(nameless.find((slide) => slide.key === 'people')?.list?.[1].label).toBe(
+      'Most engaged beneficiary: 9198765*****'
+    );
 
-    const withStaff = buildSlides({ ...wrappedData, topContact: nameless, contactsResponded: null });
-    expect(withStaff.find((slide) => slide.key === 'people')?.list?.[1].label).toBe('Most engaged: 9198765*****');
     const blankStaff = buildSlides({ ...wrappedData, topStaff: { name: '', messages: 3 }, topContact: null });
     expect(blankStaff.find((slide) => slide.key === 'people')).toBeUndefined();
-    expect(withStaff.find((slide) => slide.key === 'reach')?.caption).toBeUndefined();
+
+    const noNewContacts = buildSlides({ ...wrappedData, newContacts: 0 });
+    expect(noNewContacts.find((slide) => slide.key === 'reach')?.caption).toBeUndefined();
   });
 
   it('skips slides with nothing to show', () => {
@@ -257,21 +268,45 @@ describe('share card', () => {
 
   it('keeps only org totals on the public card', () => {
     expect(shareStats(wrappedData).map((stat) => stat.label)).toEqual([
-      'people reached',
+      'beneficiaries reached',
+      'new beneficiaries',
       'flow runs',
-      'templates sent',
-      'biggest month',
+      'broadcasts sent',
     ]);
-    expect(shareStats(wrappedData)[3].value).toBe('July');
-    expect(shareStats({ ...wrappedData, contactsReached: null, flowsStarted: 0, hsm: 0, busiestMonth: null })).toEqual([
-      { value: formatNumber(5320), label: 'new contacts' },
-    ]);
-    expect(shareStats({ ...wrappedData, contactsReached: null, newContacts: 0 })[0].label).toBe('flow runs');
+    const card = shareStats({ ...wrappedData, contactsReached: null, flowsStarted: 0 });
+    expect(card.map((stat) => stat.label)).toEqual(['new beneficiaries', 'broadcasts sent', 'biggest month']);
+    expect(card[2].value).toBe('July');
+    expect(JSON.stringify(shareStats(wrappedData))).not.toMatch(/Asha|Ravi|9198765/);
   });
 
-  it('builds a prefilled LinkedIn post', () => {
+  it('keeps raw counts off a low-volume card', () => {
+    const lowVolume = { ...wrappedData, messages: 300 };
+    expect(shareStats(lowVolume).map((stat) => stat.label)).toEqual(['new beneficiaries', 'biggest month']);
+    expect(shareText(lowVolume)).toBe('Our 2026 on Glific: our chatbot journey has begun! #GlificWrapped');
+  });
+
+  it('builds prefilled LinkedIn and WhatsApp posts', () => {
     expect(shareText(wrappedData)).toContain('#GlificWrapped');
     expect(linkedInShareUrl('hi there')).toBe('https://www.linkedin.com/feed/?shareActive=true&text=hi%20there');
+    expect(whatsAppShareUrl('hi there')).toBe('https://wa.me/?text=hi%20there');
+  });
+
+  it('checks whether the system share sheet can take the image', () => {
+    expect(canShareFile(null)).toBe(false);
+    const file = new File(['png'], 'card.png');
+    expect(canShareFile(file)).toBe(false);
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    expect(canShareFile(file)).toBe(true);
+    delete (navigator as any).canShare;
+  });
+
+  it('draws a low-volume card without counts', async () => {
+    const fillText = vi.fn();
+    mockCanvas(
+      new Proxy({ fillText }, { get: (target: any, key) => target[key] ?? (() => ({ width: 100 })), set: () => true })
+    );
+    await renderShareCard({ ...wrappedData, messages: 300 });
+    expect(fillText).toHaveBeenCalledWith('Our chatbot journey has begun!', expect.any(Number), expect.any(Number));
   });
 
   it('draws a PNG, with or without the percentile badge', async () => {
@@ -319,9 +354,11 @@ describe('share card', () => {
       fireEvent.click(screen.getByLabelText('Next slide'));
     }
 
-    await waitFor(() => expect(screen.getByText('Share on LinkedIn')).not.toBeDisabled());
+    await waitFor(() => expect(screen.getByText('Share')).not.toBeDisabled());
     expect(screen.queryByText('Download')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByText('Share on LinkedIn'));
+    fireEvent.click(screen.getByText('Share'));
+    expect(screen.queryByText('Download image')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText('LinkedIn'));
     expect(click).not.toHaveBeenCalled();
     expect(open).toHaveBeenCalledWith(expect.stringContaining('linkedin.com'), '_blank', 'noopener,noreferrer');
     vi.useRealTimers();
@@ -351,9 +388,44 @@ describe('share card', () => {
     fireEvent.click(screen.getByText('Download'));
     expect(click).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByText('Share on LinkedIn'));
+    fireEvent.click(screen.getByText('Share'));
+    fireEvent.click(screen.getByText('LinkedIn'));
     expect(click).toHaveBeenCalledTimes(2);
     expect(open).toHaveBeenCalledWith(expect.stringContaining('linkedin.com'), '_blank', 'noopener,noreferrer');
+
+    fireEvent.click(screen.getByText('Share'));
+    fireEvent.click(screen.getByText('WhatsApp'));
+    expect(click).toHaveBeenCalledTimes(3);
+    expect(open).toHaveBeenCalledWith(expect.stringContaining('wa.me'), '_blank', 'noopener,noreferrer');
+
+    fireEvent.click(screen.getByText('Share'));
+    fireEvent.click(screen.getByText('Download image'));
+    expect(click).toHaveBeenCalledTimes(4);
+    vi.useRealTimers();
+  });
+
+  it('offers the system share sheet when the browser supports it', async () => {
+    mockCanvas();
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 10));
+    window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as any;
+    const share = vi.fn(() => Promise.resolve());
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+
+    renderBanner();
+    await waitFor(() => expect(screen.getByTestId('wrapped-banner')).toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: /See your Wrapped/ }));
+    await waitFor(() => expect(screen.getByTestId('wrapped-slide')).toBeInTheDocument());
+    fireEvent.click(screen.getByText('Unwrap it'));
+
+    await waitFor(() => expect(screen.getByText('Share')).not.toBeDisabled());
+    fireEvent.click(screen.getByText('Share'));
+    fireEvent.click(screen.getByText('More apps'));
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ files: [expect.any(File)] }));
+
+    delete (navigator as any).canShare;
+    delete (navigator as any).share;
     vi.useRealTimers();
   });
 });

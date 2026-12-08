@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import CloseIcon from '@mui/icons-material/Close';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
+import WhatsAppIcon from '@mui/icons-material/WhatsApp';
+import ShareIcon from '@mui/icons-material/Share';
+import DownloadIcon from '@mui/icons-material/Download';
 import { t } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { usePostHog } from '@posthog/react';
@@ -8,9 +11,19 @@ import { setNotification } from 'common/notification';
 import { getUserSession } from 'services/AuthService';
 import { IconButton } from 'components/UI/IconButton/IconButton';
 import { PopupDialog } from 'components/UI/PopupDialog/PopupDialog';
+import Menu from 'components/UI/Menu/Menu';
 import GlificLogo from 'assets/images/logo/Logo.svg';
 import { WrappedArt } from './WrappedArt';
-import { downloadBlob, linkedInShareUrl, renderShareCard, shareFileName, shareText } from './shareCard';
+import {
+  canShareFile,
+  downloadBlob,
+  linkedInShareUrl,
+  renderShareCard,
+  shareCardFile,
+  shareFileName,
+  shareText,
+  whatsAppShareUrl,
+} from './shareCard';
 import { buildSlides, formatNumber, WrappedData } from './wrappedSlides';
 import styles from './Wrapped.module.css';
 
@@ -43,7 +56,8 @@ export const CountUp = ({ value }: { value: number }) => {
     let frame = 0;
     const start = performance.now();
     const tick = (now: number) => {
-      const progress = Math.min((now - start) / 1200, 1);
+      // The first frame's timestamp can be a little before `start`.
+      const progress = Math.min(Math.max((now - start) / 1200, 0), 1);
       setShown(Math.round(value * (1 - (1 - progress) ** 3)));
       if (progress < 1) frame = requestAnimationFrame(tick);
     };
@@ -82,15 +96,36 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
     posthog?.capture('wrapped_downloaded', { year: data.year });
   };
 
-  // Without a card (no canvas support) we still open a text-only LinkedIn post.
-  const shareOnLinkedIn = () => {
+  // Links can't carry an image, so we save the card for the user to attach. Without a card (no canvas
+  // support) the post is text only.
+  const shareByLink = (channel: 'linkedin' | 'whatsapp') => {
     if (card) {
       downloadBlob(card, shareFileName(data));
-      setNotification(t('Your Wrapped image is downloaded. Attach it to your LinkedIn post.'));
+      setNotification(t('Your Wrapped image is downloaded. Attach it to your post.'));
     }
-    window.open(linkedInShareUrl(shareText(data)), '_blank', 'noopener,noreferrer');
-    posthog?.capture('wrapped_shared', { year: data.year, channel: 'linkedin' });
+    const text = shareText(data);
+    window.open(
+      channel === 'linkedin' ? linkedInShareUrl(text) : whatsAppShareUrl(text),
+      '_blank',
+      'noopener,noreferrer'
+    );
+    posthog?.capture('wrapped_shared', { year: data.year, channel });
   };
+
+  const shareFile = card ? shareCardFile(card, data) : null;
+  const shareNatively = () => {
+    navigator.share({ files: [shareFile!], text: shareText(data) }).catch(() => {});
+    posthog?.capture('wrapped_shared', { year: data.year, channel: 'native' });
+  };
+
+  const shareMenu = [
+    { title: t('LinkedIn'), icon: <LinkedInIcon fontSize="small" />, onClick: () => shareByLink('linkedin') },
+    { title: t('WhatsApp'), icon: <WhatsAppIcon fontSize="small" />, onClick: () => shareByLink('whatsapp') },
+    ...(canShareFile(shareFile)
+      ? [{ title: t('More apps'), icon: <ShareIcon fontSize="small" />, onClick: shareNatively }]
+      : []),
+    ...(card ? [{ title: t('Download image'), icon: <DownloadIcon fontSize="small" />, onClick: download }] : []),
+  ];
 
   useEffect(() => {
     if (open) setIndex(0);
@@ -215,14 +250,11 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
               <button type="button" className={styles.RoundButton} onClick={previous} aria-label={t('Previous slide')}>
                 ←
               </button>
-              <button
-                type="button"
-                className={styles.SharePill}
-                onClick={shareOnLinkedIn}
-                disabled={!card && !cardFailed}
-              >
-                <LinkedInIcon fontSize="small" /> {t('Share on LinkedIn')}
-              </button>
+              <Menu menus={shareMenu} placement="top">
+                <button type="button" className={styles.SharePill} disabled={!card && !cardFailed}>
+                  <ShareIcon fontSize="small" /> {t('Share')}
+                </button>
+              </Menu>
               <button
                 type="button"
                 className={`${styles.RoundButton} ${styles.RoundButtonRing}`}

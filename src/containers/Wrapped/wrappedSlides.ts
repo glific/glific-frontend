@@ -48,18 +48,13 @@ export const getWrappedYear = (now: Date = new Date()): number | null => {
 
 export const formatNumber = (value: number) => new Intl.NumberFormat().format(value);
 
-export const hourPersona = (hour: number) => {
-  if (hour >= 5 && hour < 11) return { title: t('Early birds'), emoji: '\u{1F426}' };
-  if (hour >= 11 && hour < 17) return { title: t('Daytime dynamos'), emoji: '\u2600\uFE0F' };
-  if (hour >= 17 && hour < 22) return { title: t('Evening hustlers'), emoji: '\u{1F306}' };
-  return { title: t('Night owls'), emoji: '\u{1F989}' };
-};
+// Below this, raw counts can feel small, so the slides celebrate the start instead of showing numbers.
+export const LOW_VOLUME_MESSAGES = 1000;
+
+export const isLowVolume = (data: WrappedData) => data.messages < LOW_VOLUME_MESSAGES;
 
 // Day.js has no Hindi locale loaded, so dates use Intl in the app's language.
 const toLocale = (language: string) => (language.startsWith('hi') ? 'hi-IN' : 'en-IN');
-
-const formatHour = (hour: number, language: string) =>
-  new Intl.DateTimeFormat(toLocale(language), { hour: 'numeric', hour12: true }).format(new Date(2000, 0, 1, hour));
 
 const formatDate = (date: string, language: string, options: Intl.DateTimeFormatOptions) => {
   const [year, month, day] = date.split('-').map(Number);
@@ -67,6 +62,7 @@ const formatDate = (date: string, language: string, options: Intl.DateTimeFormat
 };
 
 export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
+  const lowVolume = isLowVolume(data);
   const slides: Slide[] = [
     {
       key: 'intro',
@@ -75,37 +71,49 @@ export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
       headline: t('Your {{year}}, wrapped', { year: data.year }),
       caption: t("A year of conversations that mattered. Let's look back."),
     },
-    {
+  ];
+
+  if (lowVolume) {
+    slides.push({
+      key: 'messages',
+      art: 'bubbles',
+      eyebrow: t('Messages'),
+      headline: t('Your chatbot journey has begun!'),
+      caption: t('Every conversation counts, and this is only the start. We believe in you!'),
+    });
+  } else {
+    slides.push({
       key: 'messages',
       art: 'bubbles',
       eyebrow: t('Messages'),
       value: data.messages,
       headline: t('messages exchanged with your community'),
-      caption: t('{{inbound}} came in and {{outbound}} went out.', {
-        inbound: formatNumber(data.inbound),
-        outbound: formatNumber(data.outbound),
-      }),
-    },
-  ];
+      list: [
+        { label: t('Incoming'), value: data.inbound },
+        { label: t('Outgoing'), value: data.outbound },
+      ],
+    });
+  }
 
+  const newBeneficiaries = data.newContacts
+    ? t('{{total}} new beneficiaries joined you this year.', { total: formatNumber(data.newContacts) })
+    : undefined;
   if (data.contactsReached) {
     slides.push({
       key: 'reach',
       art: 'people',
       eyebrow: t('Reach'),
       value: data.contactsReached,
-      headline: t('people heard from you this year'),
-      caption: data.contactsResponded
-        ? t('{{total}} of them wrote back.', { total: formatNumber(data.contactsResponded) })
-        : undefined,
+      headline: t('beneficiaries heard from you this year'),
+      caption: newBeneficiaries,
     });
   } else if (data.newContacts) {
     slides.push({
       key: 'reach',
       art: 'people',
-      eyebrow: t('New faces'),
+      eyebrow: t('Growth'),
       value: data.newContacts,
-      headline: t('new contacts joined you this year'),
+      headline: t('new beneficiaries joined you this year'),
     });
   }
 
@@ -116,10 +124,10 @@ export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
       art: 'path',
       eyebrow: t('Top flow'),
       headline: topFlow.name,
-      caption: t('reached {{total}} contacts', { total: formatNumber(topFlow.contacts) }),
+      caption: t('reached {{total}} beneficiaries', { total: formatNumber(topFlow.contacts) }),
       list: data.topFlows!.map((flow) => ({ label: flow.name, value: flow.contacts })),
     });
-  } else if (data.flowsStarted) {
+  } else if (data.flowsStarted && !lowVolume) {
     slides.push({
       key: 'flows',
       art: 'path',
@@ -133,73 +141,71 @@ export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
   const topTemplate = data.topTemplates?.find((template) => template.label);
   if (topTemplate) {
     slides.push({
-      key: 'template',
+      key: 'broadcast',
       art: 'megaphone',
-      eyebrow: t('Most sent template'),
+      eyebrow: t('Most sent broadcast'),
       headline: topTemplate.label!,
       caption: t('sent {{total}} times', { total: formatNumber(topTemplate.sends) }),
     });
-  } else if (data.hsm) {
+  } else if (data.hsm && !lowVolume) {
     slides.push({
-      key: 'template',
+      key: 'broadcast',
       art: 'megaphone',
-      eyebrow: t('Templates'),
+      eyebrow: t('Broadcasts'),
       value: data.hsm,
-      headline: t('template messages sent'),
+      headline: t('broadcasts sent'),
     });
   }
 
-  if (data.busiestHour !== null && data.busiestHour !== undefined) {
-    const persona = hourPersona(data.busiestHour);
-    const month = data.busiestMonth ? formatDate(data.busiestMonth, language, { month: 'long' }) : null;
+  if (data.busiestMonth) {
+    const month = formatDate(data.busiestMonth, language, { month: 'long' });
     slides.push({
-      key: 'rhythm',
+      key: 'month',
       art: 'clock',
-      eyebrow: t('Your rhythm'),
-      headline: `${persona.title} ${persona.emoji}`,
-      caption: month
-        ? t('Busiest around {{hour}}, and {{month}} was your biggest month.', {
-            hour: formatHour(data.busiestHour, language),
-            month,
-          })
-        : t('Busiest around {{hour}}.', { hour: formatHour(data.busiestHour, language) }),
-      hour: data.busiestHour,
+      eyebrow: t('Biggest month'),
+      headline: month,
+      caption:
+        data.busiestMonthMessages && !lowVolume
+          ? t('{{total}} messages in your busiest month.', { total: formatNumber(data.busiestMonthMessages) })
+          : t('{{month}} was your busiest month.', { month }),
     });
   }
 
-  if (data.busiestDay && data.busiestDayMessages) {
+  if (data.busiestDay) {
+    const day = formatDate(data.busiestDay, language, { day: 'numeric', month: 'long' });
     slides.push({
       key: 'day',
       art: 'confetti',
       eyebrow: t('Biggest day'),
-      value: data.busiestDayMessages,
-      headline: t('messages on {{day}}', {
-        day: formatDate(data.busiestDay, language, { day: 'numeric', month: 'long' }),
-      }),
-      caption: t('Your busiest day of the year.'),
+      headline: day,
+      caption:
+        data.busiestDayMessages && !lowVolume
+          ? t('{{total}} messages on your busiest day of the year.', {
+              total: formatNumber(data.busiestDayMessages),
+            })
+          : t('Your busiest day of the year.'),
     });
   }
 
-  const famousName = data.topStaff?.name || data.topContact?.name || data.topContact?.phone;
-  if (famousName) {
+  // Shown only inside Glific: these names never go on the shared card or post.
+  const beneficiaryName = data.topContact?.name || data.topContact?.phone;
+  const champions = [
+    data.topStaff?.name && {
+      label: t('Most active staff member: {{name}}', { name: data.topStaff.name }),
+      value: data.topStaff.messages,
+    },
+    beneficiaryName && {
+      label: t('Most engaged beneficiary: {{name}}', { name: beneficiaryName }),
+      value: data.topContact!.messages,
+    },
+  ].filter(Boolean) as { label: string; value: number }[];
+  if (champions.length) {
     slides.push({
       key: 'people',
       art: 'trophy',
       eyebrow: t('Hall of fame'),
-      headline: famousName,
-      caption: data.topStaff
-        ? t('Your team MVP, with {{total}} replies sent by hand.', { total: formatNumber(data.topStaff.messages) })
-        : t('Your most engaged contact, with {{total}} messages.', { total: formatNumber(data.topContact!.messages) }),
-      list:
-        data.topStaff && data.topContact
-          ? [
-              { label: t('Team MVP: {{name}}', { name: data.topStaff.name }), value: data.topStaff.messages },
-              {
-                label: t('Most engaged: {{name}}', { name: data.topContact.name || data.topContact.phone }),
-                value: data.topContact.messages,
-              },
-            ]
-          : undefined,
+      headline: t('Your champions'),
+      list: champions,
     });
   }
 
@@ -211,7 +217,7 @@ export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
       value: Math.max(100 - data.messagesPercentile, 1),
       prefix: t('Top'),
       suffix: '%',
-      headline: t('by messages sent this year'),
+      headline: t('by messages this year'),
       caption: t('You were busier than most of the Glific community.'),
     });
   }
@@ -220,7 +226,7 @@ export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
     key: 'outro',
     art: 'confetti',
     eyebrow: t('Thank you'),
-    headline: t('Here\u2019s to an even bigger {{year}}!', { year: data.year + 1 }),
+    headline: t('Here’s to an even bigger {{year}}!', { year: data.year + 1 }),
     caption: t('Every message was a chance to make a difference. Thank you for the work you do.'),
   });
 

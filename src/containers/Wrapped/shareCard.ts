@@ -1,7 +1,7 @@
 import { t } from 'i18next';
 import GlificLogo from 'assets/images/logo/Logo.svg';
 import { loadImage } from './loadImage';
-import { formatNumber, WrappedData } from './wrappedSlides';
+import { formatNumber, isLowVolume, WrappedData } from './wrappedSlides';
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
@@ -23,16 +23,16 @@ interface Stat {
   label: string;
 }
 
-// Only org-level totals go on the card: it is posted publicly, so no contact or staff names.
+// Only org-level totals go on the card: it is posted publicly, so no beneficiary or staff names or numbers.
 export const shareStats = (data: WrappedData, locale = 'en-IN'): Stat[] => {
   const stats: Stat[] = [];
-  if (data.contactsReached) {
-    stats.push({ value: formatNumber(data.contactsReached), label: t('people reached') });
-  } else if (data.newContacts) {
-    stats.push({ value: formatNumber(data.newContacts), label: t('new contacts') });
+  const lowVolume = isLowVolume(data);
+  if (data.contactsReached && !lowVolume) {
+    stats.push({ value: formatNumber(data.contactsReached), label: t('beneficiaries reached') });
   }
-  if (data.flowsStarted) stats.push({ value: formatNumber(data.flowsStarted), label: t('flow runs') });
-  if (data.hsm) stats.push({ value: formatNumber(data.hsm), label: t('templates sent') });
+  if (data.newContacts) stats.push({ value: formatNumber(data.newContacts), label: t('new beneficiaries') });
+  if (data.flowsStarted && !lowVolume) stats.push({ value: formatNumber(data.flowsStarted), label: t('flow runs') });
+  if (data.hsm && !lowVolume) stats.push({ value: formatNumber(data.hsm), label: t('broadcasts sent') });
   if (data.busiestMonth) {
     const [year, month] = data.busiestMonth.split('-').map(Number);
     stats.push({
@@ -44,10 +44,12 @@ export const shareStats = (data: WrappedData, locale = 'en-IN'): Stat[] => {
 };
 
 export const shareText = (data: WrappedData) =>
-  t('Our {{year}} on Glific: {{messages}} messages exchanged with our community. #GlificWrapped', {
-    year: data.year,
-    messages: formatNumber(data.messages),
-  });
+  isLowVolume(data)
+    ? t('Our {{year}} on Glific: our chatbot journey has begun! #GlificWrapped', { year: data.year })
+    : t('Our {{year}} on Glific: {{messages}} messages exchanged with our community. #GlificWrapped', {
+        year: data.year,
+        messages: formatNumber(data.messages),
+      });
 
 export const shareFileName = (data: WrappedData) => `glific-wrapped-${data.year}.png`;
 
@@ -89,16 +91,15 @@ const tag = (ctx: CanvasRenderingContext2D, text: string, x: number, y: number) 
   ctx.fillText(text, x + 16, y + 35);
 };
 
+// A ragged strip along the whole bottom edge, matching the slides.
 const tornStrip = (ctx: CanvasRenderingContext2D) => {
-  const points = [0, 40, 60, 22, 110, 42, 170, 18, 230, 36, 290, 14, 350, 34, 420, 10, 480, 30];
+  const top = HEIGHT - 80;
   ctx.save();
-  ctx.translate(-30, HEIGHT - 120);
-  ctx.rotate(-0.08);
   ctx.fillStyle = LIGHT_GREEN;
   ctx.beginPath();
-  ctx.moveTo(0, 200);
-  for (let index = 0; index < points.length; index += 2) ctx.lineTo(points[index], points[index + 1]);
-  ctx.lineTo(500, 200);
+  ctx.moveTo(0, HEIGHT);
+  for (let x = 0, step = 0; x <= WIDTH; x += 60, step += 1) ctx.lineTo(x, top + (step % 2 ? 0 : 22) + (step % 3) * 6);
+  ctx.lineTo(WIDTH, HEIGHT);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
@@ -142,11 +143,16 @@ const drawCard = (
 
   tag(ctx, t('Glific Wrapped'), innerLeft, CARD_TOP + 56);
 
-  const messages = formatNumber(data.messages);
-  fitText(ctx, messages, serif, 168, innerWidth);
-  ctx.fillText(messages, innerLeft - 6, CARD_TOP + 270);
+  // Low-volume orgs get a headline instead of a raw count.
+  const hero = isLowVolume(data) ? t('Our chatbot journey has begun!') : formatNumber(data.messages);
+  fitText(ctx, hero, serif, 168, innerWidth);
+  ctx.fillText(hero, innerLeft - 6, CARD_TOP + 270);
   ctx.font = sans(600)(34);
-  ctx.fillText(t('messages exchanged with our community'), innerLeft, CARD_TOP + 330);
+  ctx.fillText(
+    isLowVolume(data) ? t('Every conversation counts.') : t('messages exchanged with our community'),
+    innerLeft,
+    CARD_TOP + 330
+  );
 
   const stats = shareStats(data);
   const columnWidth = innerWidth / 2;
@@ -177,7 +183,7 @@ const drawCard = (
   ctx.fillStyle = INK;
   ctx.font = sans(600)(30);
   ctx.textAlign = 'right';
-  ctx.fillText('glific.org', WIDTH - innerLeft, HEIGHT - 90);
+  ctx.fillText('glific.org', WIDTH - innerLeft, HEIGHT - 124);
 };
 
 export const renderShareCard = async (data: WrappedData, organizationName?: string): Promise<Blob | null> => {
@@ -199,6 +205,15 @@ export const downloadBlob = (blob: Blob, fileName: string) => {
   link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
+
+// Like LinkedIn, WhatsApp links carry text only, so the card is downloaded first.
+export const whatsAppShareUrl = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+// The system share sheet (phones, some desktops) can send the image itself to WhatsApp, email and other apps.
+export const shareCardFile = (card: Blob, data: WrappedData) =>
+  new File([card], shareFileName(data), { type: 'image/png' });
+
+export const canShareFile = (file: File | null) => !!file && !!navigator.canShare?.({ files: [file] });
 
 // LinkedIn can't take an image through a link, so we save the card and open a prefilled post to attach it to.
 export const linkedInShareUrl = (text: string) =>
