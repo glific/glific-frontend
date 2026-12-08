@@ -145,7 +145,9 @@ const drawCard = (
     ctx.fillText('GLIFIC', innerLeft, 140);
   }
   const owner = (
-    organizationName ? t("{{name}}'s {{year}}", { name: organizationName, year: data.year }) : String(data.year)
+    organizationName
+      ? t("{{name}}'s {{year}}", { name: organizationName, year: data.year, interpolation: { escapeValue: false } })
+      : String(data.year)
   ).toUpperCase();
   ctx.textAlign = 'right';
   fitText(ctx, owner, sans(900), 40, innerWidth - 220);

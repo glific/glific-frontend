@@ -188,11 +188,14 @@ export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
   const beneficiaryName = data.topContact?.name || data.topContact?.phone;
   const champions = [
     data.topStaff?.name && {
-      label: t('Most active staff member: {{name}}', { name: data.topStaff.name }),
+      label: t('Most active staff member: {{name}}', {
+        name: data.topStaff.name,
+        interpolation: { escapeValue: false },
+      }),
       value: data.topStaff.messages,
     },
     beneficiaryName && {
-      label: t('Most engaged beneficiary: {{name}}', { name: beneficiaryName }),
+      label: t('Most engaged beneficiary: {{name}}', { name: beneficiaryName, interpolation: { escapeValue: false } }),
       value: data.topContact!.messages,
     },
   ].filter(Boolean) as { label: string; value: number }[];

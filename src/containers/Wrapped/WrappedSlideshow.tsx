@@ -58,10 +58,17 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
 
   // Render the card ahead of the click so the LinkedIn tab opens inside the click and isn't popup-blocked.
   useEffect(() => {
-    if (!open || card || cardFailed) return;
-    renderShareCard(data, readOrganizationName(), language).then((blob) =>
-      blob ? setCard(blob) : setCardFailed(true)
-    );
+    if (!open || card || cardFailed) return undefined;
+    // A render that finishes after the language changed is for the old language, so it's dropped.
+    let current = true;
+    renderShareCard(data, readOrganizationName(), language).then((blob) => {
+      if (!current) return;
+      if (blob) setCard(blob);
+      else setCardFailed(true);
+    });
+    return () => {
+      current = false;
+    };
   }, [open, card, cardFailed, data, language]);
 
   const download = () => {
@@ -116,7 +123,7 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
   const maxListValue = Math.max(...(slide.list?.map((item) => item.value) || [1]), 1);
   const organizationName = readOrganizationName();
   const owner = organizationName
-    ? t("{{name}}'s {{year}}", { name: organizationName, year: data.year })
+    ? t("{{name}}'s {{year}}", { name: organizationName, year: data.year, interpolation: { escapeValue: false } })
     : String(data.year);
 
   return (

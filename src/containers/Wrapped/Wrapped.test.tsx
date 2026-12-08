@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getWrappedQuery, statsOnlyWrappedData, wrappedData } from 'mocks/Wrapped';
 import { WrappedBanner } from './WrappedBanner';
 import { CountUp } from './CountUp';
+import { WrappedSlideshow } from './WrappedSlideshow';
 import { buildSlides, formatNumber, getWrappedYear } from './wrappedSlides';
 import { linkedInShareUrl, renderShareCard, shareStats, shareText, whatsAppShareUrl } from './shareCard';
 
@@ -185,6 +186,19 @@ describe('<WrappedBanner />', () => {
     fireEvent.click(screen.getByLabelText('Close'));
 
     await waitFor(() => expect(screen.queryByTestId('wrapped-slide')).not.toBeInTheDocument());
+  });
+
+  it('drops a card that finishes rendering after the slideshow is gone', async () => {
+    const setState = vi.spyOn(console, 'error');
+    const { unmount } = render(
+      <MockedProvider mocks={[]}>
+        <WrappedSlideshow open data={wrappedData} onClose={() => {}} />
+      </MockedProvider>
+    );
+    unmount();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(setState).not.toHaveBeenCalled();
+    setState.mockRestore();
   });
 
   it('closes the slideshow with the close button', async () => {
