@@ -15,7 +15,6 @@ export const wrappedData: WrappedData = {
   busiestMonthMessages: 24310,
   busiestDay: '2026-07-14',
   busiestDayMessages: 3120,
-  busiestHour: 19,
   contactsReached: 9100,
   contactsResponded: 6400,
   topFlows: [
@@ -30,7 +29,6 @@ export const wrappedData: WrappedData = {
 export const statsOnlyWrappedData: WrappedData = {
   ...wrappedData,
   messagesPercentile: 20,
-  busiestHour: 2,
   busiestMonth: null,
   busiestDay: null,
   busiestDayMessages: null,
@@ -44,5 +42,5 @@ export const statsOnlyWrappedData: WrappedData = {
 
 export const getWrappedQuery = (data: WrappedData = wrappedData, year = 2026) => ({
   request: { query: GET_WRAPPED, variables: { year } },
-  result: { data: { wrapped: { ...data, source: 'bigquery' } } },
+  result: { data: { wrapped: { ...data } } },
 });

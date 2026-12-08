@@ -3,7 +3,6 @@ import CloseIcon from '@mui/icons-material/Close';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import DownloadIcon from '@mui/icons-material/Download';
-import ShareIcon from '@mui/icons-material/Share';
 import { t } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { usePostHog } from '@posthog/react';
@@ -11,9 +10,11 @@ import { setNotification } from 'common/notification';
 import { getUserSession } from 'services/AuthService';
 import { IconButton } from 'components/UI/IconButton/IconButton';
 import { PopupDialog } from 'components/UI/PopupDialog/PopupDialog';
-import Menu from 'components/UI/Menu/Menu';
 import GlificLogo from 'assets/images/logo/Logo.svg';
 import { WrappedArt } from './WrappedArt';
+import { CountUp } from './CountUp';
+import { ShareMenu } from './ShareMenu';
+import { TornEdge } from './TornEdge';
 import {
   downloadBlob,
   linkedInShareUrl,
@@ -33,39 +34,6 @@ const readOrganizationName = (): string | undefined => {
   }
 };
 
-// A ragged paper edge, used on the cover and as a corner accent.
-const TornEdge = ({ className }: { className: string }) => (
-  <svg className={className} viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 38 L40 30 L70 42 L120 26 L160 36 L210 22 L250 40 L300 28 L340 44 L390 30 L430 38 L480 20 L530 36 L570 28 L620 46 L660 30 L710 38 L760 24 L800 40 L850 32 L900 46 L940 28 L990 36 L1040 22 L1080 40 L1130 30 L1200 38 L1200 120 L0 120 Z" />
-  </svg>
-);
-
-const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
-
-export const CountUp = ({ value }: { value: number }) => {
-  const [shown, setShown] = useState(() => (prefersReducedMotion() ? value : 0));
-
-  useEffect(() => {
-    if (prefersReducedMotion()) {
-      setShown(value);
-      return undefined;
-    }
-
-    let frame = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      // The first frame's timestamp can be a little before `start`.
-      const progress = Math.min(Math.max((now - start) / 1200, 0), 1);
-      setShown(Math.round(value * (1 - (1 - progress) ** 3)));
-      if (progress < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [value]);
-
-  return <>{formatNumber(shown)}</>;
-};
-
 interface WrappedSlideshowProps {
   open: boolean;
   data: WrappedData;
@@ -83,11 +51,18 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
   const [card, setCard] = useState<Blob | null>(null);
   const [cardFailed, setCardFailed] = useState(false);
 
+  useEffect(() => {
+    setCard(null);
+    setCardFailed(false);
+  }, [language]);
+
   // Render the card ahead of the click so the LinkedIn tab opens inside the click and isn't popup-blocked.
   useEffect(() => {
     if (!open || card || cardFailed) return;
-    renderShareCard(data, readOrganizationName()).then((blob) => (blob ? setCard(blob) : setCardFailed(true)));
-  }, [open, card, cardFailed, data]);
+    renderShareCard(data, readOrganizationName(), language).then((blob) =>
+      blob ? setCard(blob) : setCardFailed(true)
+    );
+  }, [open, card, cardFailed, data, language]);
 
   const download = () => {
     downloadBlob(card!, shareFileName(data));
@@ -101,7 +76,7 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
       downloadBlob(card, shareFileName(data));
       setNotification(t('Your Wrapped image is downloaded. Attach it to your post.'));
     }
-    const text = shareText(data);
+    const text = shareText(data, language);
     window.open(
       channel === 'linkedin' ? linkedInShareUrl(text) : whatsAppShareUrl(text),
       '_blank',
@@ -110,10 +85,20 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
     posthog?.capture('wrapped_shared', { year: data.year, channel });
   };
 
-  const shareMenu = [
-    { title: t('LinkedIn'), icon: <LinkedInIcon fontSize="small" />, onClick: () => shareByLink('linkedin') },
-    { title: t('WhatsApp'), icon: <WhatsAppIcon fontSize="small" />, onClick: () => shareByLink('whatsapp') },
-    ...(card ? [{ title: t('Download image'), icon: <DownloadIcon fontSize="small" />, onClick: download }] : []),
+  const shareOptions = [
+    {
+      label: t('LinkedIn'),
+      icon: <LinkedInIcon fontSize="small" aria-hidden="true" />,
+      onSelect: () => shareByLink('linkedin'),
+    },
+    {
+      label: t('WhatsApp'),
+      icon: <WhatsAppIcon fontSize="small" aria-hidden="true" />,
+      onSelect: () => shareByLink('whatsapp'),
+    },
+    ...(card
+      ? [{ label: t('Download image'), icon: <DownloadIcon fontSize="small" aria-hidden="true" />, onSelect: download }]
+      : []),
   ];
 
   useEffect(() => {
@@ -144,6 +129,9 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
       ariaLabel={t('Glific Wrapped')}
     >
       <div className={styles.Stage} data-testid="wrapped-slide">
+        <p className={styles.VisuallyHidden} aria-live="polite">
+          {t('Slide {{current}} of {{total}}', { current: index + 1, total: slides.length })}
+        </p>
         {slide.key === 'intro' ? (
           <div className={styles.Cover} key={slide.key}>
             <div className={styles.CoverBand} aria-hidden="true">
@@ -183,14 +171,17 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
               <p className={styles.Tag}>{slide.eyebrow}</p>
               <div className={styles.Body}>
                 <span className={styles.HeroArt}>
-                  <WrappedArt art={slide.art} hour={slide.hour} />
+                  <WrappedArt art={slide.art} />
                 </span>
                 <div className={styles.Content}>
-                  <h2 className={styles.HeroText}>
+                  <h2
+                    className={`${styles.HeroText} ${slide.value === undefined ? styles.HeroHeadline : ''}`}
+                    title={slide.value === undefined ? slide.headline : undefined}
+                  >
                     {slide.value !== undefined ? (
                       <>
                         {slide.prefix && <span className={styles.Affix}>{slide.prefix} </span>}
-                        <CountUp value={slide.value} />
+                        <CountUp value={slide.value} language={language} />
                         {slide.suffix && <span className={styles.Affix}>{slide.suffix}</span>}
                       </>
                     ) : (
@@ -213,7 +204,7 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
                           <span className={styles.ListBar}>
                             <span style={{ width: `${(item.value / maxListValue) * 100}%` }} />
                           </span>
-                          <span className={styles.ListValue}>{formatNumber(item.value)}</span>
+                          <span className={styles.ListValue}>{formatNumber(item.value, language)}</span>
                         </li>
                       ))}
                     </ol>
@@ -239,11 +230,7 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
               <button type="button" className={styles.RoundButton} onClick={previous} aria-label={t('Previous slide')}>
                 ←
               </button>
-              <Menu menus={shareMenu} placement="top">
-                <button type="button" className={styles.SharePill} disabled={!card && !cardFailed}>
-                  <ShareIcon fontSize="small" /> {t('Share')}
-                </button>
-              </Menu>
+              <ShareMenu options={shareOptions} disabled={!card && !cardFailed} />
               <button
                 type="button"
                 className={`${styles.RoundButton} ${styles.RoundButtonRing}`}

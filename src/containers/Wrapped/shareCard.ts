@@ -1,7 +1,7 @@
 import { t } from 'i18next';
 import GlificLogo from 'assets/images/logo/Logo.svg';
 import { loadImage } from './loadImage';
-import { formatNumber, isLowVolume, WrappedData } from './wrappedSlides';
+import { formatNumber, isLowVolume, toLocale, WrappedData } from './wrappedSlides';
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
@@ -24,31 +24,32 @@ interface Stat {
 }
 
 // Only org-level totals go on the card: it is posted publicly, so no beneficiary or staff names or numbers.
-export const shareStats = (data: WrappedData, locale = 'en-IN'): Stat[] => {
+export const shareStats = (data: WrappedData, language = 'en'): Stat[] => {
   const stats: Stat[] = [];
   const lowVolume = isLowVolume(data);
   if (data.contactsReached && !lowVolume) {
-    stats.push({ value: formatNumber(data.contactsReached), label: t('beneficiaries reached') });
+    stats.push({ value: formatNumber(data.contactsReached, language), label: t('beneficiaries reached') });
   }
-  if (data.newContacts) stats.push({ value: formatNumber(data.newContacts), label: t('new beneficiaries') });
-  if (data.flowsStarted && !lowVolume) stats.push({ value: formatNumber(data.flowsStarted), label: t('flow runs') });
-  if (data.hsm && !lowVolume) stats.push({ value: formatNumber(data.hsm), label: t('broadcasts sent') });
+  if (data.newContacts) stats.push({ value: formatNumber(data.newContacts, language), label: t('new beneficiaries') });
+  if (data.flowsStarted && !lowVolume)
+    stats.push({ value: formatNumber(data.flowsStarted, language), label: t('flow runs') });
+  if (data.hsm && !lowVolume) stats.push({ value: formatNumber(data.hsm, language), label: t('broadcasts sent') });
   if (data.busiestMonth) {
     const [year, month] = data.busiestMonth.split('-').map(Number);
     stats.push({
-      value: new Intl.DateTimeFormat(locale, { month: 'long' }).format(new Date(year, month - 1, 1)),
+      value: new Intl.DateTimeFormat(toLocale(language), { month: 'long' }).format(new Date(year, month - 1, 1)),
       label: t('biggest month'),
     });
   }
   return stats.slice(0, 4);
 };
 
-export const shareText = (data: WrappedData) =>
+export const shareText = (data: WrappedData, language = 'en') =>
   isLowVolume(data)
     ? t('Our {{year}} on Glific: our chatbot journey has begun! #GlificWrapped', { year: data.year })
     : t('Our {{year}} on Glific: {{messages}} messages exchanged with our community. #GlificWrapped', {
         year: data.year,
-        messages: formatNumber(data.messages),
+        messages: formatNumber(data.messages, language),
       });
 
 export const shareFileName = (data: WrappedData) => `glific-wrapped-${data.year}.png`;
@@ -66,6 +67,16 @@ const fitText = (
     fontSize -= 4;
     ctx.font = font(fontSize);
   }
+};
+
+// fitText stops shrinking at 20px, so anything still too wide is cut off with an ellipsis.
+const ellipsize = (ctx: CanvasRenderingContext2D, text: string, maxWidth: number) => {
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  let shortened = text;
+  while (shortened.length > 1 && ctx.measureText(`${shortened}\u2026`).width > maxWidth) {
+    shortened = shortened.slice(0, -1);
+  }
+  return `${shortened.trimEnd()}\u2026`;
 };
 
 const sans = (weight: number) => (size: number) => `${weight} ${size}px ${SANS}`;
@@ -109,7 +120,8 @@ const drawCard = (
   ctx: CanvasRenderingContext2D,
   data: WrappedData,
   logo: HTMLImageElement | null,
-  organizationName?: string
+  organizationName?: string,
+  language = 'en'
 ) => {
   const innerLeft = MARGIN + 56;
   const innerWidth = WIDTH - 2 * innerLeft;
@@ -138,13 +150,13 @@ const drawCard = (
   ).toUpperCase();
   ctx.textAlign = 'right';
   fitText(ctx, owner, sans(900), 40, innerWidth - 220);
-  ctx.fillText(owner, WIDTH - innerLeft, 140);
+  ctx.fillText(ellipsize(ctx, owner, innerWidth - 220), WIDTH - innerLeft, 140);
   ctx.textAlign = 'left';
 
   tag(ctx, t('Glific Wrapped'), innerLeft, CARD_TOP + 56);
 
   // Low-volume orgs get a headline instead of a raw count.
-  const hero = isLowVolume(data) ? t('Our chatbot journey has begun!') : formatNumber(data.messages);
+  const hero = isLowVolume(data) ? t('Our chatbot journey has begun!') : formatNumber(data.messages, language);
   fitText(ctx, hero, serif, 168, innerWidth);
   ctx.fillText(hero, innerLeft - 6, CARD_TOP + 270);
   ctx.font = sans(600)(34);
@@ -154,7 +166,7 @@ const drawCard = (
     CARD_TOP + 330
   );
 
-  const stats = shareStats(data);
+  const stats = shareStats(data, language);
   const columnWidth = innerWidth / 2;
   const rowTop = CARD_TOP + 400;
   dashedLine(ctx, MARGIN, rowTop, WIDTH - MARGIN, rowTop);
@@ -186,14 +198,18 @@ const drawCard = (
   ctx.fillText('glific.org', WIDTH - innerLeft, HEIGHT - 124);
 };
 
-export const renderShareCard = async (data: WrappedData, organizationName?: string): Promise<Blob | null> => {
+export const renderShareCard = async (
+  data: WrappedData,
+  organizationName?: string,
+  language = 'en'
+): Promise<Blob | null> => {
   const canvas = document.createElement('canvas');
   canvas.width = WIDTH;
   canvas.height = HEIGHT;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  drawCard(ctx, data, await loadImage(GlificLogo), organizationName);
+  drawCard(ctx, data, await loadImage(GlificLogo), organizationName, language);
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
 };
 

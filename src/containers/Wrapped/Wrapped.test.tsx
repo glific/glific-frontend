@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MockedProvider } from '@apollo/client/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { getWrappedQuery, statsOnlyWrappedData, wrappedData } from 'mocks/Wrapped';
 import { WrappedBanner } from './WrappedBanner';
-import { CountUp } from './WrappedSlideshow';
+import { CountUp } from './CountUp';
 import { buildSlides, formatNumber, getWrappedYear } from './wrappedSlides';
 import { linkedInShareUrl, renderShareCard, shareStats, shareText, whatsAppShareUrl } from './shareCard';
 
@@ -114,7 +114,6 @@ describe('wrappedSlides', () => {
       newContacts: 0,
       flowsStarted: 0,
       hsm: 0,
-      busiestHour: null,
     });
 
     expect(slides.map((slide) => slide.key)).toEqual(['intro', 'messages', 'outro']);
@@ -152,6 +151,7 @@ describe('<WrappedBanner />', () => {
 
     fireEvent.click(screen.getByText('Unwrap it'));
     expect(screen.getByText('Messages')).toBeInTheDocument();
+    expect(screen.getByText(/^Slide 2 of \d+$/)).toHaveAttribute('aria-live', 'polite');
     await waitFor(() => expect(screen.getByText(formatNumber(184230))).toBeInTheDocument());
 
     fireEvent.keyDown(screen.getByTestId('wrapped-slide'), { key: 'ArrowRight' });
@@ -198,18 +198,24 @@ describe('<WrappedBanner />', () => {
     await waitFor(() => expect(screen.queryByTestId('wrapped-slide')).not.toBeInTheDocument());
   });
 
-  it('stays hidden once dismissed', async () => {
+  it('stays hidden once dismissed, for that organization only', async () => {
+    localStorage.setItem('glific_user', JSON.stringify({ organization: { id: '7', name: 'Sunrise' } }));
     const { unmount } = renderBanner();
 
     await waitFor(() => expect(screen.getByTestId('wrapped-banner')).toBeInTheDocument());
     fireEvent.click(screen.getByLabelText('Dismiss'));
 
     expect(screen.queryByTestId('wrapped-banner')).not.toBeInTheDocument();
-    expect(localStorage.getItem('glific_wrapped_dismissed_2026')).toBe('true');
+    expect(localStorage.getItem('glific_wrapped_dismissed_7_2026')).toBe('true');
 
     unmount();
     renderBanner([]);
     expect(screen.queryByTestId('wrapped-banner')).not.toBeInTheDocument();
+    cleanup();
+
+    localStorage.setItem('glific_user', JSON.stringify({ organization: { id: '8', name: 'Other' } }));
+    renderBanner();
+    await waitFor(() => expect(screen.getByTestId('wrapped-banner')).toBeInTheDocument());
   });
 
   it('stays hidden for an organization with no messages', async () => {
@@ -283,6 +289,27 @@ describe('share card', () => {
     const lowVolume = { ...wrappedData, messages: 300 };
     expect(shareStats(lowVolume).map((stat) => stat.label)).toEqual(['new beneficiaries', 'biggest month']);
     expect(shareText(lowVolume)).toBe('Our 2026 on Glific: our chatbot journey has begun! #GlificWrapped');
+  });
+
+  it('formats numbers and months in the app language', () => {
+    expect(formatNumber(184230, 'hi')).toBe(new Intl.NumberFormat('hi-IN').format(184230));
+    expect(formatNumber(184230)).toBe(new Intl.NumberFormat('en-IN').format(184230));
+    const hindi = shareStats({ ...wrappedData, contactsReached: null, flowsStarted: 0 }, 'hi');
+    expect(hindi[2].value).toBe(new Intl.DateTimeFormat('hi-IN', { month: 'long' }).format(new Date(2026, 6, 1)));
+  });
+
+  it('cuts a long organization name short on the card', async () => {
+    const fillText = vi.fn();
+    const measureText = (text: string) => ({ width: text.length * 30 });
+    mockCanvas(
+      new Proxy(
+        { fillText, measureText },
+        { get: (target: any, key) => target[key] ?? (() => ({ width: 100 })), set: () => true }
+      )
+    );
+    await renderShareCard(wrappedData, 'The Very Long Name Of A Community Health Foundation');
+    const owner = fillText.mock.calls.map(([text]) => text).find((text) => text.includes('THE VERY'));
+    expect(owner).toMatch(/\u2026$/);
   });
 
   it('builds prefilled LinkedIn and WhatsApp posts', () => {

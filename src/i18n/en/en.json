@@ -1315,5 +1315,6 @@
   "{{total}} messages in your busiest month.": "{{total}} messages in your busiest month.",
   "{{total}} messages on your busiest day of the year.": "{{total}} messages on your busiest day of the year.",
   "{{total}} new beneficiaries joined you this year.": "{{total}} new beneficiaries joined you this year.",
-  "Download image": "Download image"
+  "Download image": "Download image",
+  "Slide {{current}} of {{total}}": "Slide {{current}} of {{total}}"
 }

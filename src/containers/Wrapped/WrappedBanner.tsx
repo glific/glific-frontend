@@ -5,11 +5,21 @@ import { IconButton } from 'components/UI/IconButton/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
 import { t } from 'i18next';
 import { GET_WRAPPED } from 'graphql/queries/Wrapped';
+import { getUserSession } from 'services/AuthService';
 import { WrappedSlideshow } from './WrappedSlideshow';
 import { getWrappedYear } from './wrappedSlides';
 import styles from './Wrapped.module.css';
 
-const dismissedKey = (year: number) => `glific_wrapped_dismissed_${year}`;
+// Per organization, since one browser can be used for several.
+const dismissedKey = (year: number) => {
+  let organizationId: string | number = 'unknown';
+  try {
+    organizationId = getUserSession('organizationId') ?? organizationId;
+  } catch {
+    // Storage is blocked; dismissal falls back to a shared key.
+  }
+  return `glific_wrapped_dismissed_${organizationId}_${year}`;
+};
 
 const readDismissed = (year: number | null) => {
   if (!year) return true;

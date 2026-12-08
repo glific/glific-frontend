@@ -14,7 +14,6 @@ export interface WrappedData {
   busiestMonthMessages: number | null;
   busiestDay: string | null;
   busiestDayMessages: number | null;
-  busiestHour: number | null;
   contactsReached: number | null;
   contactsResponded: number | null;
   topFlows: { id: string; name: string; contacts: number; messages: number }[] | null;
@@ -23,7 +22,7 @@ export interface WrappedData {
   topStaff: { name: string; messages: number } | null;
 }
 
-export type SlideArt = 'confetti' | 'bubbles' | 'people' | 'path' | 'megaphone' | 'clock' | 'trophy' | 'podium';
+export type SlideArt = 'confetti' | 'bubbles' | 'people' | 'path' | 'megaphone' | 'calendar' | 'trophy' | 'podium';
 
 export interface Slide {
   key: string;
@@ -35,7 +34,6 @@ export interface Slide {
   headline: string;
   caption?: string;
   list?: { label: string; value: number }[];
-  hour?: number;
 }
 
 // Wrapped is shown in December for the current year and in January for the year just ended.
@@ -46,15 +44,15 @@ export const getWrappedYear = (now: Date = new Date()): number | null => {
   return null;
 };
 
-export const formatNumber = (value: number) => new Intl.NumberFormat().format(value);
+// Numbers and dates both follow the app's language, not the browser's.
+export const toLocale = (language = 'en') => (language.startsWith('hi') ? 'hi-IN' : 'en-IN');
+
+export const formatNumber = (value: number, language = 'en') => new Intl.NumberFormat(toLocale(language)).format(value);
 
 // Below this, raw counts can feel small, so the slides celebrate the start instead of showing numbers.
 export const LOW_VOLUME_MESSAGES = 1000;
 
 export const isLowVolume = (data: WrappedData) => data.messages < LOW_VOLUME_MESSAGES;
-
-// Day.js has no Hindi locale loaded, so dates use Intl in the app's language.
-const toLocale = (language: string) => (language.startsWith('hi') ? 'hi-IN' : 'en-IN');
 
 const formatDate = (date: string, language: string, options: Intl.DateTimeFormatOptions) => {
   const [year, month, day] = date.split('-').map(Number);
@@ -96,7 +94,7 @@ export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
   }
 
   const newBeneficiaries = data.newContacts
-    ? t('{{total}} new beneficiaries joined you this year.', { total: formatNumber(data.newContacts) })
+    ? t('{{total}} new beneficiaries joined you this year.', { total: formatNumber(data.newContacts, language) })
     : undefined;
   if (data.contactsReached) {
     slides.push({
@@ -124,7 +122,7 @@ export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
       art: 'path',
       eyebrow: t('Top flow'),
       headline: topFlow.name,
-      caption: t('reached {{total}} beneficiaries', { total: formatNumber(topFlow.contacts) }),
+      caption: t('reached {{total}} beneficiaries', { total: formatNumber(topFlow.contacts, language) }),
       list: data.topFlows!.map((flow) => ({ label: flow.name, value: flow.contacts })),
     });
   } else if (data.flowsStarted && !lowVolume) {
@@ -134,7 +132,7 @@ export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
       eyebrow: t('Flows'),
       value: data.flowsStarted,
       headline: t('flow runs kicked off'),
-      caption: t('{{total}} made it all the way to the end.', { total: formatNumber(data.flowsCompleted) }),
+      caption: t('{{total}} made it all the way to the end.', { total: formatNumber(data.flowsCompleted, language) }),
     });
   }
 
@@ -145,7 +143,7 @@ export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
       art: 'megaphone',
       eyebrow: t('Most sent broadcast'),
       headline: topTemplate.label!,
-      caption: t('sent {{total}} times', { total: formatNumber(topTemplate.sends) }),
+      caption: t('sent {{total}} times', { total: formatNumber(topTemplate.sends, language) }),
     });
   } else if (data.hsm && !lowVolume) {
     slides.push({
@@ -161,12 +159,12 @@ export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
     const month = formatDate(data.busiestMonth, language, { month: 'long' });
     slides.push({
       key: 'month',
-      art: 'clock',
+      art: 'calendar',
       eyebrow: t('Biggest month'),
       headline: month,
       caption:
         data.busiestMonthMessages && !lowVolume
-          ? t('{{total}} messages in your busiest month.', { total: formatNumber(data.busiestMonthMessages) })
+          ? t('{{total}} messages in your busiest month.', { total: formatNumber(data.busiestMonthMessages, language) })
           : t('{{month}} was your busiest month.', { month }),
     });
   }
@@ -181,7 +179,7 @@ export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
       caption:
         data.busiestDayMessages && !lowVolume
           ? t('{{total}} messages on your busiest day of the year.', {
-              total: formatNumber(data.busiestDayMessages),
+              total: formatNumber(data.busiestDayMessages, language),
             })
           : t('Your busiest day of the year.'),
     });

@@ -4,7 +4,6 @@ export const GET_WRAPPED = gql`
   query wrapped($year: Int) {
     wrapped(year: $year) {
       year
-      source
       messages
       inbound
       outbound
@@ -17,7 +16,6 @@ export const GET_WRAPPED = gql`
       busiestMonthMessages
       busiestDay
       busiestDayMessages
-      busiestHour
       contactsReached
       contactsResponded
       topFlows {
