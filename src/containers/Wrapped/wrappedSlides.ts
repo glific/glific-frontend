@@ -15,8 +15,7 @@ export interface WrappedData {
   busiestDay: string | null;
   busiestDayMessages: number | null;
   contactsReached: number | null;
-  contactsResponded: number | null;
-  topFlows: { id: string; name: string; contacts: number; messages: number }[] | null;
+  topFlows: { name: string; contacts: number }[] | null;
   topTemplates: { label: string | null; sends: number }[] | null;
   topContact: { name: string | null; phone: string; messages: number } | null;
   topStaff: { name: string; messages: number } | null;
@@ -50,7 +49,7 @@ export const toLocale = (language = 'en') => (language.startsWith('hi') ? 'hi-IN
 export const formatNumber = (value: number, language = 'en') => new Intl.NumberFormat(toLocale(language)).format(value);
 
 // Below this, raw counts can feel small, so the slides celebrate the start instead of showing numbers.
-export const LOW_VOLUME_MESSAGES = 1000;
+const LOW_VOLUME_MESSAGES = 1000;
 
 export const isLowVolume = (data: WrappedData) => data.messages < LOW_VOLUME_MESSAGES;
 

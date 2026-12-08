@@ -196,7 +196,7 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
                     <ol className={styles.List}>
                       {slide.list.map((item, position) => (
                         <li
-                          key={item.label}
+                          key={`${position}-${item.label}`}
                           className={styles.ListItem}
                           style={{ animationDelay: `${position * 0.12}s` }}
                         >

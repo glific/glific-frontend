@@ -17,12 +17,9 @@ export const GET_WRAPPED = gql`
       busiestDay
       busiestDayMessages
       contactsReached
-      contactsResponded
       topFlows {
-        id
         name
         contacts
-        messages
       }
       topTemplates {
         label

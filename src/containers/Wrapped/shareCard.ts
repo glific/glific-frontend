@@ -8,7 +8,6 @@ const HEIGHT = 1350;
 const PAPER = '#f3f4ee';
 const CARD = '#fbfcf8';
 const INK = '#073f24';
-const BRAND = '#119656';
 const LIGHT_GREEN = '#5fd39a';
 const MINT = '#c6ecd6';
 const LINE = '#cfd6cd';
