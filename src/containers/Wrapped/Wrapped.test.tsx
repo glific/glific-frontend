@@ -5,7 +5,7 @@ import { getWrappedQuery, statsOnlyWrappedData, wrappedData } from 'mocks/Wrappe
 import { WrappedBanner } from './WrappedBanner';
 import { CountUp } from './WrappedSlideshow';
 import { buildSlides, formatNumber, getWrappedYear } from './wrappedSlides';
-import { canShareFile, linkedInShareUrl, renderShareCard, shareStats, shareText, whatsAppShareUrl } from './shareCard';
+import { linkedInShareUrl, renderShareCard, shareStats, shareText, whatsAppShareUrl } from './shareCard';
 
 const logo = { width: 309, height: 188 };
 const loadImageMock = vi.fn(() => Promise.resolve(logo as HTMLImageElement | null));
@@ -291,15 +291,6 @@ describe('share card', () => {
     expect(whatsAppShareUrl('hi there')).toBe('https://wa.me/?text=hi%20there');
   });
 
-  it('checks whether the system share sheet can take the image', () => {
-    expect(canShareFile(null)).toBe(false);
-    const file = new File(['png'], 'card.png');
-    expect(canShareFile(file)).toBe(false);
-    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
-    expect(canShareFile(file)).toBe(true);
-    delete (navigator as any).canShare;
-  });
-
   it('draws a low-volume card without counts', async () => {
     const fillText = vi.fn();
     mockCanvas(
@@ -357,7 +348,6 @@ describe('share card', () => {
     await waitFor(() => expect(screen.getByText('Share')).not.toBeDisabled());
     expect(screen.queryByText('Download')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Share'));
-    expect(screen.queryByText('Download image')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('LinkedIn'));
     expect(click).not.toHaveBeenCalled();
     expect(open).toHaveBeenCalledWith(expect.stringContaining('linkedin.com'), '_blank', 'noopener,noreferrer');
@@ -397,35 +387,7 @@ describe('share card', () => {
     fireEvent.click(screen.getByText('WhatsApp'));
     expect(click).toHaveBeenCalledTimes(3);
     expect(open).toHaveBeenCalledWith(expect.stringContaining('wa.me'), '_blank', 'noopener,noreferrer');
-
-    fireEvent.click(screen.getByText('Share'));
-    fireEvent.click(screen.getByText('Download image'));
-    expect(click).toHaveBeenCalledTimes(4);
-    vi.useRealTimers();
-  });
-
-  it('offers the system share sheet when the browser supports it', async () => {
-    mockCanvas();
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date(2026, 11, 10));
-    window.matchMedia = vi.fn().mockReturnValue({ matches: true }) as any;
-    const share = vi.fn(() => Promise.resolve());
-    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
-    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
-
-    renderBanner();
-    await waitFor(() => expect(screen.getByTestId('wrapped-banner')).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('button', { name: /See your Wrapped/ }));
-    await waitFor(() => expect(screen.getByTestId('wrapped-slide')).toBeInTheDocument());
-    fireEvent.click(screen.getByText('Unwrap it'));
-
-    await waitFor(() => expect(screen.getByText('Share')).not.toBeDisabled());
-    fireEvent.click(screen.getByText('Share'));
-    fireEvent.click(screen.getByText('More apps'));
-    expect(share).toHaveBeenCalledWith(expect.objectContaining({ files: [expect.any(File)] }));
-
-    delete (navigator as any).canShare;
-    delete (navigator as any).share;
+    expect(screen.queryByText('More apps')).not.toBeInTheDocument();
     vi.useRealTimers();
   });
 });

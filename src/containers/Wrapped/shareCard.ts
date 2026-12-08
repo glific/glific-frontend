@@ -209,12 +209,6 @@ export const downloadBlob = (blob: Blob, fileName: string) => {
 // Like LinkedIn, WhatsApp links carry text only, so the card is downloaded first.
 export const whatsAppShareUrl = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
-// The system share sheet (phones, some desktops) can send the image itself to WhatsApp, email and other apps.
-export const shareCardFile = (card: Blob, data: WrappedData) =>
-  new File([card], shareFileName(data), { type: 'image/png' });
-
-export const canShareFile = (file: File | null) => !!file && !!navigator.canShare?.({ files: [file] });
-
 // LinkedIn can't take an image through a link, so we save the card and open a prefilled post to attach it to.
 export const linkedInShareUrl = (text: string) =>
   `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;

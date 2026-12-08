@@ -3,7 +3,6 @@ import CloseIcon from '@mui/icons-material/Close';
 import LinkedInIcon from '@mui/icons-material/LinkedIn';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import ShareIcon from '@mui/icons-material/Share';
-import DownloadIcon from '@mui/icons-material/Download';
 import { t } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { usePostHog } from '@posthog/react';
@@ -15,11 +14,9 @@ import Menu from 'components/UI/Menu/Menu';
 import GlificLogo from 'assets/images/logo/Logo.svg';
 import { WrappedArt } from './WrappedArt';
 import {
-  canShareFile,
   downloadBlob,
   linkedInShareUrl,
   renderShareCard,
-  shareCardFile,
   shareFileName,
   shareText,
   whatsAppShareUrl,
@@ -112,19 +109,9 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
     posthog?.capture('wrapped_shared', { year: data.year, channel });
   };
 
-  const shareFile = card ? shareCardFile(card, data) : null;
-  const shareNatively = () => {
-    navigator.share({ files: [shareFile!], text: shareText(data) }).catch(() => {});
-    posthog?.capture('wrapped_shared', { year: data.year, channel: 'native' });
-  };
-
   const shareMenu = [
     { title: t('LinkedIn'), icon: <LinkedInIcon fontSize="small" />, onClick: () => shareByLink('linkedin') },
     { title: t('WhatsApp'), icon: <WhatsAppIcon fontSize="small" />, onClick: () => shareByLink('whatsapp') },
-    ...(canShareFile(shareFile)
-      ? [{ title: t('More apps'), icon: <ShareIcon fontSize="small" />, onClick: shareNatively }]
-      : []),
-    ...(card ? [{ title: t('Download image'), icon: <DownloadIcon fontSize="small" />, onClick: download }] : []),
   ];
 
   useEffect(() => {
