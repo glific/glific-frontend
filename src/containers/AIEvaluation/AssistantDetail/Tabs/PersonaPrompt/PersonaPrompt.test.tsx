@@ -13,9 +13,11 @@ import {
 } from '../../assistantModels';
 import PersonaPrompt from './PersonaPrompt';
 
-// the model field opens a grouped menu — open it, then click the option
+// the model field opens a grouped menu with the deprecated group hidden — open it, show that group, then click the option
 const pickModel = (label: string) => {
   fireEvent.click(screen.getByTestId('modelSelect'));
+  const deprecatedGroup = screen.queryByTestId('group-Deprecated');
+  if (deprecatedGroup && !screen.queryByTestId(`modelOption-${label}`)) fireEvent.click(deprecatedGroup);
   fireEvent.click(screen.getByTestId(`modelOption-${label}`));
 };
 
@@ -252,10 +254,12 @@ describe('the model menu', () => {
 
     expect(screen.getByTestId('group-Recommended')).toBeInTheDocument();
     expect(screen.getByTestId('group-All models')).toBeInTheDocument();
-    expect(screen.getByTestId('group-Deprecated')).toBeInTheDocument();
+    expect(screen.getByTestId('group-Deprecated')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByTestId('modelOption-gpt-4o')).not.toBeInTheDocument();
 
     // the badge rides along with the option it belongs to
     expect(screen.getByTestId('modelOption-gpt-5.6-luna')).toHaveTextContent('Best value');
+    fireEvent.click(screen.getByTestId('group-Deprecated'));
     expect(screen.getByTestId('modelOption-gpt-4o')).toHaveTextContent('Deprecated');
     // a model the server gave no badge is listed on its own
     expect(screen.getByTestId('modelOption-gpt-5')).toHaveTextContent('gpt-5');

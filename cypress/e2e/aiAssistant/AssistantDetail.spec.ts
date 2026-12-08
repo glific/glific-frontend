@@ -19,6 +19,7 @@ import {
   openAssistant,
   openAssistantPage,
   openTab,
+  selectDeprecatedVersion,
   selectVersion,
   stubAssistantApi,
 } from '../../utils/assistant-detail';
@@ -100,7 +101,7 @@ describe('versions that are not ready', () => {
 
   it('shows a version on a deprecated model as view only, and copies it into a new draft', () => {
     openAssistant({ models: DEPRECATED_MODELS, versions: DEPRECATED_VERSIONS });
-    selectVersion('2.1');
+    selectDeprecatedVersion('2.1');
 
     cy.get('[data-testid="deprecatedVersionBanner"]').should('contain', 'gpt-4o');
     cy.get('[data-testid="versionPill"]').should('contain', 'Deprecated');

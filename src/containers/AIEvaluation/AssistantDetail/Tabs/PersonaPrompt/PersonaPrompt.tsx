@@ -176,6 +176,7 @@ export const PersonaPrompt = ({
             )}
           </>
         }
+        groups={[{ id: t('Deprecated'), label: t('Deprecated'), collapsible: true, defaultCollapsed: true }]}
         options={modelOptions}
       />
       {readOnly && (

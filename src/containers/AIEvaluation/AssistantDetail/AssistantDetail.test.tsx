@@ -2749,6 +2749,7 @@ describe('a version on a deprecated model', () => {
 
   const openOldVersion = async () => {
     fireEvent.click(await screen.findByTestId('versionPill'));
+    fireEvent.click(screen.getByTestId('group-deprecated'));
     fireEvent.click(screen.getByTestId('versionOption-1.0'));
     return screen.findByTestId('deprecatedVersionBanner');
   };
@@ -2759,6 +2760,9 @@ describe('a version on a deprecated model', () => {
     fireEvent.click(await screen.findByTestId('versionPill'));
 
     expect(screen.getByTestId('group-deprecated')).toHaveTextContent('Deprecated · 1');
+    expect(screen.queryByTestId('versionOption-1.0')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('group-deprecated'));
     expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('Deprecated');
     expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('Deprecated');
   });
@@ -2858,6 +2862,7 @@ describe('a version the server stamped deprecated', () => {
 
   const openStampedVersion = async () => {
     fireEvent.click(await screen.findByTestId('versionPill'));
+    fireEvent.click(screen.getByTestId('group-deprecated'));
     fireEvent.click(screen.getByTestId('versionOption-1.0'));
     return screen.findByTestId('deprecatedVersionBanner');
   };
@@ -2868,6 +2873,7 @@ describe('a version the server stamped deprecated', () => {
     fireEvent.click(await screen.findByTestId('versionPill'));
 
     expect(screen.getByTestId('group-deprecated')).toHaveTextContent('Deprecated · 1');
+    fireEvent.click(screen.getByTestId('group-deprecated'));
     expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('gpt-5.4 (retired)');
     expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('Deprecated');
   });
@@ -2986,6 +2992,7 @@ test('the live version named in the version bar opens it', async () => {
   ]);
 
   fireEvent.click(await screen.findByTestId('versionPill'));
+  fireEvent.click(screen.getByTestId('group-deprecated'));
   fireEvent.click(screen.getByTestId('versionOption-1.0'));
   await screen.findByTestId('deprecatedModelNote');
 

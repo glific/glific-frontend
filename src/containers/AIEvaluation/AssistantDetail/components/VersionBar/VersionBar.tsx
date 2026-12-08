@@ -235,6 +235,7 @@ export const VersionBar = ({
                 icon: <Inventory2OutlinedIcon />,
                 subtitle: t('Versions with retired models · view only'),
                 collapsible: true,
+                defaultCollapsed: true,
               },
             ]}
             onSelect={(option: SelectMenuOption) => onSelectVersion(option.id)}

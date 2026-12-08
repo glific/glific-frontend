@@ -48,14 +48,23 @@ const renderBar = (props: Partial<Parameters<typeof VersionBar>[0]> = {}) =>
 
 const openMenu = () => fireEvent.click(screen.getByTestId('versionPill'));
 
-test('lists deprecated versions after the usable ones, under a counted heading', () => {
+// the deprecated section starts hidden; open it to reach its rows
+const openMenuWithDeprecated = () => {
+  openMenu();
+  fireEvent.click(screen.getByTestId('group-deprecated'));
+};
+
+test('lists deprecated versions after the usable ones, under a counted heading that starts hidden', () => {
   renderBar();
   openMenu();
 
   const group = screen.getByTestId('group-deprecated');
   expect(group).toHaveTextContent('Deprecated · 3');
   expect(group).toHaveTextContent('Versions with retired models · view only');
-  expect(group).toHaveAttribute('aria-expanded', 'true');
+  expect(group).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByTestId('versionOption-3.1')).not.toBeInTheDocument();
+
+  fireEvent.click(group);
 
   const rows = screen.getAllByRole('menuitem').map((row) => row.getAttribute('data-testid'));
   expect(rows).toEqual([
@@ -68,25 +77,28 @@ test('lists deprecated versions after the usable ones, under a counted heading',
   ]);
 });
 
-test('the deprecated section hides and shows again, staying open', () => {
+test('the deprecated section shows and hides again, staying open', () => {
   renderBar();
   openMenu();
+
+  expect(screen.queryByTestId('versionOption-3.1')).not.toBeInTheDocument();
+  expect(screen.getByTestId('groupToggle-deprecated')).toHaveTextContent('Show');
+
+  fireEvent.click(screen.getByTestId('group-deprecated'));
+
+  expect(screen.getByTestId('versionOption-3.1')).toBeInTheDocument();
+  expect(screen.getByTestId('groupToggle-deprecated')).toHaveTextContent('Hide');
 
   fireEvent.click(screen.getByTestId('group-deprecated'));
 
   expect(screen.queryByTestId('versionOption-3.1')).not.toBeInTheDocument();
   expect(screen.getByTestId('groupToggle-deprecated')).toHaveTextContent('Show');
   expect(screen.getByTestId('group-deprecated')).toHaveTextContent('Deprecated · 3');
-
-  fireEvent.click(screen.getByTestId('group-deprecated'));
-
-  expect(screen.getByTestId('versionOption-3.1')).toBeInTheDocument();
-  expect(screen.getByTestId('groupToggle-deprecated')).toHaveTextContent('Hide');
 });
 
 test('a deprecated row says when it was live, or that it never was', () => {
   renderBar();
-  openMenu();
+  openMenuWithDeprecated();
 
   expect(screen.getByTestId('versionOption-3.1')).toHaveTextContent('gpt-4o (retired) · Reworded greeting · draft');
   // 3.0 stopped being live when publishing created 4.0, the lowest major above it
@@ -123,7 +135,7 @@ test('usable rows carry model, description, when and how many evaluations', () =
 
 test('deprecated rows count evaluations in short form', () => {
   renderBar({ versionEvaluationCounts: { 'v3.1': 1, 'v3.0': 2 } });
-  openMenu();
+  openMenuWithDeprecated();
 
   expect(screen.getByTestId('versionOption-3.1')).toHaveTextContent(/draft · 1 eval$/);
   expect(screen.getByTestId('versionOption-3.0')).toHaveTextContent(/2026 · 2 evals$/);
@@ -134,7 +146,7 @@ test('a failed or unfinished major never claims it was live', () => {
   const failed = assistantVersion(2, 0, { ...retired, status: 'failed', insertedAt: '2026-11-02T10:00:00Z' });
   const building = assistantVersion(3, 0, { ...retired, status: 'in_progress', insertedAt: '2026-11-10T10:00:00Z' });
   renderBar({ versions: [live, building, failed] });
-  openMenu();
+  openMenuWithDeprecated();
 
   expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('live until');
   expect(screen.getByTestId('versionOption-2.0')).toHaveTextContent(/gpt-4o \(retired\)$/);
@@ -145,7 +157,7 @@ test('a major that failed to publish does not end the one before it', () => {
   const previous = assistantVersion(1, 0, { ...retired, insertedAt: '2026-11-01T10:00:00Z' });
   const failed = assistantVersion(2, 0, { status: 'failed', insertedAt: '2026-11-02T10:00:00Z' });
   renderBar({ versions: [live, failed, previous] });
-  openMenu();
+  openMenuWithDeprecated();
 
   expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('live until 28 Nov 2026');
 });
@@ -162,7 +174,6 @@ test('the live and the open version stay in the main list even when deprecated',
   openMenu();
 
   expect(screen.getByTestId('group-deprecated')).toHaveTextContent('Deprecated · 1');
-  fireEvent.click(screen.getByTestId('group-deprecated'));
 
   const rows = screen.getAllByRole('menuitem').map((row) => row.getAttribute('data-testid'));
   expect(rows).toEqual(['versionOption-1.1', 'versionOption-1.0', 'group-deprecated']);
@@ -183,7 +194,7 @@ test('a retired version is labelled retired, a deprecated model deprecated', () 
   expect(screen.getByTestId('deprecatedPill-2.0')).toHaveTextContent('Retired');
   expect(screen.getByTestId('deprecatedModelNote')).toHaveTextContent(/^retired$/);
 
-  openMenu();
+  openMenuWithDeprecated();
   expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('Deprecated');
   expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('gpt-4o (deprecated)');
   expect(screen.getByTestId('versionOption-1.0')).not.toHaveTextContent('retired');
@@ -192,7 +203,7 @@ test('a retired version is labelled retired, a deprecated model deprecated', () 
 test('the live-until date follows the language the app is shown in', () => {
   i18n.language = 'hi-IN';
   renderBar();
-  openMenu();
+  openMenuWithDeprecated();
 
   expect(screen.getByTestId('versionOption-3.0')).toHaveTextContent('live until 28 नव. 2026');
 });
