@@ -25,10 +25,12 @@ const renderBanner = (mocks = [getWrappedQuery()]) =>
   );
 
 describe('wrappedSlides', () => {
-  it('shows Wrapped in December and January only', () => {
+  it('shows Wrapped from 2 December to the end of January', () => {
     expect(getWrappedYear(new Date(2026, 11, 4))).toBe(2026);
     expect(getWrappedYear(new Date(2027, 0, 20))).toBe(2026);
     expect(getWrappedYear(new Date(2026, 5, 1))).toBeNull();
+    expect(getWrappedYear(new Date(2026, 11, 1))).toBeNull();
+    expect(getWrappedYear(new Date(2026, 11, 2))).toBe(2026);
   });
 
   it('formats dates in the app language', () => {
@@ -386,7 +388,7 @@ describe('share card', () => {
       fireEvent.click(screen.getByLabelText('Next slide'));
     }
 
-    await waitFor(() => expect(screen.getByText('Share')).not.toBeDisabled());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Share' })).not.toBeDisabled());
     expect(screen.queryByText('Download')).not.toBeInTheDocument();
     fireEvent.click(screen.getByText('Share'));
     expect(screen.queryByText('Download image')).not.toBeInTheDocument();

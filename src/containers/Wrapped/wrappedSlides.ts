@@ -35,10 +35,11 @@ export interface Slide {
   list?: { label: string; value: number }[];
 }
 
-// Wrapped is shown in December for the current year and in January for the year just ended.
+// A year covers 1 January to 30 November and is final from 2 December, so Wrapped is shown from
+// then until the end of January.
 export const getWrappedYear = (now: Date = new Date()): number | null => {
   const month = now.getMonth();
-  if (month === 11) return now.getFullYear();
+  if (month === 11) return now.getDate() >= 2 ? now.getFullYear() : null;
   if (month === 0) return now.getFullYear() - 1;
   return null;
 };
