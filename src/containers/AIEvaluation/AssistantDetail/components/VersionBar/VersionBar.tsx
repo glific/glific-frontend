@@ -155,20 +155,13 @@ export const VersionBar = ({
     return timestamp ? `${when} ${localDate(timestamp).fromNow()}` : '';
   };
 
-  // a version the migration script made says which version it came from, before the colon of its description
-  const systemNote = (version: AssistantVersion) => version.description?.match(/^Updated by System[^:]*/)?.[0] ?? '';
+  // only a description the migration script wrote is shown; users' own descriptions stay out of the row
+  const systemNote = (version: AssistantVersion) =>
+    /^Updated by system from Version /i.test(version.description ?? '') ? version.description : '';
 
-  const deprecationReason = (version: AssistantVersion) => {
-    if (version.deprecationReason) return version.deprecationReason;
-    return versionLock(version) === 'deprecatedModel'
-      ? t('{{model}} is deprecated', { model: version.model })
-      : t('Deprecated');
-  };
-
+  // the Deprecated pill already marks the row, so only a stamped reason adds text, and it replaces the system note
   const versionMeta = (version: AssistantVersion) =>
-    [systemNote(version), isDeprecated(version) && deprecationReason(version), savedWhen(version)]
-      .filter(Boolean)
-      .join(' · ');
+    [version.deprecationReason || systemNote(version), savedWhen(version)].filter(Boolean).join(' · ');
 
   return (
     <div className={styles.VersionBar} data-testid="versionBar">

@@ -2877,7 +2877,7 @@ describe('a version the server stamped deprecated', () => {
     ...version(1, false),
     prompt: 'Old prompt.',
     deprecatedAt: '2026-11-02T10:00:00Z',
-    deprecationReason: 'Replaced by Version 2.0 on gpt-5.6-luna: gpt-5.4 is deprecated.',
+    deprecationReason: 'Replaced by Version 2.0',
   };
 
   const openStampedVersion = async () => {
@@ -2894,9 +2894,7 @@ describe('a version the server stamped deprecated', () => {
 
     expect(screen.getByTestId('group-deprecated')).toHaveTextContent('Deprecated · 1');
     fireEvent.click(screen.getByTestId('group-deprecated'));
-    expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent(
-      'Replaced by Version 2.0 on gpt-5.6-luna: gpt-5.4 is deprecated.'
-    );
+    expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('Replaced by Version 2.0');
     expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('Deprecated');
   });
 

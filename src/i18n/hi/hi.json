@@ -1127,7 +1127,6 @@
   "This version is deprecated, so it can no longer be edited. You can still look at it, or copy it into a new draft.": "यह संस्करण बंद किया जा चुका है, इसलिए इसमें अब बदलाव नहीं किए जा सकते। आप इसे अब भी देख सकते हैं, या इसे नए ड्राफ़्ट में कॉपी कर सकते हैं।",
   "Version {{version}} is deprecated": "संस्करण {{version}} बंद किया जा चुका है",
   "This version is deprecated, so it can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.": "यह संस्करण बंद किया जा चुका है, इसलिए इसे अब टेस्ट नहीं किया जा सकता। वही प्रॉम्प्ट और नॉलेज बेस टेस्ट करने के लिए इसे नए ड्राफ़्ट में कॉपी करें।",
-  "{{model}} is deprecated": "{{model}} अप्रचलित है",
   "This version is deprecated, so its model can no longer be changed.": "यह संस्करण बंद किया जा चुका है, इसलिए इसका मॉडल अब बदला नहीं जा सकता।",
   "Deprecated · {{count}}": "बंद किए गए · {{count}}"
 }

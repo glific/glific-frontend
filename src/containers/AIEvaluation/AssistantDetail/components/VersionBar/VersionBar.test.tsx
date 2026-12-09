@@ -96,20 +96,18 @@ test('the deprecated section shows and hides again, staying open', () => {
   expect(screen.getByTestId('group-deprecated')).toHaveTextContent('Deprecated · 3');
 });
 
-test('a deprecated row gives the reason it was deprecated and when it was saved', () => {
+test('a deprecated row gives only the reason it was deprecated and when it was saved', () => {
   const migrated = assistantVersion(3, 1, {
     ...stampedDeprecated,
-    description: 'Reworded greeting',
-    deprecationReason: 'Replaced by Version 4.0 on gpt-6-luna: gpt-4o is deprecated.',
+    description: 'Updated by system from Version 2.0 - PII guardrail enabled',
+    deprecationReason: 'Replaced by Version 4.0',
   });
   renderBar({ versions: [live, migrated, assistantVersion(3, 0, stampedDeprecated)] });
   openMenuWithDeprecated();
 
-  expect(screen.getByTestId('versionOption-3.1')).toHaveTextContent(
-    /Replaced by Version 4\.0 on gpt-6-luna: gpt-4o is deprecated\. · saved .+ ago$/
-  );
-  expect(screen.getByTestId('versionOption-3.1')).not.toHaveTextContent('Reworded greeting');
-  expect(screen.getByTestId('versionOption-3.0')).toHaveTextContent(/Deprecated · saved .+ ago$/);
+  expect(screen.getByTestId('versionOption-3.1')).toHaveTextContent(/Replaced by Version 4\.0 · saved .+ ago$/);
+  expect(screen.getByTestId('versionOption-3.1')).not.toHaveTextContent('Updated by system');
+  expect(screen.getByTestId('versionOption-3.0')).toHaveTextContent(/^Version 3\.0Deprecatedsaved .+ ago$/);
 });
 
 test('a deprecated version that is still live says when it was published', () => {
@@ -117,7 +115,7 @@ test('a deprecated version that is still live says when it was published', () =>
   renderBar({ versions: [liveDeprecated], selectedVersion: liveDeprecated, liveVersion: liveDeprecated });
   openMenu();
 
-  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent(/Deprecated · published .+ ago$/);
+  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent(/^Version 1\.0LIVEDeprecatedpublished .+ ago$/);
 });
 
 test('usable rows say only when they were saved or published', () => {
@@ -131,18 +129,18 @@ test('usable rows say only when they were saved or published', () => {
   expect(screen.getByTestId('versionOption-4.1')).not.toHaveTextContent('gpt-5.4');
 });
 
-test('a version the system made says which version it was migrated from', () => {
+test('a version the system made shows its full description', () => {
   const migratedLive = assistantVersion(4, 0, {
     isLive: true,
-    description: 'Updated by System from Version 3.0: model migrated from gpt-4o (deprecated) to gpt-6-luna.',
+    description:
+      'Updated by system from Version 3.0 - model changed from gpt-4o to gpt-6-luna because gpt-4o is deprecated, and PII guardrail enabled',
   });
   renderBar({ versions: [migratedLive], selectedVersion: migratedLive, liveVersion: migratedLive });
   openMenu();
 
   expect(screen.getByTestId('versionOption-4.0')).toHaveTextContent(
-    /Updated by System from Version 3\.0 · published .+ ago$/
+    /Updated by system from Version 3\.0 - model changed from gpt-4o to gpt-6-luna because gpt-4o is deprecated, and PII guardrail enabled · published .+ ago$/
   );
-  expect(screen.getByTestId('versionOption-4.0')).not.toHaveTextContent('model migrated');
 });
 
 test('a row with no saved time shows nothing for it', () => {
@@ -187,7 +185,7 @@ test('a stamped version and a version on a deprecated model are both labelled de
 
   openMenuWithDeprecated();
   expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('Deprecated');
-  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('gpt-4o is deprecated');
+  expect(screen.getByTestId('versionOption-1.0')).not.toHaveTextContent('gpt-4o');
 });
 
 test('when a version was saved follows the language the app is shown in', () => {
