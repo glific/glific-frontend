@@ -85,3 +85,91 @@ test('applies caller class names and a custom test id', () => {
 
   expect(screen.getByTestId('versionPill')).toHaveClass('my-trigger');
 });
+
+describe('groups', () => {
+  const groupedOptions = [
+    { id: 'a', label: 'Option A', testId: 'option-a' },
+    { id: 'b', label: 'Option B', group: 'Plain', testId: 'option-b' },
+    { id: 'c', label: 'Option C', group: 'old', testId: 'option-c' },
+    { id: 'd', label: 'Option D', group: 'old', testId: 'option-d' },
+  ];
+
+  const oldGroup = {
+    id: 'old',
+    label: 'Old ones',
+    icon: <svg data-testid="groupIcon" />,
+    subtitle: 'Kept for reference',
+  };
+
+  test('an option group without a description gets a plain heading', async () => {
+    renderDropdown({ options: groupedOptions });
+
+    fireEvent.click(screen.getByTestId('selectMenu'));
+
+    expect(await screen.findByTestId('group-Plain')).toHaveTextContent('Plain');
+    expect(screen.getByTestId('group-old')).toHaveTextContent('old');
+    expect(screen.getAllByRole('menuitem')).toHaveLength(4);
+  });
+
+  test('a described group shows its icon and subtitle, without a toggle', async () => {
+    renderDropdown({ options: groupedOptions, groups: [oldGroup] });
+
+    fireEvent.click(screen.getByTestId('selectMenu'));
+
+    const heading = await screen.findByTestId('group-old');
+    expect(heading).toHaveTextContent('Old ones');
+    expect(heading).toHaveTextContent('Kept for reference');
+    expect(heading).toHaveAttribute('role', 'presentation');
+    expect(screen.getByTestId('groupIcon')).toBeInTheDocument();
+    expect(screen.queryByTestId('groupToggle-old')).not.toBeInTheDocument();
+  });
+
+  test('a collapsible group hides and shows its options without closing the menu', async () => {
+    const { onSelect } = renderDropdown({ options: groupedOptions, groups: [{ ...oldGroup, collapsible: true }] });
+
+    fireEvent.click(screen.getByTestId('selectMenu'));
+    const heading = await screen.findByTestId('group-old');
+    expect(heading).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('groupToggle-old')).toHaveTextContent('Hide');
+
+    fireEvent.click(heading);
+
+    expect(screen.queryByTestId('option-c')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('option-d')).not.toBeInTheDocument();
+    expect(screen.getByTestId('group-old')).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByTestId('groupToggle-old')).toHaveTextContent('Show');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(onSelect).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('group-old'));
+
+    expect(screen.getByTestId('option-c')).toBeInTheDocument();
+  });
+
+  test('a collapsible group can start collapsed', async () => {
+    renderDropdown({ options: groupedOptions, groups: [{ ...oldGroup, collapsible: true, defaultCollapsed: true }] });
+
+    fireEvent.click(screen.getByTestId('selectMenu'));
+
+    expect(await screen.findByTestId('groupToggle-old')).toHaveTextContent('Show');
+    expect(screen.queryByTestId('option-c')).not.toBeInTheDocument();
+    expect(screen.getByTestId('option-b')).toBeInTheDocument();
+  });
+
+  test('options of one group that are not next to each other sit under a single heading', async () => {
+    renderDropdown({
+      options: [
+        { id: 'c', label: 'Option C', group: 'old', testId: 'option-c' },
+        { id: 'a', label: 'Option A', testId: 'option-a' },
+        { id: 'd', label: 'Option D', group: 'old', testId: 'option-d' },
+      ],
+    });
+
+    fireEvent.click(screen.getByTestId('selectMenu'));
+
+    await screen.findByTestId('group-old');
+    expect(screen.getAllByTestId('group-old')).toHaveLength(1);
+    const rows = screen.getAllByRole('menuitem').map((row) => row.getAttribute('data-testid'));
+    expect(rows).toEqual(['option-c', 'option-d', 'option-a']);
+  });
+});

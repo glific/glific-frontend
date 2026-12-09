@@ -69,6 +69,8 @@ export const GET_ASSISTANT_VERSIONS = gql`
       status
       isLive
       description
+      deprecatedAt
+      deprecationReason
       insertedAt
       updatedAt
       vectorStore {

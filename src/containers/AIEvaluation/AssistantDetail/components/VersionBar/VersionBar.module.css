@@ -57,6 +57,11 @@ button.VersionPillLive {
   background-color: var(--app-color-brand-primary);
 }
 
+.VersionDotDeprecated {
+  border: 1px solid var(--app-color-text-tertiary);
+  background-color: transparent;
+}
+
 .VersionLabel {
   font-size: var(--app-font-size-sm);
   font-weight: 600;
