@@ -2,13 +2,14 @@ name: PR Title Check
 
 on:
   pull_request:
-    types: [opened, edited, reopened, synchronize]
+    types: [opened, edited, reopened, synchronize, labeled, unlabeled]
 
 permissions:
   contents: read
 
 jobs:
   pr-title:
+    # Job name is a required status check in the master ruleset; renaming it blocks merges.
     name: Validate PR title format
     runs-on: ubuntu-latest
     steps:
@@ -24,3 +25,16 @@ jobs:
             exit 1
           fi
           echo "PR title is valid: $PR_TITLE"
+
+      - name: Check risk label
+        env:
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          risk_labels=$(printf '%s' "$PR_LABELS" | jq -r '.[] | select(. == "risk: low" or . == "risk: medium" or . == "risk: high")')
+          count=$(printf '%s' "$risk_labels" | grep -c . || true)
+          if [ "$count" -ne 1 ]; then
+            echo "::error::PR must have exactly one risk label: 'risk: low', 'risk: medium' or 'risk: high'. Found $count."
+            [ -n "$risk_labels" ] && echo "Risk labels on PR: $(echo "$risk_labels" | paste -sd, -)"
+            exit 1
+          fi
+          echo "Risk label is valid: $risk_labels"
