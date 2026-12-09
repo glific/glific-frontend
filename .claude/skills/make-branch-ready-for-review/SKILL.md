@@ -77,7 +77,7 @@ gh pr view <PR#> --json statusCheckRollup \
 ```
 
 Gotchas seen in practice:
-- **Un-scheduled workflows:** after a push, sometimes only `PR Title Check` runs and `Unit Testing`/`Prettier`/`E2E` never get created (GitHub Actions scheduling miss). Confirm with:
+- **Un-scheduled workflows:** after a push, sometimes only `PR Audit` runs and `Unit Testing`/`Prettier`/`E2E` never get created (GitHub Actions scheduling miss). Confirm with:
   ```bash
   gh run list --workflow "Unit Testing" --limit 5 --json headSha,status,conclusion
   ```
