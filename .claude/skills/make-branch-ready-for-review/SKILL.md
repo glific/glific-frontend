@@ -50,7 +50,8 @@ gh pr edit <PR#> --title "feat: <summary>"
 ```
 The same check also requires **exactly one** risk label (`risk: low`, `risk: medium` or `risk: high`; see the Risk section of the PR template). Pick one from the diff and confirm it with the user:
 ```bash
-gh pr edit <PR#> --add-label "risk: medium"
+# --add-label does not replace: drop the other two risk labels in the same call
+gh pr edit <PR#> --remove-label "risk: low,risk: high" --add-label "risk: medium"
 ```
 Self-review the diff for scope creep, leftover logs, and reuse opportunities (or run the **code-review** skill).
 
