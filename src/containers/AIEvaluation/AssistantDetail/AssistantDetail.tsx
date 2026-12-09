@@ -20,7 +20,14 @@ import {
   incompleteGuardrails,
 } from 'containers/AIEvaluation/utils/guardrails/guardrails';
 import { getOrganizationServices } from 'services/AuthService';
-import { configForModel, defaultModelName, getModel, isDeprecatedModel, parseAssistantModels } from './assistantModels';
+import {
+  configForModel,
+  getModel,
+  isDeprecatedVersion,
+  parseAssistantModels,
+  replacementModelName,
+  versionLock,
+} from './assistantModels';
 import { saveVersionInput } from './editorState';
 import {
   AssistantHeader,
@@ -74,6 +81,7 @@ export const AssistantDetail = () => {
   const {
     data: versionData,
     loading: versionsLoading,
+    error: versionsError,
     refetch: refetchVersions,
   } = useQuery(GET_ASSISTANT_VERSIONS, {
     variables: { assistantId },
@@ -125,6 +133,9 @@ export const AssistantDetail = () => {
     dirtyTabs,
     isDirty,
     readOnly,
+    lockedBy,
+    lockedModel,
+    copyToDraft,
     discard,
     markSaved,
   } = useAssistantEditor({ isCreateMode, assistant, selectedVersion, models });
@@ -147,7 +158,7 @@ export const AssistantDetail = () => {
   }, [awaitingVersionAbove, versionData]);
 
   const unfinishedGuardrails = getOrganizationServices('aiGuardrailEnabled') ? incompleteGuardrails(guardrails) : [];
-  const replacementModel = defaultModelName(models);
+  const replacementModel = replacementModelName(models, lockedModel);
   const publishLocked = readOnly && !selectedVersion?.isLive;
 
   const leavePage = () => navigate(LIST_PATH);
@@ -250,7 +261,7 @@ export const AssistantDetail = () => {
   };
 
   const handleCopyToDraft = () => {
-    setModelConfig(configForModel(getModel(models, replacementModel), modelConfig));
+    copyToDraft(configForModel(getModel(models, replacementModel), modelConfig));
     setActiveTab('persona');
     setNotification(
       t('Copied into a new draft on {{model}}. Save it as a new version to keep it.', { model: replacementModel })
@@ -280,7 +291,11 @@ export const AssistantDetail = () => {
   };
 
   const publishBlockedReason = () => {
-    if (publishLocked) return t('This version uses a deprecated model. Copy it into a new draft to go live.');
+    if (publishLocked) {
+      return lockedBy === 'deprecatedVersion'
+        ? t('This version is deprecated. Copy it into a new draft to go live.')
+        : t('This version uses a deprecated model. Copy it into a new draft to go live.');
+    }
     if (!selectedVersion || canPublishVersion(selectedVersion)) return undefined;
     if (selectedVersion.status === 'in_progress') return t('This version is still being prepared');
     if (selectedVersion.status === 'failed') return t('Cannot set a failed version as live');
@@ -305,6 +320,15 @@ export const AssistantDetail = () => {
     );
   }
 
+  // without its versions the editor would fall back to the assistant itself and save over the real latest version
+  if (!isCreateMode && versionsError && !versionData) {
+    return (
+      <div className={styles.NotFound} data-testid="versionsLoadError">
+        {t('Could not load the versions of this assistant. Reload the page to try again.')}
+      </div>
+    );
+  }
+
   const vectorStore = selectedVersion ? selectedVersion.vectorStore : assistant?.vectorStore;
 
   const TAB_PANELS: Partial<Record<TabKey, ReactNode>> = {
@@ -316,6 +340,8 @@ export const AssistantDetail = () => {
         onPromptChange={setPrompt}
         onConfigChange={setModelConfig}
         readOnly={readOnly}
+        deprecatedVersion={lockedBy === 'deprecatedVersion'}
+        unavailableModel={lockedBy ? lockedModel : null}
         versionLabel={selectedVersion?.versionLabel}
       />
     ),
@@ -370,9 +396,9 @@ export const AssistantDetail = () => {
         onGoToPersona={() => setActiveTab('persona')}
         onSave={handleSaveVersion}
         onRunEvaluation={() => setActiveTab('evaluation')}
-        deprecatedModel={readOnly ? modelConfig.model : null}
-        replacementModel={replacementModel}
-        onCopyToDraft={handleCopyToDraft}
+        lockedBy={readOnly ? lockedBy : null}
+        lockedModel={lockedModel}
+        onCopyToDraft={replacementModel ? handleCopyToDraft : undefined}
       />
     ),
   };
@@ -396,7 +422,7 @@ export const AssistantDetail = () => {
           <HeaderActions
             isDirty={isDirty}
             saving={saving}
-            saveDisabled={uploadingFiles.length > 0}
+            saveDisabled={readOnly || uploadingFiles.length > 0}
             highlightSave={unsavedHintShown && activeTab === 'evaluation'}
             onDiscard={() => setDiscardOpen(true)}
             onSave={handleSaveVersion}
@@ -417,20 +443,20 @@ export const AssistantDetail = () => {
         liveVersion={liveVersion}
         onSelectVersion={handleSelectVersion}
         isCreateMode={isCreateMode}
-        isDeprecated={(version) => isDeprecatedModel(models, version.model)}
+        versionLock={(version) => versionLock(models, version)}
       />
 
-      {readOnly && (
+      {readOnly && lockedBy && (
         <DeprecatedVersionBanner
-          modelName={modelConfig.model}
-          replacementModel={replacementModel}
+          lockedBy={lockedBy}
+          modelName={lockedModel}
           liveVersionLabel={
-            liveVersion && liveVersion.id !== selectedVersion?.id && !isDeprecatedModel(models, liveVersion.model)
+            liveVersion && liveVersion.id !== selectedVersion?.id && !isDeprecatedVersion(models, liveVersion)
               ? liveVersion.versionLabel
               : null
           }
           onGoToLive={() => liveVersion && handleSelectVersion(liveVersion.id)}
-          onCopyToDraft={handleCopyToDraft}
+          onCopyToDraft={replacementModel ? handleCopyToDraft : undefined}
         />
       )}
 

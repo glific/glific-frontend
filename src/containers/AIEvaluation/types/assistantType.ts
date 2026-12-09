@@ -51,6 +51,9 @@ export interface AssistantVersion {
   outputGuardrails?: unknown;
   status: string;
   isLive: boolean;
+  description?: string | null;
+  deprecatedAt?: string | null;
+  deprecationReason?: string | null;
   insertedAt: string;
   updatedAt: string;
   vectorStore?: AssistantVectorStore | null;

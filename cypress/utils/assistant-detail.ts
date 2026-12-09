@@ -340,6 +340,13 @@ export const selectVersion = (label: string) => {
   cy.get(`[data-testid="versionOption-${label}"]`).click();
 };
 
+// the deprecated section of the version menu starts hidden
+export const selectDeprecatedVersion = (label: string) => {
+  cy.get('[data-testid="versionPill"]').click(BELOW_STICKY_HEADER);
+  cy.get('[data-testid="group-deprecated"]').click();
+  cy.get(`[data-testid="versionOption-${label}"]`).click();
+};
+
 export const nameAssistant = (name: string) => {
   cy.get('[data-testid="editNameButton"]').click(BELOW_STICKY_HEADER);
   cy.get('[data-testid="nameInput"]').clear().type(name);
