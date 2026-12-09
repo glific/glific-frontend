@@ -20,7 +20,7 @@ export const DeprecatedVersionBanner = ({
   onCopyToDraft,
 }: DeprecatedVersionBannerProps) => {
   const { t } = useTranslation();
-  const retired = lockedBy === 'retired';
+  const deprecatedVersion = lockedBy === 'deprecatedVersion';
 
   return (
     <div className={styles.Banner} role="status" data-testid="deprecatedVersionBanner">
@@ -29,12 +29,12 @@ export const DeprecatedVersionBanner = ({
       </span>
       <div className={styles.Text}>
         <div className={styles.Title}>
-          {retired ? t('This version is retired') : t('This version uses a deprecated model')}
+          {deprecatedVersion ? t('This version is deprecated') : t('This version uses a deprecated model')}
         </div>
         <div className={styles.Body}>
-          {retired
+          {deprecatedVersion
             ? t(
-                'This version is retired, so it can no longer be edited. You can still look at it, or copy it into a new draft.'
+                'This version is deprecated, so it can no longer be edited. You can still look at it, or copy it into a new draft.'
               )
             : t(
                 'The model it uses ({{model}}) is deprecated, so this version can no longer be edited. You can still look at it, or copy it into a new draft.',

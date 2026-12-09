@@ -77,7 +77,7 @@ export const VersionBar = ({
     }
 
     const lock = versionLock(version);
-    if (lock) return <DeprecatedPill testId={`deprecatedPill-${version.versionLabel}`} retired={lock === 'retired'} />;
+    if (lock) return <DeprecatedPill testId={`deprecatedPill-${version.versionLabel}`} />;
 
     return null;
   };
@@ -121,9 +121,7 @@ export const VersionBar = ({
     if (selectedLock)
       return (
         <span className={styles.DeprecatedNote} data-testid="deprecatedModelNote">
-          {[selectedVersion?.model, selectedLock === 'retired' ? t('retired') : t('deprecated')]
-            .filter(Boolean)
-            .join(' · ')}
+          {[selectedVersion?.model, t('deprecated')].filter(Boolean).join(' · ')}
         </span>
       );
     return null;
@@ -164,7 +162,7 @@ export const VersionBar = ({
     if (version.deprecationReason) return version.deprecationReason;
     return versionLock(version) === 'deprecatedModel'
       ? t('{{model}} is deprecated', { model: version.model })
-      : t('Retired');
+      : t('Deprecated');
   };
 
   const versionMeta = (version: AssistantVersion) =>
@@ -205,7 +203,7 @@ export const VersionBar = ({
                 id: DEPRECATED_GROUP,
                 label: t('Deprecated · {{count}}', { count: deprecatedVersions.length }),
                 icon: <Inventory2OutlinedIcon />,
-                subtitle: t('Versions with retired models · view only'),
+                subtitle: t('Deprecated versions · view only'),
                 collapsible: true,
                 defaultCollapsed: true,
               },

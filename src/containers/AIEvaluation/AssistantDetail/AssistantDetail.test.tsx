@@ -2225,13 +2225,16 @@ describe('a version changing while the page is open', () => {
     result: { data: { knowledgeBaseVersionUpdated } },
   });
 
-  test('a version retired while it is being edited keeps the edits but can no longer be saved', async () => {
+  test('a version deprecated while it is being edited keeps the edits but can no longer be saved', async () => {
     const live = version(1, true);
 
     renderDetail('/assistants/1', [
       getAssistant('1'),
       versionsMock([live]),
-      { ...configUpdate({ ...live, deprecatedAt: '2026-12-01T10:00:00Z', deprecationReason: 'Retired' }), delay: 300 },
+      {
+        ...configUpdate({ ...live, deprecatedAt: '2026-12-01T10:00:00Z', deprecationReason: 'Deprecated' }),
+        delay: 300,
+      },
     ]);
 
     fireEvent.change(await screen.findByTestId('promptInput'), { target: { value: 'Edited prompt.' } });
@@ -2874,7 +2877,7 @@ describe('a version the server stamped deprecated', () => {
     ...version(1, false),
     prompt: 'Old prompt.',
     deprecatedAt: '2026-11-02T10:00:00Z',
-    deprecationReason: 'gpt-5.4 is deprecated; migrated to gpt-5.6-luna',
+    deprecationReason: 'Replaced by Version 2.0 on gpt-5.6-luna: gpt-5.4 is deprecated.',
   };
 
   const openStampedVersion = async () => {
@@ -2892,7 +2895,7 @@ describe('a version the server stamped deprecated', () => {
     expect(screen.getByTestId('group-deprecated')).toHaveTextContent('Deprecated · 1');
     fireEvent.click(screen.getByTestId('group-deprecated'));
     expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent(
-      'gpt-5.4 is deprecated; migrated to gpt-5.6-luna'
+      'Replaced by Version 2.0 on gpt-5.6-luna: gpt-5.4 is deprecated.'
     );
     expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('Deprecated');
   });
@@ -2923,19 +2926,19 @@ describe('a version the server stamped deprecated', () => {
     expect(screen.queryByTestId('goToLiveVersion')).not.toBeInTheDocument();
   });
 
-  test('is worded as retired, not as a deprecated model', async () => {
+  test('is worded as a deprecated version, not as a deprecated model', async () => {
     renderDetail('/assistants/1', [getAssistant('1'), versionsMock([stampedV1, version(2, true)])]);
 
     const banner = await openStampedVersion();
 
-    expect(banner).toHaveTextContent('This version is retired');
-    expect(banner).not.toHaveTextContent('deprecated');
-    expect(screen.getByTestId('modelDeprecatedPill')).toHaveTextContent('Retired');
-    expect(screen.getByTestId('modelDeprecatedNote')).toHaveTextContent('This version is retired');
-    expect(screen.getByTestId('deprecatedModelNote')).toHaveTextContent('gpt-5.4 · retired');
-    expect(screen.getByTestId('tryItOutBlocker')).toHaveTextContent('Version 1.0 is retired');
+    expect(banner).toHaveTextContent('This version is deprecated');
+    expect(banner).not.toHaveTextContent('deprecated model');
+    expect(screen.getByTestId('modelDeprecatedPill')).toHaveTextContent('Deprecated');
+    expect(screen.getByTestId('modelDeprecatedNote')).toHaveTextContent('This version is deprecated');
+    expect(screen.getByTestId('deprecatedModelNote')).toHaveTextContent('gpt-5.4 · deprecated');
+    expect(screen.getByTestId('tryItOutBlocker')).toHaveTextContent('Version 1.0 is deprecated');
     expect(screen.getByTestId('tryItOutBlocker')).toHaveTextContent(
-      'This version is retired, so it can no longer be tested'
+      'This version is deprecated, so it can no longer be tested'
     );
   });
 

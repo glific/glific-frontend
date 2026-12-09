@@ -24,7 +24,7 @@ export interface PersonaPromptProps {
   onPromptChange: (prompt: string) => void;
   onConfigChange: (config: ModelConfig) => void;
   readOnly?: boolean;
-  retired?: boolean;
+  deprecatedVersion?: boolean;
   unavailableModel?: string | null;
   versionLabel?: string;
 }
@@ -36,7 +36,7 @@ export const PersonaPrompt = ({
   onPromptChange,
   onConfigChange,
   readOnly = false,
-  retired = false,
+  deprecatedVersion = false,
   unavailableModel = null,
   versionLabel,
 }: PersonaPromptProps) => {
@@ -169,7 +169,7 @@ export const PersonaPrompt = ({
             <span className={styles.ModelName}>{config.model}</span>
             {readOnly ? (
               <span className={styles.TriggerPill}>
-                <DeprecatedPill testId="modelDeprecatedPill" retired={retired} />
+                <DeprecatedPill testId="modelDeprecatedPill" />
               </span>
             ) : (
               <span className={styles.Caret} />
@@ -181,8 +181,8 @@ export const PersonaPrompt = ({
       />
       {readOnly && (
         <div className={styles.Note} data-testid="modelDeprecatedNote">
-          {retired
-            ? t('This version is retired, so its model can no longer be changed.')
+          {deprecatedVersion
+            ? t('This version is deprecated, so its model can no longer be changed.')
             : t('This model is deprecated. Versions that use it can no longer be edited.')}
         </div>
       )}

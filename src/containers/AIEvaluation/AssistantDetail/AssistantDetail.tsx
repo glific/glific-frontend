@@ -292,8 +292,8 @@ export const AssistantDetail = () => {
 
   const publishBlockedReason = () => {
     if (publishLocked) {
-      return lockedBy === 'retired'
-        ? t('This version is retired. Copy it into a new draft to go live.')
+      return lockedBy === 'deprecatedVersion'
+        ? t('This version is deprecated. Copy it into a new draft to go live.')
         : t('This version uses a deprecated model. Copy it into a new draft to go live.');
     }
     if (!selectedVersion || canPublishVersion(selectedVersion)) return undefined;
@@ -340,7 +340,7 @@ export const AssistantDetail = () => {
         onPromptChange={setPrompt}
         onConfigChange={setModelConfig}
         readOnly={readOnly}
-        retired={lockedBy === 'retired'}
+        deprecatedVersion={lockedBy === 'deprecatedVersion'}
         unavailableModel={lockedBy ? lockedModel : null}
         versionLabel={selectedVersion?.versionLabel}
       />

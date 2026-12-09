@@ -277,14 +277,14 @@ export const TryItOut = ({
   }
 
   if (lockedBy) {
-    const retired = lockedBy === 'retired';
+    const deprecatedVersion = lockedBy === 'deprecatedVersion';
     return blocker(
-      retired
-        ? t('Version {{version}} is retired', { version: versionLabel })
+      deprecatedVersion
+        ? t('Version {{version}} is deprecated', { version: versionLabel })
         : t('Version {{version}} uses a deprecated model', { version: versionLabel }),
-      retired
+      deprecatedVersion
         ? t(
-            'This version is retired, so it can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.'
+            'This version is deprecated, so it can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.'
           )
         : t(
             '{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.',

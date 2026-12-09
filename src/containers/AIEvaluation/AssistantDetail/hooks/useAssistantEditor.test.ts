@@ -12,11 +12,11 @@ const renderEditor = (selectedVersion: AssistantVersion) =>
     initialProps: { isCreateMode: false, assistant: { id: '1' }, selectedVersion, models },
   });
 
-test('a version saved without a model takes the default model once its retired stamp is cleared', () => {
+test('a version saved without a model takes the default model once its deprecated stamp is cleared', () => {
   const stamped = assistantVersion(1, 0, { model: '', deprecatedAt: '2026-11-02T10:00:00Z' });
   const { result, rerender } = renderEditor(stamped);
 
-  expect(result.current.lockedBy).toBe('retired');
+  expect(result.current.lockedBy).toBe('deprecatedVersion');
   expect(result.current.modelConfig.model).toBe('');
 
   rerender({

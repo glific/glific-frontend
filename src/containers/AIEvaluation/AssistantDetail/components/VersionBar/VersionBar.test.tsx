@@ -17,7 +17,7 @@ afterEach(() => {
   i18n.language = undefined;
 });
 
-const retired = { model: 'gpt-4o', deprecatedAt: '2026-11-30T10:00:00Z' };
+const stampedDeprecated = { model: 'gpt-4o', deprecatedAt: '2026-11-30T10:00:00Z' };
 
 const live = assistantVersion(4, 0, {
   isLive: true,
@@ -29,9 +29,9 @@ const live = assistantVersion(4, 0, {
 const versions = [
   assistantVersion(4, 1),
   live,
-  assistantVersion(3, 1, { ...retired, description: 'Reworded greeting' }),
-  assistantVersion(3, 0, { ...retired, insertedAt: '2026-11-10T10:00:00Z' }),
-  assistantVersion(2, 0, { ...retired, insertedAt: '2026-11-02T10:00:00Z' }),
+  assistantVersion(3, 1, { ...stampedDeprecated, description: 'Reworded greeting' }),
+  assistantVersion(3, 0, { ...stampedDeprecated, insertedAt: '2026-11-10T10:00:00Z' }),
+  assistantVersion(2, 0, { ...stampedDeprecated, insertedAt: '2026-11-02T10:00:00Z' }),
 ];
 
 const renderBar = (props: Partial<Parameters<typeof VersionBar>[0]> = {}) =>
@@ -41,7 +41,7 @@ const renderBar = (props: Partial<Parameters<typeof VersionBar>[0]> = {}) =>
       selectedVersion={live}
       liveVersion={live}
       onSelectVersion={vi.fn()}
-      versionLock={(version: AssistantVersion) => (version.deprecatedAt ? 'retired' : null)}
+      versionLock={(version: AssistantVersion) => (version.deprecatedAt ? 'deprecatedVersion' : null)}
       {...props}
     />
   );
@@ -60,7 +60,7 @@ test('lists deprecated versions after the usable ones, under a counted heading t
 
   const group = screen.getByTestId('group-deprecated');
   expect(group).toHaveTextContent('Deprecated · 3');
-  expect(group).toHaveTextContent('Versions with retired models · view only');
+  expect(group).toHaveTextContent('Deprecated versions · view only');
   expect(group).toHaveAttribute('aria-expanded', 'false');
   expect(screen.queryByTestId('versionOption-3.1')).not.toBeInTheDocument();
 
@@ -98,26 +98,26 @@ test('the deprecated section shows and hides again, staying open', () => {
 
 test('a deprecated row gives the reason it was deprecated and when it was saved', () => {
   const migrated = assistantVersion(3, 1, {
-    ...retired,
+    ...stampedDeprecated,
     description: 'Reworded greeting',
-    deprecationReason: 'gpt-4o is deprecated; migrated to gpt-6-luna',
+    deprecationReason: 'Replaced by Version 4.0 on gpt-6-luna: gpt-4o is deprecated.',
   });
-  renderBar({ versions: [live, migrated, assistantVersion(3, 0, retired)] });
+  renderBar({ versions: [live, migrated, assistantVersion(3, 0, stampedDeprecated)] });
   openMenuWithDeprecated();
 
   expect(screen.getByTestId('versionOption-3.1')).toHaveTextContent(
-    /gpt-4o is deprecated; migrated to gpt-6-luna · saved .+ ago$/
+    /Replaced by Version 4\.0 on gpt-6-luna: gpt-4o is deprecated\. · saved .+ ago$/
   );
   expect(screen.getByTestId('versionOption-3.1')).not.toHaveTextContent('Reworded greeting');
-  expect(screen.getByTestId('versionOption-3.0')).toHaveTextContent(/Retired · saved .+ ago$/);
+  expect(screen.getByTestId('versionOption-3.0')).toHaveTextContent(/Deprecated · saved .+ ago$/);
 });
 
 test('a deprecated version that is still live says when it was published', () => {
-  const liveRetired = assistantVersion(1, 0, { ...retired, isLive: true });
-  renderBar({ versions: [liveRetired], selectedVersion: liveRetired, liveVersion: liveRetired });
+  const liveDeprecated = assistantVersion(1, 0, { ...stampedDeprecated, isLive: true });
+  renderBar({ versions: [liveDeprecated], selectedVersion: liveDeprecated, liveVersion: liveDeprecated });
   openMenu();
 
-  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent(/Retired · published .+ ago$/);
+  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent(/Deprecated · published .+ ago$/);
 });
 
 test('usable rows say only when they were saved or published', () => {
@@ -154,13 +154,13 @@ test('a row with no saved time shows nothing for it', () => {
 });
 
 test('the live and the open version stay in the main list even when deprecated', () => {
-  const liveRetired = assistantVersion(1, 0, { ...retired, isLive: true });
-  const openRetired = assistantVersion(1, 1, retired);
-  const otherRetired = assistantVersion(1, 2, retired);
+  const liveDeprecated = assistantVersion(1, 0, { ...stampedDeprecated, isLive: true });
+  const openDeprecated = assistantVersion(1, 1, stampedDeprecated);
+  const otherDeprecated = assistantVersion(1, 2, stampedDeprecated);
   renderBar({
-    versions: [otherRetired, openRetired, liveRetired],
-    selectedVersion: openRetired,
-    liveVersion: liveRetired,
+    versions: [otherDeprecated, openDeprecated, liveDeprecated],
+    selectedVersion: openDeprecated,
+    liveVersion: liveDeprecated,
   });
   openMenu();
 
@@ -170,25 +170,24 @@ test('the live and the open version stay in the main list even when deprecated',
   expect(rows).toEqual(['versionOption-1.1', 'versionOption-1.0', 'group-deprecated']);
 });
 
-test('a retired version is labelled retired, a deprecated model deprecated', () => {
+test('a stamped version and a version on a deprecated model are both labelled deprecated', () => {
   const onDeprecatedModel = assistantVersion(1, 0, { model: 'gpt-4o' });
-  const stamped = assistantVersion(2, 0, { ...retired, model: '' });
+  const stamped = assistantVersion(2, 0, { ...stampedDeprecated, model: '' });
   renderBar({
     versions: [live, stamped, onDeprecatedModel],
     selectedVersion: stamped,
     versionLock: (version: AssistantVersion) => {
       if (version.model === 'gpt-4o') return 'deprecatedModel';
-      return version.deprecatedAt ? 'retired' : null;
+      return version.deprecatedAt ? 'deprecatedVersion' : null;
     },
   });
 
-  expect(screen.getByTestId('deprecatedPill-2.0')).toHaveTextContent('Retired');
-  expect(screen.getByTestId('deprecatedModelNote')).toHaveTextContent(/^retired$/);
+  expect(screen.getByTestId('deprecatedPill-2.0')).toHaveTextContent('Deprecated');
+  expect(screen.getByTestId('deprecatedModelNote')).toHaveTextContent(/^deprecated$/);
 
   openMenuWithDeprecated();
   expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('Deprecated');
   expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent('gpt-4o is deprecated');
-  expect(screen.getByTestId('versionOption-1.0')).not.toHaveTextContent(/retired/i);
 });
 
 test('when a version was saved follows the language the app is shown in', () => {

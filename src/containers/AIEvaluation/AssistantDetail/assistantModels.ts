@@ -69,15 +69,15 @@ export const isDeprecatedModel = (models: AssistantModel[], modelName: string) =
   return !model || model.category === 'deprecated';
 };
 
-// why a version is view only: its model is deprecated, or the server retired the version itself
-export type VersionLock = 'deprecatedModel' | 'retired';
+// why a version is view only: its model is deprecated, or the server stamped the version itself deprecated
+export type VersionLock = 'deprecatedModel' | 'deprecatedVersion';
 
 export const versionLock = (
   models: AssistantModel[],
   version: Pick<AssistantVersion, 'model' | 'deprecatedAt'>
 ): VersionLock | null => {
   if (isDeprecatedModel(models, version.model)) return 'deprecatedModel';
-  return version.deprecatedAt ? 'retired' : null;
+  return version.deprecatedAt ? 'deprecatedVersion' : null;
 };
 
 export const isDeprecatedVersion = (
