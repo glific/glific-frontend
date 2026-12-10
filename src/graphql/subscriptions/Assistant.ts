@@ -36,6 +36,8 @@ export const ASSISTANT_CONFIG_VERSION_UPDATED = gql`
       status
       isLive
       description
+      deprecatedAt
+      deprecationReason
       insertedAt
       updatedAt
       vectorStore {

@@ -15,6 +15,7 @@ import { clearSandboxChat, readSandboxChat, writeSandboxChat } from 'containers/
 import { normalizeLineBreaks } from 'containers/AIEvaluation/utils/sandbox/sandbox';
 import { getOrganizationServices } from 'services/AuthService';
 import { MarkdownAnswer } from '../../components';
+import type { VersionLock } from '../../assistantModels';
 import { useAssistantChatResponse } from 'containers/AIEvaluation/hooks/useAssistantChatResponse';
 import { GuardrailTrace, toGuardrailTrace } from './GuardrailTrace';
 import styles from './TryItOut.module.css';
@@ -31,8 +32,8 @@ export interface TryItOutProps {
   onGoToPersona: () => void;
   onSave: () => void;
   onRunEvaluation: () => void;
-  deprecatedModel?: string | null;
-  replacementModel?: string;
+  lockedBy?: VersionLock | null;
+  lockedModel?: string;
   onCopyToDraft?: () => void;
 }
 
@@ -70,8 +71,8 @@ export const TryItOut = ({
   onGoToPersona,
   onSave,
   onRunEvaluation,
-  deprecatedModel = null,
-  replacementModel = '',
+  lockedBy = null,
+  lockedModel = '',
   onCopyToDraft,
 }: TryItOutProps) => {
   const { t } = useTranslation();
@@ -275,14 +276,26 @@ export const TryItOut = ({
     );
   }
 
-  if (deprecatedModel) {
+  if (lockedBy) {
+    const deprecatedVersion = lockedBy === 'deprecatedVersion';
     return blocker(
-      t('Version {{version}} uses a deprecated model', { version: versionLabel }),
-      t(
-        '{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft on {{replacement}} to test the same prompt and knowledge base.',
-        { model: deprecatedModel, replacement: replacementModel }
-      ),
-      <Button variant="outlined" onClick={onCopyToDraft} data-testid="copyToDraftFromTryItOut">
+      deprecatedVersion
+        ? t('Version {{version}} is deprecated', { version: versionLabel })
+        : t('Version {{version}} uses a deprecated model', { version: versionLabel }),
+      deprecatedVersion
+        ? t(
+            'This version is deprecated, so it can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.'
+          )
+        : t(
+            '{{model}} is deprecated, so this version can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.',
+            { model: lockedModel }
+          ),
+      <Button
+        variant="outlined"
+        onClick={onCopyToDraft}
+        disabled={!onCopyToDraft}
+        data-testid="copyToDraftFromTryItOut"
+      >
         {t('Copy into a new draft')}
       </Button>,
       <LockOutlinedIcon fontSize="inherit" />

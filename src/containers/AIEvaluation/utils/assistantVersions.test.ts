@@ -83,4 +83,13 @@ describe('mergeVersionUpdate', () => {
 
     expect(merged.isLive).toBe(false);
   });
+
+  test('a cleared deprecation stamp clears what is on screen', () => {
+    const stamped = { ...version(2, 0), deprecatedAt: '2026-11-02T10:00:00Z', deprecationReason: 'model_retired' };
+
+    const merged = mergeVersionUpdate(stamped, { deprecatedAt: null, deprecationReason: null });
+
+    expect(merged.deprecatedAt).toBeNull();
+    expect(merged.deprecationReason).toBeNull();
+  });
 });

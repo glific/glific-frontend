@@ -1,5 +1,31 @@
 import { CLONE_ASSISTANT, DELETE_ASSISTANT } from 'graphql/mutations/Assistant';
 import { FILTER_ASSISTANTS, GET_ASSISTANT, GET_ASSISTANTS_COUNT } from 'graphql/queries/Assistant';
+import type { AssistantVersion } from 'containers/AIEvaluation/types/assistantType';
+
+export const assistantVersion = (
+  majorVersion: number,
+  minorVersion = 0,
+  overrides: Partial<AssistantVersion> = {}
+): AssistantVersion => ({
+  id: `v${majorVersion}.${minorVersion}`,
+  majorVersion,
+  minorVersion,
+  versionLabel: `${majorVersion}.${minorVersion}`,
+  model: 'gpt-5.4',
+  prompt: 'You are a helpful assistant.',
+  settings: { temperature: 1 },
+  inputGuardrails: '[]',
+  outputGuardrails: '[]',
+  status: 'ready',
+  isLive: false,
+  description: null,
+  deprecatedAt: null,
+  deprecationReason: null,
+  insertedAt: '2026-10-21T10:00:00Z',
+  updatedAt: '2026-10-21T10:00:00Z',
+  vectorStore: null,
+  ...overrides,
+});
 
 export const getAssistant = (assistantId: string, options?: { model?: string; cloneStatus?: string }) => ({
   request: {

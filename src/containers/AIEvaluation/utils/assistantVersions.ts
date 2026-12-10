@@ -13,9 +13,14 @@ export const nextPublishLabel = (versions: AssistantVersion[], selected: Assista
   return `${highestMajor + 1}.0`;
 };
 
+// null here means the server cleared the field, not that the update left it out
+const CLEARABLE_FIELDS: string[] = ['deprecatedAt', 'deprecationReason'];
+
 export const mergeVersionUpdate = (current: AssistantVersion, updated: Partial<AssistantVersion>): AssistantVersion => {
   const carried = Object.fromEntries(
-    Object.entries(updated).filter(([, value]) => value !== null && value !== undefined)
+    Object.entries(updated).filter(
+      ([field, value]) => value !== undefined && (value !== null || CLEARABLE_FIELDS.includes(field))
+    )
   );
   const merged = { ...current, ...carried } as AssistantVersion;
 

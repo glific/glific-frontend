@@ -16,6 +16,16 @@
 
 <!-- Explain the **motivation** for making this change. What existing problem does the pull request solve? -->
 
+## Risk
+
+<!--
+  Add exactly one risk label to this PR — the PR Audit fails without it:
+  - `risk: low`    — small, isolated change (copy, styling, tests, docs)
+  - `risk: medium` — touches shared components, routing, Apollo cache or user-facing behaviour
+  - `risk: high`   — auth/session, billing, flow editor, chat/messaging paths or wide refactors
+  Say why you picked it in one line.
+-->
+
 ## Test Plan
 
 <!-- Demonstrate the code is solid. Example: The exact commands you ran and their output, screenshots / videos if the pull request changes the user interface. -->
