@@ -189,18 +189,28 @@ export const Flow = () => {
   const additionalAction = isTemplate ? viewAction : configureAction;
 
   const isExistingFlow = Boolean(params.id);
+  const isCopy = locationState === 'copy' || locationState === 'copyTemplate';
+  // A flow keeps its channel, but a copy is a new flow, so it can be made for the other channel.
+  const isChannelFixed = isExistingFlow && !isCopy;
+
+  let channelHelperText = t('Channel cannot be changed later after creation');
+  if (isChannelFixed) {
+    channelHelperText = t('A flow stays on the channel it was created for.');
+  } else if (isCopy) {
+    channelHelperText = t(
+      "A copy can run on the other channel. Anything that channel can't run is listed when you publish."
+    );
+  }
 
   const channelField = isWebChannelEnabled
     ? [
         {
           component: ChannelField,
           name: 'channel',
-          label: isExistingFlow ? t('Channel') : `${t('Channel')}*`,
-          disabled: isExistingFlow || isTemplate,
-          skipPayload: isExistingFlow,
-          helperText: isExistingFlow
-            ? t('A flow stays on the channel it was created for.')
-            : t('Channel cannot be changed later after creation'),
+          label: isChannelFixed ? t('Channel') : `${t('Channel')}*`,
+          disabled: isChannelFixed || isTemplate,
+          skipPayload: isChannelFixed,
+          helperText: channelHelperText,
         },
       ]
     : [];
