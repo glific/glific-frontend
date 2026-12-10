@@ -10,14 +10,11 @@ import { WrappedSlideshow } from './WrappedSlideshow';
 import { getWrappedYear } from './wrappedSlides';
 import styles from './Wrapped.module.css';
 
-// Per organization, since one browser can be used for several.
 const dismissedKey = (year: number) => {
   let organizationId: string | number = 'unknown';
   try {
     organizationId = getUserSession('organizationId') ?? organizationId;
-  } catch {
-    // Storage is blocked; dismissal falls back to a shared key.
-  }
+  } catch {}
   return `glific_wrapped_dismissed_${organizationId}_${year}`;
 };
 
@@ -55,9 +52,7 @@ export const WrappedBanner = () => {
   const dismiss = () => {
     try {
       localStorage.setItem(dismissedKey(year!), 'true');
-    } catch {
-      // Storage can be blocked; the banner then just stays hidden for this session.
-    }
+    } catch {}
     setDismissedYear(year);
   };
 

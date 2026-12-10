@@ -1,4 +1,3 @@
-// Resolves null instead of rejecting so a missing image never blocks the share card.
 export const loadImage = (src: string): Promise<HTMLImageElement | null> =>
   new Promise((resolve) => {
     const image = new Image();

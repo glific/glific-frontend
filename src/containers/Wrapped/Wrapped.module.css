@@ -88,7 +88,6 @@
   backdrop-filter: blur(3px);
 }
 
-/* Phones get the whole screen */
 @media (max-width: 640px) {
   .Paper {
     width: 100vw;
@@ -109,7 +108,6 @@
   position: relative;
   display: grid;
   grid-template-columns: 1fr minmax(0, 760px) 1fr;
-  /* The card's row shrinks to fit (and the card scrolls) rather than pushing under the footer. */
   grid-template-rows: minmax(96px, 1fr) minmax(0, max-content) minmax(132px, 1fr);
   height: 100%;
   overflow: hidden;
@@ -337,7 +335,6 @@
 }
 
 .BottomBar {
-  /* Pinned to the popup, not the grid, so it stays put whatever the card's height. */
   position: absolute;
   left: 50%;
   bottom: 64px;
@@ -539,7 +536,6 @@
 
 @media (max-height: 720px) {
   .Stage {
-    /* The last row keeps room for the pinned bottom bar. */
     grid-template-rows: auto minmax(0, max-content) 84px;
     align-content: space-between;
   }

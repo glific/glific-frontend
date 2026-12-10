@@ -22,7 +22,7 @@ interface Stat {
   label: string;
 }
 
-// Only org-level totals go on the card: it is posted publicly, so no beneficiary or staff names or numbers.
+// The card is public, so only org-level totals go on it.
 export const shareStats = (data: WrappedData, language = 'en'): Stat[] => {
   const stats: Stat[] = [];
   const lowVolume = isLowVolume(data);
@@ -68,7 +68,6 @@ const fitText = (
   }
 };
 
-// fitText stops shrinking at 20px, so anything still too wide is cut off with an ellipsis.
 const ellipsize = (ctx: CanvasRenderingContext2D, text: string, maxWidth: number) => {
   if (ctx.measureText(text).width <= maxWidth) return text;
   let shortened = text;
@@ -101,7 +100,6 @@ const tag = (ctx: CanvasRenderingContext2D, text: string, x: number, y: number) 
   ctx.fillText(text, x + 16, y + 35);
 };
 
-// A ragged strip along the whole bottom edge, matching the slides.
 const tornStrip = (ctx: CanvasRenderingContext2D) => {
   const top = HEIGHT - 80;
   ctx.save();
@@ -156,7 +154,6 @@ const drawCard = (
 
   tag(ctx, t('Glific Wrapped'), innerLeft, CARD_TOP + 56);
 
-  // Low-volume orgs get a headline instead of a raw count.
   const hero = isLowVolume(data) ? t('Our chatbot journey has begun!') : formatNumber(data.messages, language);
   fitText(ctx, hero, serif, 168, innerWidth);
   ctx.fillText(hero, innerLeft - 6, CARD_TOP + 270);
@@ -223,9 +220,7 @@ export const downloadBlob = (blob: Blob, fileName: string) => {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 };
 
-// Like LinkedIn, WhatsApp links carry text only, so the card is downloaded first.
 export const whatsAppShareUrl = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
 
-// LinkedIn can't take an image through a link, so we save the card and open a prefilled post to attach it to.
 export const linkedInShareUrl = (text: string) =>
   `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(text)}`;

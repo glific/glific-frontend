@@ -35,8 +35,7 @@ export interface Slide {
   list?: { label: string; value: number }[];
 }
 
-// A year covers 1 January to 30 November and is final from 2 December, so Wrapped is shown from
-// then until the end of January.
+// Shown from 2 December to the end of January.
 export const getWrappedYear = (now: Date = new Date()): number | null => {
   const month = now.getMonth();
   if (month === 11) return now.getDate() >= 2 ? now.getFullYear() : null;
@@ -44,12 +43,10 @@ export const getWrappedYear = (now: Date = new Date()): number | null => {
   return null;
 };
 
-// Numbers and dates both follow the app's language, not the browser's.
 export const toLocale = (language = 'en') => (language.startsWith('hi') ? 'hi-IN' : 'en-IN');
 
 export const formatNumber = (value: number, language = 'en') => new Intl.NumberFormat(toLocale(language)).format(value);
 
-// Below this, raw counts can feel small, so the slides celebrate the start instead of showing numbers.
 const LOW_VOLUME_MESSAGES = 1000;
 
 export const isLowVolume = (data: WrappedData) => data.messages < LOW_VOLUME_MESSAGES;
@@ -185,7 +182,6 @@ export const buildSlides = (data: WrappedData, language = 'en'): Slide[] => {
     });
   }
 
-  // Shown only inside Glific: these names never go on the shared card or post.
   const beneficiaryName = data.topContact?.name || data.topContact?.phone;
   const champions = [
     data.topStaff?.name && {

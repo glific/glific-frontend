@@ -14,8 +14,6 @@ interface ShareMenuProps {
   disabled?: boolean;
 }
 
-// A menu button following the WAI-ARIA menu pattern: arrow keys move between options, Escape
-// closes and returns focus to the button. Keys stay inside so they don't change the slide.
 export const ShareMenu = ({ options, disabled = false }: ShareMenuProps) => {
   const [open, setOpen] = useState(false);
   const menuId = useId();

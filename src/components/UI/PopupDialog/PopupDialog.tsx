@@ -11,7 +11,6 @@ export interface PopupDialogProps {
   onKeyDown?: (event: React.KeyboardEvent) => void;
 }
 
-// A bare modal with no title or action buttons, for content that brings its own layout.
 export const PopupDialog = ({
   open,
   onClose,

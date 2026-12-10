@@ -56,10 +56,9 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
     setCardFailed(false);
   }, [language]);
 
-  // Render the card ahead of the click so the LinkedIn tab opens inside the click and isn't popup-blocked.
+  // Rendered ahead so the share tab opens within the click and isn't popup-blocked.
   useEffect(() => {
     if (!open || card || cardFailed) return undefined;
-    // A render that finishes after the language changed is for the old language, so it's dropped.
     let current = true;
     renderShareCard(data, readOrganizationName(), language).then((blob) => {
       if (!current) return;
@@ -76,8 +75,6 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
     posthog?.capture('wrapped_downloaded', { year: data.year });
   };
 
-  // Links can't carry an image, so we save the card for the user to attach. Without a card (no canvas
-  // support) the post is text only.
   const shareByLink = (channel: 'linkedin' | 'whatsapp') => {
     if (card) {
       downloadBlob(card, shareFileName(data));
