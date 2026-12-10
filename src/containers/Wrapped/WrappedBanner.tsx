@@ -3,7 +3,7 @@ import { useQuery } from '@apollo/client';
 import { usePostHog } from '@posthog/react';
 import { IconButton } from 'components/UI/IconButton/IconButton';
 import CloseIcon from '@mui/icons-material/Close';
-import { t } from 'i18next';
+import { useTranslation } from 'react-i18next';
 import { GET_WRAPPED } from 'graphql/queries/Wrapped';
 import { getUserSession } from 'services/AuthService';
 import { WrappedSlideshow } from './WrappedSlideshow';
@@ -30,10 +30,10 @@ const readDismissed = (year: number | null) => {
 };
 
 export const WrappedBanner = () => {
+  const { t } = useTranslation();
   const year = getWrappedYear();
   const posthog = usePostHog();
-  const [dismissedYear, setDismissedYear] = useState<number | null>(null);
-  const dismissed = dismissedYear === year || readDismissed(year);
+  const [dismissed, setDismissed] = useState(() => readDismissed(year));
   const [open, setOpen] = useState(false);
 
   const { data } = useQuery(GET_WRAPPED, { variables: { year }, skip: !year || dismissed });
@@ -52,7 +52,7 @@ export const WrappedBanner = () => {
     } catch {
       // localStorage can be blocked
     }
-    setDismissedYear(year);
+    setDismissed(true);
   };
 
   return (

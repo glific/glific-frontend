@@ -54,7 +54,7 @@ export const ShareMenu = ({ options, disabled = false }: ShareMenuProps) => {
       event.preventDefault();
       focusOption(options.length - 1);
     } else if (event.key === 'Tab') {
-      setOpen(false);
+      close();
     }
   };
 

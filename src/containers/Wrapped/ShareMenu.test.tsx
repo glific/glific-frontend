@@ -64,6 +64,7 @@ describe('<ShareMenu />', () => {
     fireEvent.click(button);
     fireEvent.keyDown(screen.getByRole('menu'), { key: 'Tab' });
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
 
     fireEvent.click(button);
     fireEvent.blur(screen.getByRole('menuitem', { name: 'LinkedIn' }), {
