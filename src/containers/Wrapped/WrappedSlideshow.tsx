@@ -5,7 +5,6 @@ import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import DownloadIcon from '@mui/icons-material/Download';
 import { t } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { usePostHog } from '@posthog/react';
 import { setNotification } from 'common/notification';
 import { getUserSession } from 'services/AuthService';
 import { IconButton } from 'components/UI/IconButton/IconButton';
@@ -47,7 +46,6 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
   const [index, setIndex] = useState(0);
   const slide = slides[index];
   const isLast = index === slides.length - 1;
-  const posthog = usePostHog();
   const [card, setCard] = useState<Blob | null>(null);
   const [cardFailed, setCardFailed] = useState(false);
 
@@ -70,10 +68,7 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
     };
   }, [open, card, cardFailed, data, language]);
 
-  const download = () => {
-    downloadBlob(card!, shareFileName(data));
-    posthog?.capture('wrapped_downloaded', { year: data.year });
-  };
+  const download = () => downloadBlob(card!, shareFileName(data));
 
   const shareByLink = (channel: 'linkedin' | 'whatsapp') => {
     if (card) {
@@ -86,22 +81,30 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
       '_blank',
       'noopener,noreferrer'
     );
-    posthog?.capture('wrapped_shared', { year: data.year, channel });
   };
 
   const shareOptions = [
     {
+      id: 'linkedin',
       label: t('LinkedIn'),
       icon: <LinkedInIcon fontSize="small" aria-hidden="true" />,
       onSelect: () => shareByLink('linkedin'),
     },
     {
+      id: 'whatsapp',
       label: t('WhatsApp'),
       icon: <WhatsAppIcon fontSize="small" aria-hidden="true" />,
       onSelect: () => shareByLink('whatsapp'),
     },
     ...(card
-      ? [{ label: t('Download image'), icon: <DownloadIcon fontSize="small" aria-hidden="true" />, onSelect: download }]
+      ? [
+          {
+            id: 'download',
+            label: t('Download image'),
+            icon: <DownloadIcon fontSize="small" aria-hidden="true" />,
+            onSelect: download,
+          },
+        ]
       : []),
   ];
 
@@ -217,7 +220,13 @@ export const WrappedSlideshow = ({ open, data, onClose }: WrappedSlideshowProps)
                   {isLast && (
                     <div className={styles.Actions}>
                       {!cardFailed && (
-                        <button type="button" className={styles.SecondaryAction} onClick={download} disabled={!card}>
+                        <button
+                          type="button"
+                          className={styles.SecondaryAction}
+                          data-attr="wrapped-download"
+                          onClick={download}
+                          disabled={!card}
+                        >
                           {t('Download')}
                         </button>
                       )}

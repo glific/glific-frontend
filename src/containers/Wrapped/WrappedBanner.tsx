@@ -14,7 +14,9 @@ const dismissedKey = (year: number) => {
   let organizationId: string | number = 'unknown';
   try {
     organizationId = getUserSession('organizationId') ?? organizationId;
-  } catch {}
+  } catch {
+    // localStorage can be blocked
+  }
   return `glific_wrapped_dismissed_${organizationId}_${year}`;
 };
 
@@ -44,15 +46,12 @@ export const WrappedBanner = () => {
 
   if (!visible && !open) return null;
 
-  const openSlideshow = () => {
-    posthog?.capture('wrapped_opened', { year });
-    setOpen(true);
-  };
-
   const dismiss = () => {
     try {
       localStorage.setItem(dismissedKey(year!), 'true');
-    } catch {}
+    } catch {
+      // localStorage can be blocked
+    }
     setDismissedYear(year);
   };
 
@@ -67,7 +66,7 @@ export const WrappedBanner = () => {
             <strong>{t('Your {{year}} on Glific is here!', { year })}</strong>{' '}
             <span className={styles.BannerSubtext}>{t('See the conversations, flows and people that made it.')}</span>
           </span>
-          <button type="button" className={styles.BannerButton} onClick={openSlideshow}>
+          <button type="button" className={styles.BannerButton} data-attr="wrapped-open" onClick={() => setOpen(true)}>
             {t('See your Wrapped')} <span aria-hidden="true">→</span>
           </button>
           <IconButton size="small" className={styles.BannerClose} onClick={dismiss} aria-label={t('Dismiss')}>

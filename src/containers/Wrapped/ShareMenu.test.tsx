@@ -6,6 +6,7 @@ vi.mock('i18next', () => ({ t: (str: string) => str }));
 
 const renderMenu = (onParentKeyDown = vi.fn()) => {
   const options = ['LinkedIn', 'WhatsApp', 'Download image'].map((label) => ({
+    id: label,
     label,
     icon: null,
     onSelect: vi.fn(),

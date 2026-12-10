@@ -4,6 +4,7 @@ import { t } from 'i18next';
 import styles from './Wrapped.module.css';
 
 export interface ShareOption {
+  id: string;
   label: string;
   icon: ReactNode;
   onSelect: () => void;
@@ -79,7 +80,7 @@ export const ShareMenu = ({ options, disabled = false }: ShareMenuProps) => {
       {open && (
         <ul id={menuId} role="menu" aria-label={t('Share')} className={styles.ShareOptions} onKeyDown={handleKeyDown}>
           {options.map((option, position) => (
-            <li key={option.label} role="none">
+            <li key={option.id} role="none">
               <button
                 ref={(element) => {
                   optionRefs.current[position] = element;
@@ -88,6 +89,7 @@ export const ShareMenu = ({ options, disabled = false }: ShareMenuProps) => {
                 role="menuitem"
                 tabIndex={-1}
                 className={styles.ShareOption}
+                data-attr={`wrapped-share-${option.id}`}
                 onClick={() => {
                   close();
                   option.onSelect();
