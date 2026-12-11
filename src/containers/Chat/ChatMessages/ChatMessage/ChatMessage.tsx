@@ -65,6 +65,14 @@ export interface ChatMessageProps {
   waManagedPhone?: { phone?: string; label?: string; contact?: { name?: string } | null } | null;
 }
 
+const urlHasExtension = (url: string) => {
+  try {
+    return /\.(png|jpe?g|gif|webp|mp4|3gp|mov|mp3|m4a|aac|amr|ogg|opus|wav|pdf)$/i.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
+};
+
 export const ChatMessage = ({
   id,
   popup,
@@ -210,7 +218,7 @@ export const ChatMessage = ({
 
   const downloadMedia = () => {
     const testForValidUrl = new RegExp(VALID_URL_REGEX, 'gi');
-    const mediaUrl = media.url + downloadExtension();
+    const mediaUrl = urlHasExtension(media.url) ? media.url : media.url + downloadExtension();
     if (testForValidUrl.test(mediaUrl)) {
       const link = document.createElement('a');
       link.href = mediaUrl;
