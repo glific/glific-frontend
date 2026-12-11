@@ -150,9 +150,9 @@ export const VersionBar = ({
   };
 
   const savedWhen = (version: AssistantVersion) => {
-    const when = version.isLive ? t('published') : t('saved');
+    // a version's timestamps say when it was saved, not when it went live, so the live row says saved too
     const timestamp = version.updatedAt ?? version.insertedAt;
-    return timestamp ? `${when} ${localDate(timestamp).fromNow()}` : '';
+    return timestamp ? `${t('saved')} ${localDate(timestamp).fromNow()}` : '';
   };
 
   // only a description the migration script wrote is shown; users' own descriptions stay out of the row

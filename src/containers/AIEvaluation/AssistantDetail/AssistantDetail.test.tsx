@@ -447,7 +447,7 @@ describe('edit mode', () => {
     });
     fireEvent.click(screen.getByTestId('versionPill'));
 
-    expect(await screen.findByTestId('versionOption-1.0')).toHaveTextContent(/published .*ago/);
+    expect(await screen.findByTestId('versionOption-1.0')).toHaveTextContent(/saved .*ago/);
     expect(screen.getByTestId('versionOption-2.0')).not.toHaveTextContent('ago');
   });
 
@@ -1110,10 +1110,10 @@ describe('version dropdown', () => {
       screen.getByText('Saving creates a minor version. Publishing promotes it to the next major and makes it live.')
     ).toBeInTheDocument();
 
-    // the draft reads "saved <ago>", the published one "published <ago>"; only the live one is badged
+    // both rows read "saved <ago>"; only the live one is badged
     expect(options[0]).toHaveTextContent(/saved .*ago/);
     expect(options[0]).not.toHaveTextContent('LIVE');
-    expect(options[1]).toHaveTextContent(/LIVE.*published .*ago/);
+    expect(options[1]).toHaveTextContent(/LIVE.*saved .*ago/);
 
     fireEvent.click(screen.getByTestId('versionOption-2.0'));
 
