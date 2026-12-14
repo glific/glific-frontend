@@ -5,13 +5,14 @@ import styles from './TabBar.module.css';
 
 type TranslationKey = keyof (typeof resources)['en']['translation'];
 
-export type TabKey = 'persona' | 'knowledgeBase' | 'guardrails' | 'evaluation' | 'tryItOut';
+export type TabKey = 'persona' | 'knowledgeBase' | 'guardrails' | 'evaluation' | 'monitor' | 'tryItOut';
 
 export const TABS: { key: TabKey; label: TranslationKey }[] = [
   { key: 'persona', label: 'Model & Prompt' },
   { key: 'knowledgeBase', label: 'Knowledge Base' },
   { key: 'guardrails', label: 'Guardrails' },
   { key: 'evaluation', label: 'Golden Q&A Evaluation' },
+  { key: 'monitor', label: 'Conversation Monitor' },
   { key: 'tryItOut', label: 'Try It Out' },
 ];
 

@@ -42,7 +42,7 @@ import {
   PublishVersionDialog,
   VersionBar,
 } from './components';
-import { Guardrails, KnowledgeBase, PersonaPrompt, TryItOut, Evaluation } from './Tabs';
+import { ConversationMonitor, Guardrails, KnowledgeBase, PersonaPrompt, TryItOut, Evaluation } from './Tabs';
 import { useAssistantEditor } from './hooks/useAssistantEditor';
 import { useAssistantName } from './hooks/useAssistantName';
 import { useVersionSubscriptions } from './hooks/useVersionSubscriptions';
@@ -362,6 +362,9 @@ export const AssistantDetail = () => {
         openRunSignal={runRequest}
         onRunSignalHandled={() => setRunRequest(0)}
       />
+    ),
+    monitor: (
+      <ConversationMonitor assistantId={isCreateMode ? undefined : assistantId} active={activeTab === 'monitor'} />
     ),
     knowledgeBase: (
       <KnowledgeBase
