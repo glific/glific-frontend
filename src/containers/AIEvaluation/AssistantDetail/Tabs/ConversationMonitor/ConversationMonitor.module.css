@@ -4,9 +4,8 @@
   gap: var(--app-space-lg);
 }
 
-/* Filters */
-
 .Filters {
+  margin-top: var(--app-space-sm);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
