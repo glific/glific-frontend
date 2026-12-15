@@ -2,6 +2,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--app-space-lg);
+  padding-bottom: var(--app-space-6xl);
 }
 
 .Filters {
@@ -141,6 +142,20 @@
   gap: var(--app-space-lg);
 }
 
+.RowHeaderClickable {
+  cursor: pointer;
+}
+
+.RowHeaderClickable:focus-visible {
+  outline: 2px solid var(--app-color-brand-primary);
+  outline-offset: var(--app-space-2xs);
+  border-radius: var(--app-radius-lg);
+}
+
+.Row:has(.RowHeaderClickable:hover) {
+  background-color: var(--app-color-surface-hover);
+}
+
 .RowTitle {
   display: flex;
   flex-direction: column;
@@ -149,17 +164,19 @@
 }
 
 .Contact {
+  font-size: var(--app-font-size-sm);
   font-weight: 700;
   color: var(--app-color-text-heading);
 }
 
 .ConversationId {
+  font-size: var(--app-font-size-sm);
   color: var(--app-color-text-tertiary);
   overflow-wrap: anywhere;
 }
 
 .RowSub {
-  font-size: var(--app-font-size-sm);
+  font-size: var(--app-font-size-xs);
   color: var(--app-color-text-tertiary);
 }
 
@@ -213,7 +230,11 @@
   border-radius: var(--app-radius-lg);
   background-color: var(--app-color-surface-hover);
   color: var(--app-color-text-primary);
-  cursor: pointer;
+}
+
+.ExpandButton svg {
+  width: var(--app-size-icon-md);
+  height: var(--app-size-icon-md);
 }
 
 .ThreadCalls {
@@ -245,6 +266,7 @@
   align-items: center;
   gap: var(--app-space-sm);
   color: var(--app-color-text-tertiary);
+  font-size: var(--app-font-size-xs);
 }
 
 .GuardChips {
@@ -288,7 +310,7 @@
 
 .LatencyLine {
   align-self: flex-end;
-  font-size: var(--app-font-size-sm);
+  font-size: var(--app-font-size-xs);
   color: var(--app-color-text-tertiary);
 }
 

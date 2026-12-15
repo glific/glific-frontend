@@ -1,3 +1,4 @@
+import { KeyboardEvent } from 'react';
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
@@ -18,9 +19,25 @@ export const ThreadRow = ({ thread, expanded, onToggle }: ThreadRowProps) => {
   const { t } = useTranslation();
   const firstPosition = thread.messagesCount - thread.messages.length + 1;
 
+  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    onToggle();
+  };
+  console.log(thread.contact);
+
   return (
     <div className={styles.Row} data-testid="threadRow">
-      <div className={styles.RowHeader}>
+      <div
+        className={`${styles.RowHeader} ${styles.RowHeaderClickable}`}
+        role="button"
+        tabIndex={0}
+        onClick={onToggle}
+        onKeyDown={handleKeyDown}
+        aria-expanded={expanded}
+        aria-label={expanded ? t('Hide messages') : t('Show messages')}
+        data-testid="threadToggle"
+      >
         <div className={styles.RowTitle}>
           <div>
             <span className={styles.Contact}>{contactLabel(thread.contact)}</span>
@@ -44,16 +61,9 @@ export const ThreadRow = ({ thread, expanded, onToggle }: ThreadRowProps) => {
                 {t('{{count}} guarded', { count: thread.guardrailTriggeredCount })}
               </span>
             )}
-            <button
-              type="button"
-              className={styles.ExpandButton}
-              onClick={onToggle}
-              aria-expanded={expanded}
-              aria-label={expanded ? t('Hide messages') : t('Show messages')}
-              data-testid="threadToggle"
-            >
+            <span className={styles.ExpandButton} aria-hidden="true">
               {expanded ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-            </button>
+            </span>
           </div>
         </div>
       </div>

@@ -72,6 +72,14 @@ describe('<ConversationMonitor />', () => {
 
     fireEvent.click(screen.getByTestId('threadToggle'));
     expect(screen.queryByTestId('threadCalls')).not.toBeInTheDocument();
+
+    // the whole row header works from the keyboard too
+    fireEvent.keyDown(screen.getByTestId('threadToggle'), { key: 'Enter' });
+    expect(screen.getByTestId('threadCalls')).toBeInTheDocument();
+    fireEvent.keyDown(screen.getByTestId('threadToggle'), { key: ' ' });
+    expect(screen.queryByTestId('threadCalls')).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByTestId('threadToggle'), { key: 'Tab' });
+    expect(screen.queryByTestId('threadCalls')).not.toBeInTheDocument();
   });
 
   test('a thread without a conversation id, version or guarded calls', async () => {
