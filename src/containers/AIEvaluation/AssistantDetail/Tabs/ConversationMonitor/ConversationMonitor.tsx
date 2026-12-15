@@ -6,7 +6,9 @@ import { ISO_DATE_FORMAT } from 'common/constants';
 import { Calendar } from 'components/UI/Form/Calendar/Calendar';
 import { SearchBar } from 'components/UI/SearchBar/SearchBar';
 import { Button } from 'components/UI/Form/Button/Button';
+import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import { EmptyState } from 'components/UI/EmptyState/EmptyState';
+import { Loading } from 'components/UI/Layout/Loading/Loading';
 import { SegmentedControl } from 'components/UI/SegmentedControl/SegmentedControl';
 import { GET_LLM_CALL_STATS, LIST_LLM_CALLS, LIST_LLM_CALL_THREADS } from 'graphql/queries/LlmCalls';
 import type { LlmCall, LlmCallThread, MonitorDateRange, MonitorView } from 'containers/AIEvaluation/types/monitorType';
@@ -129,6 +131,7 @@ export const ConversationMonitor = ({ assistantId, active }: ConversationMonitor
       return (
         <EmptyState
           testId="monitorError"
+          icon={<ErrorOutlineIcon fontSize="inherit" />}
           title={t('Could not load conversations')}
           note={t('Something went wrong while loading. Try again.')}
           action={
@@ -142,8 +145,8 @@ export const ConversationMonitor = ({ assistantId, active }: ConversationMonitor
 
     if (listQuery.loading && items.length === 0) {
       return (
-        <div className={styles.ListMessage} data-testid="monitorLoading">
-          {t('Loading...')}
+        <div className={styles.LoadingArea} data-testid="monitorLoading">
+          <Loading />
         </div>
       );
     }
@@ -171,7 +174,6 @@ export const ConversationMonitor = ({ assistantId, active }: ConversationMonitor
               <div className={styles.Row} key={call.id} data-testid="messageRow">
                 <div className={styles.MessageHeader}>
                   <span className={styles.Contact}>{contactLabel(call.contact)}</span>
-                  {call.conversationId && <span className={styles.ConversationId}> · {call.conversationId}</span>}
                 </div>
                 <CallDetail call={call} />
               </div>

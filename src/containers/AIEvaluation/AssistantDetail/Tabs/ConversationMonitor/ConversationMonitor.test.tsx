@@ -40,11 +40,11 @@ describe('<ConversationMonitor />', () => {
     expect(screen.getByTestId('statGuardrailsIncoming')).toHaveTextContent('17%');
     expect(screen.getByTestId('statGuardrailsOutgoing')).toHaveTextContent('25%');
     expect(within(screen.getByTestId('statContacts')).getByText('5')).toBeInTheDocument();
-    expect(within(screen.getByTestId('statLatency')).getByText('2.4s')).toBeInTheDocument();
+    expect(within(screen.getByTestId('statLatency')).getByText('2.4 s')).toBeInTheDocument();
 
     const row = screen.getByTestId('threadRow');
     expect(row).toHaveTextContent('Asha Rao');
-    expect(row).toHaveTextContent('conv_8a2f1c');
+    expect(row).not.toHaveTextContent('conv_8a2f1c');
     expect(row).toHaveTextContent('served by Version');
     expect(screen.getByTestId('guardedPill')).toBeInTheDocument();
   });
@@ -96,7 +96,9 @@ describe('<ConversationMonitor />', () => {
 
     expect(screen.queryByTestId('guardedPill')).not.toBeInTheDocument();
     expect(screen.getByTestId('threadRow')).not.toHaveTextContent('served by');
-    expect(within(screen.getByTestId('statMessages')).getByText('0')).toBeInTheDocument();
+    // no stats yet: dashes, not zeros
+    expect(within(screen.getByTestId('statMessages')).getByText('—')).toBeInTheDocument();
+    expect(screen.getByTestId('statGuardrailsIncoming')).toHaveTextContent('—');
 
     fireEvent.click(screen.getByTestId('threadToggle'));
     expect(screen.getByTestId('inputToAssistant')).toHaveTextContent('(blocked — not sent to the assistant)');

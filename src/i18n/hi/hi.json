@@ -1231,5 +1231,6 @@
   "Input to assistant": "असिस्टेंट को इनपुट",
   "(blocked — not sent to the assistant)": "(रोका गया — असिस्टेंट को नहीं भेजा गया)",
   "Assistant output": "असिस्टेंट आउटपुट",
-  "User sees": "यूज़र को दिखता है"
+  "User sees": "यूज़र को दिखता है",
+  "Error": "त्रुटि"
 }

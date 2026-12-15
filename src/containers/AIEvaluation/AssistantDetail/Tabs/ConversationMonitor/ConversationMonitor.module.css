@@ -122,10 +122,20 @@
   overflow: hidden;
 }
 
-.ListMessage {
-  padding: var(--app-space-3xl);
-  text-align: center;
-  color: var(--app-color-text-tertiary);
+.LoadingArea {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 12rem;
+}
+
+.LoadingArea [data-testid='loader'] {
+  height: auto;
+  justify-content: center;
+}
+
+.LoadingArea [data-testid='loader'] > div:first-child {
+  padding-top: 0;
 }
 
 .Row {
@@ -169,12 +179,6 @@
   color: var(--app-color-text-heading);
 }
 
-.ConversationId {
-  font-size: var(--app-font-size-sm);
-  color: var(--app-color-text-tertiary);
-  overflow-wrap: anywhere;
-}
-
 .RowSub {
   font-size: var(--app-font-size-xs);
   color: var(--app-color-text-tertiary);
@@ -205,20 +209,22 @@
   font-weight: 700;
 }
 
+/* amber marks a guardrail that flagged, as in Try It Out's guardrail trace */
 .GuardedPill {
-  border: 1px solid var(--app-color-border-brand);
-  color: var(--app-color-brand-primary);
+  border: 1px solid var(--app-color-attention-strong);
+  background-color: rgb(var(--app-color-amber-secondary-rgb) / 12%);
+  color: var(--app-color-attention-strong);
 }
 
 .GuardChip {
-  background-color: var(--app-color-surface-hover);
-  color: var(--app-color-text-heading);
+  background-color: rgb(var(--app-color-amber-secondary-rgb) / 12%);
+  color: var(--app-color-attention-strong);
 }
 
 .GuardIcon {
   width: var(--app-size-icon-sm) !important;
   height: var(--app-size-icon-sm) !important;
-  color: var(--app-color-error);
+  color: currentcolor;
 }
 
 .ExpandButton {

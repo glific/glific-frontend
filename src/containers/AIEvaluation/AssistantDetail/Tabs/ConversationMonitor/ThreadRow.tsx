@@ -24,7 +24,6 @@ export const ThreadRow = ({ thread, expanded, onToggle }: ThreadRowProps) => {
     event.preventDefault();
     onToggle();
   };
-  console.log(thread.contact);
 
   return (
     <div className={styles.Row} data-testid="threadRow">
@@ -41,7 +40,6 @@ export const ThreadRow = ({ thread, expanded, onToggle }: ThreadRowProps) => {
         <div className={styles.RowTitle}>
           <div>
             <span className={styles.Contact}>{contactLabel(thread.contact)}</span>
-            {thread.conversationId && <span className={styles.ConversationId}> · {thread.conversationId}</span>}
           </div>
           <div className={styles.RowSub}>
             {dayjs(thread.lastMessageAt).fromNow()} · {t('{{count}} msgs', { count: thread.messagesCount })}

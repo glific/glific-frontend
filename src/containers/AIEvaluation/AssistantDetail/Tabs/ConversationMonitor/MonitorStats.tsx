@@ -34,6 +34,7 @@ const StatCard = ({
 
 export const MonitorStats = ({ stats }: MonitorStatsProps) => {
   const { t } = useTranslation();
+  const shown = (value: (loaded: LlmCallStats) => string | number) => (stats ? value(stats) : '—');
   const incoming = stats?.incomingCount ?? 0;
   const outgoing = stats?.outgoingCount ?? 0;
 
@@ -44,10 +45,12 @@ export const MonitorStats = ({ stats }: MonitorStatsProps) => {
         help={t('Messages sent to the assistant and replies sent back to contacts.')}
         testId="statMessages"
       >
-        <div className={styles.StatValue}>{incoming + outgoing}</div>
-        <div className={styles.StatNote}>
-          {t('{{incoming}} incoming · {{outgoing}} outgoing', { incoming, outgoing })}
-        </div>
+        <div className={styles.StatValue}>{shown(() => incoming + outgoing)}</div>
+        {stats && (
+          <div className={styles.StatNote}>
+            {t('{{incoming}} incoming · {{outgoing}} outgoing', { incoming, outgoing })}
+          </div>
+        )}
       </StatCard>
 
       <StatCard
@@ -58,14 +61,14 @@ export const MonitorStats = ({ stats }: MonitorStatsProps) => {
         <div className={styles.SplitStat}>
           <div>
             <div className={styles.StatValue} data-testid="statGuardrailsIncoming">
-              {percentOf(stats?.inputGuardrailTriggeredCount ?? 0, incoming)}%
+              {shown((loaded) => `${percentOf(loaded.inputGuardrailTriggeredCount, incoming)}%`)}
             </div>
             <div className={styles.SplitLabel}>{t('incoming')}</div>
           </div>
           <div className={styles.SplitDivider} />
           <div>
             <div className={`${styles.StatValue} ${styles.StatValueBrand}`} data-testid="statGuardrailsOutgoing">
-              {percentOf(stats?.outputGuardrailTriggeredCount ?? 0, outgoing)}%
+              {shown((loaded) => `${percentOf(loaded.outputGuardrailTriggeredCount, outgoing)}%`)}
             </div>
             <div className={styles.SplitLabel}>{t('outgoing')}</div>
           </div>
@@ -73,7 +76,7 @@ export const MonitorStats = ({ stats }: MonitorStatsProps) => {
       </StatCard>
 
       <StatCard label={t('Unique contacts')} help={t('Contacts who messaged the assistant.')} testId="statContacts">
-        <div className={styles.StatValue}>{stats?.uniqueContactsCount ?? 0}</div>
+        <div className={styles.StatValue}>{shown((loaded) => loaded.uniqueContactsCount)}</div>
       </StatCard>
 
       <StatCard

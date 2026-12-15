@@ -6,6 +6,7 @@ import type {
   MonitorDateRange,
   TriggeredGuardrail,
 } from 'containers/AIEvaluation/types/monitorType';
+import { formatLatency as formatEvaluationLatency } from 'containers/AIEvaluation/utils/evaluation/evaluation';
 import { parseJson } from 'containers/AIEvaluation/utils/guardrails/guardrails';
 
 // the backend returns at most this many threads or calls per request
@@ -31,9 +32,9 @@ export const monitorFilter = (range: MonitorDateRange, term: string): LlmCallFil
   return filter;
 };
 
-/** Milliseconds as seconds with one decimal, e.g. 1234 → "1.2s". */
+/** Latency in the same format as the Evaluation tab, or a dash when there is none. */
 export const formatLatency = (ms: number | null | undefined) =>
-  ms === null || ms === undefined ? '—' : `${(ms / 1000).toFixed(1)}s`;
+  ms === null || ms === undefined ? '—' : formatEvaluationLatency(ms);
 
 export const percentOf = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
 

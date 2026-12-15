@@ -30,8 +30,9 @@ describe('monitor utils', () => {
     });
   });
 
-  test('formatLatency shows seconds, or a dash when unknown', () => {
-    expect(formatLatency(1234)).toBe('1.2s');
+  test('formatLatency matches the Evaluation tab, or shows a dash when unknown', () => {
+    expect(formatLatency(1234)).toBe('1.2 s');
+    expect(formatLatency(400)).toBe('400 ms');
     expect(formatLatency(null)).toBe('—');
     expect(formatLatency(undefined)).toBe('—');
   });
