@@ -147,6 +147,9 @@ export const clearUserSession = () => {
   localStorage.removeItem('glific_user');
   localStorage.removeItem('role');
   localStorage.removeItem('organizationServices');
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith('glific_wrapped_dismissed_'))
+    .forEach((key) => localStorage.removeItem(key));
 };
 
 // get the current user session
