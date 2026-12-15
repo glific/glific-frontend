@@ -603,4 +603,30 @@ describe('Error handling', () => {
       expect(notificationSpy).toHaveBeenCalledWith('Failed to update pin status', 'warning');
     });
   });
+
+  test('should deduplicate repeated error messages in import flow status modal', async () => {
+    const duplicateKeywordMock = {
+      request: {
+        query: IMPORT_FLOW,
+        variables: { flow: JSON.stringify(testJSON) },
+      },
+      result: {
+        data: {
+          importFlow: {
+            status: [
+              { flowName: 'Bihar Krishi Demo', status: 'The keyword "demo" is already used in another flow' },
+              { flowName: 'Bihar Krishi Demo', status: 'The keyword "demo" is already used in another flow' },
+              { flowName: 'Bihar Krishi Demo', status: 'The keyword "demo" is already used in another flow' },
+              { flowName: 'Other Flow', status: 'Successfully imported' },
+            ],
+          },
+        },
+      },
+    };
+
+    const modal = await renderImportFlowDialog(duplicateKeywordMock);
+
+    expect(modal.getAllByText(/The keyword "demo" is already used in another flow/)).toHaveLength(1);
+    expect(modal.getByText(/Successfully imported/)).toBeInTheDocument();
+  });
 });
