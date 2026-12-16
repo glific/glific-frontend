@@ -5,7 +5,6 @@ const LLM_CALL_FIELDS = gql`
     id
     status
     error
-    conversationId
     inputFromUser
     inputToLlm
     outputFromLlm

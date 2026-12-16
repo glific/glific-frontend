@@ -32,7 +32,7 @@ const TextRow = ({
 }) => (
   <div className={styles.TextRow} data-testid={testId}>
     <span className={`${styles.TextLabel} ${highlight ? styles.TextLabelBrand : ''}`}>{label}:</span>{' '}
-    <span className={styles.Text}>{text}</span>
+    <span>{text}</span>
   </div>
 );
 

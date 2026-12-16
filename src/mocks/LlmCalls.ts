@@ -10,7 +10,6 @@ export const llmCall = (overrides: Partial<LlmCall> = {}): LlmCall =>
     id: '41',
     status: 'SUCCESS',
     error: null,
-    conversationId: 'conv_8a2f1c',
     inputFromUser: 'Mujhe iron tablet kab leni chahiye?',
     inputToLlm: 'Mujhe iron tablet kab leni chahiye?',
     outputFromLlm: 'Roz ek iron tablet leni chahiye.',
@@ -43,7 +42,6 @@ export const guardedLlmCall = llmCall({
 
 export const blockedLlmCall = llmCall({
   id: '43',
-  conversationId: null,
   inputFromUser: 'Aaj petrol ka rate kya hai?',
   inputToLlm: null,
   outputFromLlm: null,

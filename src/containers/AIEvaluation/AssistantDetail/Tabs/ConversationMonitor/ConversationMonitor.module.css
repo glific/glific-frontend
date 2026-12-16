@@ -209,7 +209,6 @@
   font-weight: 700;
 }
 
-/* amber marks a guardrail that flagged, as in Try It Out's guardrail trace */
 .GuardedPill {
   border: 1px solid var(--app-color-attention-strong);
   background-color: rgb(var(--app-color-amber-secondary-rgb) / 12%);

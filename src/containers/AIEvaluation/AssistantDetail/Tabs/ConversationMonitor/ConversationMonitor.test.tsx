@@ -113,7 +113,7 @@ describe('<ConversationMonitor />', () => {
         llmCall(),
         failedLlmCall,
         noResponseLlmCall,
-        llmCall({ id: '46', inputFromUser: null, conversationId: null }),
+        llmCall({ id: '46', inputFromUser: null }),
         llmCall({ id: '47', outputGuardrailTriggered: true, inputToLlm: null }),
       ]),
     ]);

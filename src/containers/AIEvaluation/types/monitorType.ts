@@ -17,7 +17,6 @@ export interface LlmCall {
   id: string;
   status: LlmCallStatus | null;
   error: string | null;
-  conversationId: string | null;
   inputFromUser: string | null;
   inputToLlm: string | null;
   outputFromLlm: string | null;
