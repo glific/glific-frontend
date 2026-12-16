@@ -6,6 +6,7 @@ import {
   sendOTP,
   setAuthSession,
   clearAuthSession,
+  clearUserSession,
   getAuthSession,
 } from './AuthService';
 import setLogs from 'config/logs';
@@ -120,5 +121,17 @@ describe('AuthService', () => {
     await expect(renewAuthToken()).rejects.toThrow('No renewal token available');
     // Verify setLogs was called with the correct arguments
     expect(setLogs).toHaveBeenCalledWith('Token renewal failed: renewal_token not found', 'error');
+  });
+
+  test('clearUserSession forgets dismissed Wrapped banners so they show again on next login', () => {
+    localStorage.setItem('glific_wrapped_dismissed_7_2026', 'true');
+    localStorage.setItem('glific_wrapped_dismissed_8_2026', 'true');
+    localStorage.setItem('glific_session', 'kept');
+
+    clearUserSession();
+
+    expect(localStorage.getItem('glific_wrapped_dismissed_7_2026')).toBeNull();
+    expect(localStorage.getItem('glific_wrapped_dismissed_8_2026')).toBeNull();
+    expect(localStorage.getItem('glific_session')).toBe('kept');
   });
 });
