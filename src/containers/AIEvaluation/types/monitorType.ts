@@ -42,8 +42,8 @@ export interface LlmCallThread {
 }
 
 export interface LlmCallStats {
-  incomingCount: number;
-  outgoingCount: number;
+  inputCount: number;
+  outputCount: number;
   inputGuardrailTriggeredCount: number;
   outputGuardrailTriggeredCount: number;
   uniqueContactsCount: number;

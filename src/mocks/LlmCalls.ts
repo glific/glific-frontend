@@ -78,8 +78,8 @@ export const llmCallThread = (overrides: Partial<LlmCallThread> = {}): LlmCallTh
   }) as LlmCallThread;
 
 export const llmCallStats: LlmCallStats = {
-  incomingCount: 12,
-  outgoingCount: 12,
+  inputCount: 12,
+  outputCount: 12,
   inputGuardrailTriggeredCount: 2,
   outputGuardrailTriggeredCount: 3,
   uniqueContactsCount: 5,

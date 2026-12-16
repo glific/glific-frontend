@@ -26,8 +26,8 @@ const LLM_CALL_FIELDS = gql`
 export const GET_LLM_CALL_STATS = gql`
   query LlmCallStats($assistantId: ID!, $filter: LlmCallFilter) {
     llmCallStats(assistantId: $assistantId, filter: $filter) {
-      incomingCount
-      outgoingCount
+      inputCount
+      outputCount
       inputGuardrailTriggeredCount
       outputGuardrailTriggeredCount
       uniqueContactsCount

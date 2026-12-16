@@ -35,8 +35,8 @@ const StatCard = ({
 export const MonitorStats = ({ stats }: MonitorStatsProps) => {
   const { t } = useTranslation();
   const shown = (value: (loaded: LlmCallStats) => string | number) => (stats ? value(stats) : '—');
-  const incoming = stats?.incomingCount ?? 0;
-  const outgoing = stats?.outgoingCount ?? 0;
+  const incoming = stats?.inputCount ?? 0;
+  const outgoing = stats?.outputCount ?? 0;
 
   return (
     <div className={styles.Stats}>
