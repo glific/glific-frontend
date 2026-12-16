@@ -50,6 +50,21 @@ const mocks = [
     addRoleIds: [],
     deleteRoleIds: [],
     tag_id: '1',
+    channel: 'WHATSAPP',
+  }),
+  copyFlowQuery({
+    isActive: true,
+    isPinned: false,
+    isBackground: false,
+    name: 'Copy of Help',
+    keywords: ['help', 'activity'],
+    description: 'Copy of Help',
+    ignoreKeywords: false,
+    skipValidation: false,
+    addRoleIds: [],
+    deleteRoleIds: [],
+    tag_id: '1',
+    channel: 'WEB',
   }),
   copyFlowQuery({
     isActive: true,
@@ -352,6 +367,57 @@ it('should create copy of flow', async () => {
   const button = getByTestId('submitActionButton');
   fireEvent.click(button);
   await waitFor(() => {});
+});
+
+it('copies a WhatsApp flow onto the web channel', async () => {
+  mockUseLocationValue.state = 'copy';
+  vi.mocked(setNotification).mockClear();
+
+  render(
+    <MockedProvider mocks={mocks} addTypename={false}>
+      <MemoryRouter initialEntries={[`/flow/1/edit`]}>
+        <Routes>
+          <Route path="flow/:id/edit" element={<Flow />} />
+        </Routes>
+      </MemoryRouter>
+    </MockedProvider>
+  );
+
+  await waitFor(() => {
+    expect(screen.getByTestId('channelField-WEB')).toBeEnabled();
+  });
+  expect(
+    screen.getByText("A copy can run on the other channel. Anything that channel can't run is listed when you publish.")
+  ).toBeInTheDocument();
+
+  fireEvent.click(screen.getByTestId('channelField-WEB'));
+  fireEvent.change(screen.getByTestId('formLayout').querySelector('input[name="keywords"]') as HTMLInputElement, {
+    target: { value: 'help, activity' },
+  });
+  fireEvent.click(screen.getByTestId('submitActionButton'));
+
+  await waitFor(() => {
+    expect(setNotification).toHaveBeenCalledWith('Copy of the flow has been created!');
+  });
+});
+
+it('keeps an existing flow on its channel', async () => {
+  mockUseLocationValue.state = null;
+
+  render(
+    <MockedProvider mocks={mocks} addTypename={false}>
+      <MemoryRouter initialEntries={[`/flow/1/edit`]}>
+        <Routes>
+          <Route path="flow/:id/edit" element={<Flow />} />
+        </Routes>
+      </MemoryRouter>
+    </MockedProvider>
+  );
+
+  await waitFor(() => {
+    expect(screen.getByTestId('channelField-WEB')).toBeDisabled();
+  });
+  expect(screen.getByText('A flow stays on the channel it was created for.')).toBeInTheDocument();
 });
 
 it('buttons should be disabled in template state', async () => {
