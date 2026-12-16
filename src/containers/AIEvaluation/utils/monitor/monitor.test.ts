@@ -9,9 +9,18 @@ import {
   monitorFilter,
   percentOf,
   triggeredGuardrails,
+  withRangeDate,
 } from './monitor';
 
 describe('monitor utils', () => {
+  test('withRangeDate keeps From on or before To', () => {
+    const range = { from: '2026-07-10', to: '2026-07-20' };
+    expect(withRangeDate(range, 'from', '2026-07-15')).toEqual({ from: '2026-07-15', to: '2026-07-20' });
+    expect(withRangeDate(range, 'from', '2026-07-22')).toEqual({ from: '2026-07-22', to: '2026-07-22' });
+    expect(withRangeDate(range, 'to', '2026-07-05')).toEqual({ from: '2026-07-05', to: '2026-07-05' });
+    expect(withRangeDate(range, 'to', '')).toEqual({ from: '2026-07-10', to: '' });
+  });
+
   test('defaultDateRange covers the last 7 days including today', () => {
     expect(defaultDateRange(dayjs('2026-07-22'))).toEqual({ from: '2026-07-16', to: '2026-07-22' });
   });

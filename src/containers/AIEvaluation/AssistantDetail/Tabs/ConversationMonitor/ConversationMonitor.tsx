@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@apollo/client';
 import { useTranslation } from 'react-i18next';
 import dayjs, { Dayjs } from 'dayjs';
@@ -17,6 +17,7 @@ import {
   defaultDateRange,
   MONITOR_PAGE_SIZE,
   monitorFilter,
+  withRangeDate,
 } from 'containers/AIEvaluation/utils/monitor/monitor';
 import { CallDetail } from './CallDetail';
 import { MonitorStats } from './MonitorStats';
@@ -56,14 +57,18 @@ export const ConversationMonitor = ({ assistantId, active }: ConversationMonitor
     touched: {},
     errors: {},
     setFieldValue: (name: 'from' | 'to', date: Dayjs | null) =>
-      setDateRange((range) => ({ ...range, [name]: fromDate(date) })),
+      setDateRange((range) => withRangeDate(range, name, fromDate(date))),
   };
 
   const filter = useMemo(() => monitorFilter(dateRange, term), [dateRange, term]);
 
+  // Bumped whenever the list starts again from its first page, so a Load more that was still
+  // pending for the previous filter, view or visit is ignored when it comes back.
+  const generation = useRef(0);
   useEffect(() => {
+    generation.current += 1;
     setAllLoaded(false);
-  }, [filter, view]);
+  }, [filter, view, active]);
 
   const skip = !assistantId || !active;
   const firstPage = { limit: MONITOR_PAGE_SIZE, offset: 0 };
@@ -104,15 +109,16 @@ export const ConversationMonitor = ({ assistantId, active }: ConversationMonitor
   const canLoadMore = !allLoaded && items.length > 0 && items.length % MONITOR_PAGE_SIZE === 0;
 
   const loadMore = async () => {
+    const requestGeneration = generation.current;
+    const isCurrent = () => requestGeneration === generation.current;
     setLoadingMore(true);
     try {
       const { data } = await listQuery.fetchMore({
         variables: { opts: { limit: MONITOR_PAGE_SIZE, offset: items.length } },
-        updateQuery: (previous, { fetchMoreResult }) => ({
-          [listField]: [...previous[listField], ...fetchMoreResult[listField]],
-        }),
+        updateQuery: (previous, { fetchMoreResult }) =>
+          isCurrent() ? { [listField]: [...previous[listField], ...fetchMoreResult[listField]] } : previous,
       });
-      if (data[listField].length < MONITOR_PAGE_SIZE) setAllLoaded(true);
+      if (isCurrent() && data[listField].length < MONITOR_PAGE_SIZE) setAllLoaded(true);
     } finally {
       setLoadingMore(false);
     }

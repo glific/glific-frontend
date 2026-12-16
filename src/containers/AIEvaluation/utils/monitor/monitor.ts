@@ -19,6 +19,15 @@ export const defaultDateRange = (today = dayjs()): MonitorDateRange => ({
   to: today.format(ISO_DATE_FORMAT),
 });
 
+/** Sets one end of the range; if that puts From after To, the other end moves to the same day. */
+export const withRangeDate = (range: MonitorDateRange, name: 'from' | 'to', value: string): MonitorDateRange => {
+  const next = { ...range, [name]: value };
+  if (next.from && next.to && next.from > next.to) {
+    return name === 'from' ? { ...next, to: next.from } : { ...next, from: next.to };
+  }
+  return next;
+};
+
 /** Dates are picked in local time; the backend filters on UTC timestamps. */
 export const monitorFilter = (range: MonitorDateRange, term: string): LlmCallFilter => {
   const filter: LlmCallFilter = {};

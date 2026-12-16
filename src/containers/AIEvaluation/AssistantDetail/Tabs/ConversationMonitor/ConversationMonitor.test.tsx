@@ -187,6 +187,26 @@ describe('<ConversationMonitor />', () => {
     expect(screen.queryByTestId('monitorLoadMore')).not.toBeInTheDocument();
   });
 
+  test('ignores a Load more that comes back after the view changed', async () => {
+    const threads = Array.from({ length: 25 }, (_, index) =>
+      llmCallThread({ conversationId: `conv_${index}`, messages: [llmCall({ id: `c${index}` })] })
+    );
+    const calls = Array.from({ length: 25 }, (_, index) => llmCall({ id: `m${index}` }));
+    renderMonitor([
+      llmCallStatsQuery(filter),
+      llmCallThreadsQuery(filter, threads),
+      { ...llmCallThreadsQuery(filter, [llmCallThread({ conversationId: 'conv_last' })], 25), delay: 50 },
+      llmCallsQuery(filter, calls),
+    ]);
+    await waitFor(() => expect(screen.getAllByTestId('threadRow')).toHaveLength(25));
+
+    fireEvent.click(screen.getByTestId('monitorLoadMore'));
+    fireEvent.click(screen.getByTestId('monitorView-message'));
+    await waitFor(() => expect(screen.getAllByTestId('messageRow')).toHaveLength(25));
+    await waitFor(() => expect(screen.getByTestId('monitorLoadMore')).not.toBeDisabled());
+    expect(screen.getByTestId('monitorLoadMore')).toBeInTheDocument();
+  });
+
   test('shows an error with a retry', async () => {
     renderMonitor([
       llmCallStatsQuery(filter),
