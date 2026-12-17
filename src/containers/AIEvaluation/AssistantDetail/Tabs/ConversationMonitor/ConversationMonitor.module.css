@@ -1,0 +1,338 @@
+.Monitor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-lg);
+  padding-bottom: var(--app-space-6xl);
+}
+
+.Filters {
+  margin-top: var(--app-space-sm);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--app-space-lg);
+}
+
+.DateField {
+  width: 11rem;
+  flex-shrink: 0;
+}
+
+.Search {
+  flex: 1;
+  min-width: 14rem;
+}
+
+.DateField :global(.MuiPickersSectionList-root) {
+  padding-top: 8.5px;
+  padding-bottom: 8.5px;
+}
+
+.Search [data-testid='searchForm'] > div {
+  height: 2.5rem;
+}
+
+.ViewToggle {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.RangeNote {
+  margin-top: 2px;
+  font-size: var(--app-font-size-sm);
+  color: var(--app-color-text-tertiary);
+}
+
+.Stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--app-space-lg);
+}
+
+.StatCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2xs);
+  padding: var(--app-space-sm) var(--app-space-lg);
+  border-radius: var(--app-radius-lg);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-card);
+}
+
+.StatLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-2xs);
+  font-size: var(--app-font-size-sm);
+  color: var(--app-color-text-tertiary);
+}
+
+.StatInfoIcon {
+  width: var(--app-size-icon-md) !important;
+  height: var(--app-size-icon-md) !important;
+  color: currentcolor;
+  opacity: 0.75;
+  cursor: help;
+  flex-shrink: 0;
+  display: block;
+}
+
+.StatTooltip {
+  max-width: 26rem !important;
+  font-size: var(--app-font-size-xs) !important;
+}
+
+.StatValue {
+  font-size: calc(var(--app-font-size-lg) * 1.5);
+  line-height: 1.2;
+  font-weight: 700;
+  color: var(--app-color-text-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.StatValueBrand {
+  color: var(--app-color-brand-primary);
+}
+
+.StatNote,
+.SplitLabel {
+  font-size: var(--app-font-size-xs);
+  color: var(--app-color-text-tertiary);
+}
+
+.SplitLabel {
+  font-weight: 600;
+}
+
+.SplitStat {
+  display: flex;
+  align-items: stretch;
+  gap: var(--app-space-lg);
+}
+
+.SplitDivider {
+  width: 1px;
+  background-color: var(--app-color-border);
+}
+
+.List {
+  border-radius: var(--app-radius-lg);
+  background-color: var(--app-color-surface-raised);
+  box-shadow: var(--app-shadow-card);
+  overflow: hidden;
+}
+
+.LoadingArea {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 12rem;
+}
+
+.LoadingArea [data-testid='loader'] {
+  height: auto;
+  justify-content: center;
+}
+
+.LoadingArea [data-testid='loader'] > div:first-child {
+  padding-top: 0;
+}
+
+.Row {
+  padding: var(--app-space-lg) var(--app-space-xl);
+}
+
+.Row + .Row {
+  border-top: 1px solid var(--app-color-border);
+}
+
+.RowHeader {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--app-space-lg);
+}
+
+.RowHeaderClickable {
+  cursor: pointer;
+}
+
+.RowHeaderClickable:focus-visible {
+  outline: 2px solid var(--app-color-brand-primary);
+  outline-offset: var(--app-space-2xs);
+  border-radius: var(--app-radius-lg);
+}
+
+.Row:has(.RowHeaderClickable:hover) {
+  background-color: var(--app-color-surface-hover);
+}
+
+.RowTitle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-2xs);
+  min-width: 0;
+}
+
+.Contact {
+  font-size: var(--app-font-size-sm);
+  font-weight: 700;
+  color: var(--app-color-text-heading);
+}
+
+.RowSub {
+  font-size: var(--app-font-size-xs);
+  color: var(--app-color-text-tertiary);
+}
+
+.RowSide {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--app-space-sm);
+  flex-shrink: 0;
+}
+
+.RowActions {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+}
+
+.GuardedPill,
+.GuardChip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--app-space-2xs);
+  padding: var(--app-space-2xs) var(--app-space-sm);
+  border-radius: var(--app-radius-pill);
+  font-size: var(--app-font-size-xs);
+  font-weight: 700;
+}
+
+.GuardedPill {
+  border: 1px solid var(--app-color-attention-strong);
+  background-color: rgb(var(--app-color-amber-secondary-rgb) / 12%);
+  color: var(--app-color-attention-strong);
+}
+
+.GuardChip {
+  background-color: rgb(var(--app-color-amber-secondary-rgb) / 12%);
+  color: var(--app-color-attention-strong);
+}
+
+.GuardIcon {
+  width: var(--app-size-icon-sm) !important;
+  height: var(--app-size-icon-sm) !important;
+  color: currentcolor;
+}
+
+.ExpandButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--app-space-2xs);
+  border: none;
+  border-radius: var(--app-radius-lg);
+  background-color: var(--app-color-surface-hover);
+  color: var(--app-color-text-primary);
+}
+
+.ExpandButton svg {
+  width: var(--app-size-icon-md);
+  height: var(--app-size-icon-md);
+}
+
+.ThreadCalls {
+  margin: var(--app-space-lg) calc(-1 * var(--app-space-xl)) calc(-1 * var(--app-space-lg));
+  padding: 0 var(--app-space-xl);
+  border-top: 1px solid var(--app-color-border);
+  background-color: var(--app-color-surface-page);
+}
+
+.ThreadCalls .Call + .Call {
+  border-top: 1px solid var(--app-color-border);
+}
+
+.MessageHeader {
+  padding-bottom: var(--app-space-sm);
+  border-bottom: 1px solid var(--app-color-border);
+}
+
+.Call {
+  display: flex;
+  flex-direction: column;
+  gap: var(--app-space-sm);
+  padding: var(--app-space-lg) 0;
+  font-size: var(--app-font-size-sm);
+}
+
+.CallMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--app-space-sm);
+  color: var(--app-color-text-tertiary);
+  font-size: var(--app-font-size-xs);
+}
+
+.GuardChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--app-space-sm);
+}
+
+.StatusChip {
+  padding: 0 var(--app-space-sm);
+  border: 1px solid;
+  border-radius: var(--app-radius-pill);
+  font-size: var(--app-font-size-xs);
+  font-weight: 600;
+}
+
+.StatusError {
+  border-color: var(--app-color-error);
+  color: var(--app-color-error);
+}
+
+.StatusNoResponse {
+  border-color: var(--app-color-attention-strong);
+  color: var(--app-color-attention-strong);
+}
+
+.TextRow {
+  color: var(--app-color-text-heading);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.TextLabel {
+  font-weight: 700;
+  color: var(--app-color-text-tertiary);
+}
+
+.TextLabelBrand {
+  color: var(--app-color-brand-primary);
+}
+
+.LatencyLine {
+  align-self: flex-end;
+  font-size: var(--app-font-size-xs);
+  color: var(--app-color-text-tertiary);
+}
+
+.LatencyValue {
+  color: var(--app-color-text-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.LoadMore {
+  display: flex;
+  justify-content: center;
+  padding: var(--app-space-lg);
+  border-top: 1px solid var(--app-color-border);
+}
+
+@media (max-width: 900px) {
+  .Stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
