@@ -96,6 +96,14 @@ export const ConversationMonitor = ({ assistantId, active }: ConversationMonitor
     fetchPolicy: 'cache-and-network',
   });
 
+  const listError = view === 'thread' ? threadsQuery.error : callsQuery.error;
+  const listHasRows = Boolean(
+    (view === 'thread' ? threadsQuery.data?.llmCallThreads : callsQuery.data?.llmCalls)?.length
+  );
+  useEffect(() => {
+    if (listError && listHasRows) setErrorMessage(listError);
+  }, [listError, listHasRows]);
+
   if (!assistantId) {
     return (
       <EmptyState

@@ -227,6 +227,25 @@ describe('<ConversationMonitor />', () => {
     await waitFor(() => expect(screen.getByTestId('monitorLoadMore')).not.toBeDisabled());
   });
 
+  test('reports a failed refresh while cached rows stay on screen', async () => {
+    const errorSpy = vi.spyOn(Notification, 'setErrorMessage').mockImplementation(() => {});
+    const cached = llmCallThreadsQuery(filter, [llmCallThread()]);
+    const cache = new InMemoryCache();
+    cache.writeQuery({ ...cached.request, data: cached.result.data });
+    render(
+      <MockedProvider
+        mocks={[llmCallStatsQuery(filter), { request: cached.request, error: new Error('Refresh failed') }]}
+        cache={cache}
+      >
+        <ConversationMonitor assistantId="1" active />
+      </MockedProvider>
+    );
+
+    await waitFor(() => expect(errorSpy).toHaveBeenCalled());
+    expect(screen.getByTestId('threadRow')).toBeInTheDocument();
+    errorSpy.mockRestore();
+  });
+
   test('reports a stats error', async () => {
     const errorSpy = vi.spyOn(Notification, 'setErrorMessage').mockImplementation(() => {});
     renderMonitor([
