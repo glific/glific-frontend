@@ -1,3 +1,4 @@
+import { InMemoryCache } from '@apollo/client';
 import { MockedProvider } from '@apollo/client/testing';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { defaultDateRange, monitorFilter } from 'containers/AIEvaluation/utils/monitor/monitor';
@@ -13,6 +14,7 @@ import {
   llmCallThreadsQuery,
   noResponseLlmCall,
 } from 'mocks/LlmCalls';
+import * as Notification from 'common/notification';
 import { ConversationMonitor } from './ConversationMonitor';
 
 const filter = monitorFilter(defaultDateRange(), '');
@@ -205,6 +207,60 @@ describe('<ConversationMonitor />', () => {
     await waitFor(() => expect(screen.getAllByTestId('messageRow')).toHaveLength(25));
     await waitFor(() => expect(screen.getByTestId('monitorLoadMore')).not.toBeDisabled());
     expect(screen.getByTestId('monitorLoadMore')).toBeInTheDocument();
+  });
+
+  test('waits for the first page to refresh before Load more', async () => {
+    const threads = Array.from({ length: 25 }, (_, index) =>
+      llmCallThread({ conversationId: `conv_${index}`, messages: [llmCall({ id: `c${index}` })] })
+    );
+    const cached = llmCallThreadsQuery(filter, threads);
+    const cache = new InMemoryCache();
+    cache.writeQuery({ ...cached.request, data: cached.result.data });
+    render(
+      <MockedProvider mocks={[llmCallStatsQuery(filter), { ...cached, delay: 50 }]} cache={cache}>
+        <ConversationMonitor assistantId="1" active />
+      </MockedProvider>
+    );
+
+    expect(screen.getAllByTestId('threadRow')).toHaveLength(25);
+    expect(screen.getByTestId('monitorLoadMore')).toBeDisabled();
+    await waitFor(() => expect(screen.getByTestId('monitorLoadMore')).not.toBeDisabled());
+  });
+
+  test('reports a stats error', async () => {
+    const errorSpy = vi.spyOn(Notification, 'setErrorMessage').mockImplementation(() => {});
+    renderMonitor([
+      { request: llmCallStatsQuery(filter).request, error: new Error('Stats failed') },
+      llmCallThreadsQuery(filter, [llmCallThread()]),
+    ]);
+    await waitFor(() => expect(errorSpy).toHaveBeenCalled());
+    errorSpy.mockRestore();
+  });
+
+  test('reports a failed Load more and keeps the rows', async () => {
+    const errorSpy = vi.spyOn(Notification, 'setErrorMessage').mockImplementation(() => {});
+    const threads = Array.from({ length: 25 }, (_, index) =>
+      llmCallThread({ conversationId: `conv_${index}`, messages: [llmCall({ id: `c${index}` })] })
+    );
+    renderMonitor([
+      llmCallStatsQuery(filter),
+      llmCallThreadsQuery(filter, threads),
+      { request: llmCallThreadsQuery(filter, [], 25).request, error: new Error('Page failed') },
+    ]);
+    await waitFor(() => expect(screen.getAllByTestId('threadRow')).toHaveLength(25));
+
+    fireEvent.click(screen.getByTestId('monitorLoadMore'));
+    await waitFor(() => expect(errorSpy).toHaveBeenCalled());
+    expect(screen.getAllByTestId('threadRow')).toHaveLength(25);
+    errorSpy.mockRestore();
+  });
+
+  test('a thread with no conversation id and no messages still renders', async () => {
+    renderMonitor([
+      llmCallStatsQuery(filter),
+      llmCallThreadsQuery(filter, [llmCallThread({ conversationId: null, messages: [], messagesCount: 0 })]),
+    ]);
+    await waitFor(() => expect(screen.getByTestId('threadRow')).toBeInTheDocument());
   });
 
   test('shows an error with a retry', async () => {

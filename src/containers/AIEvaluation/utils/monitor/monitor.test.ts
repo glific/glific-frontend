@@ -65,6 +65,10 @@ describe('monitor utils', () => {
     expect(isGuarded(guardedLlmCall)).toBe(true);
     expect(isBlockedBeforeAssistant(guardedLlmCall)).toBe(false);
     expect(isBlockedBeforeAssistant(blockedLlmCall)).toBe(true);
+    // the input was only redacted, then the call failed: an error, not a block
+    expect(
+      isBlockedBeforeAssistant({ ...guardedLlmCall, status: 'ERROR', outputFromLlm: null, outputToUser: null })
+    ).toBe(false);
   });
 
   test('contactLabel falls back from name to phone to a dash', () => {

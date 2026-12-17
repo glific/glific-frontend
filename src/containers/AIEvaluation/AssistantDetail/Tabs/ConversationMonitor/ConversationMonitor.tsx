@@ -3,6 +3,7 @@ import { useQuery } from '@apollo/client';
 import { useTranslation } from 'react-i18next';
 import dayjs, { Dayjs } from 'dayjs';
 import { ISO_DATE_FORMAT } from 'common/constants';
+import { setErrorMessage } from 'common/notification';
 import { Calendar } from 'components/UI/Form/Calendar/Calendar';
 import { SearchBar } from 'components/UI/SearchBar/SearchBar';
 import { Button } from 'components/UI/Form/Button/Button';
@@ -34,7 +35,7 @@ interface ConversationMonitorProps {
   active: boolean;
 }
 
-const threadKey = (thread: LlmCallThread) => thread.conversationId ?? thread.messages[0].id;
+const threadKey = (thread: LlmCallThread) => thread.conversationId ?? thread.messages[0]?.id ?? thread.lastMessageAt;
 
 export const ConversationMonitor = ({ assistantId, active }: ConversationMonitorProps) => {
   const { t } = useTranslation();
@@ -79,6 +80,10 @@ export const ConversationMonitor = ({ assistantId, active }: ConversationMonitor
     fetchPolicy: 'cache-and-network',
   });
 
+  useEffect(() => {
+    if (statsQuery.error) setErrorMessage(statsQuery.error);
+  }, [statsQuery.error]);
+
   const threadsQuery = useQuery(LIST_LLM_CALL_THREADS, {
     variables: { assistantId, filter, opts: firstPage },
     skip: skip || view !== 'thread',
@@ -107,8 +112,10 @@ export const ConversationMonitor = ({ assistantId, active }: ConversationMonitor
   const listField = view === 'thread' ? 'llmCallThreads' : 'llmCalls';
   const items: unknown[] = view === 'thread' ? threads : calls;
   const canLoadMore = !allLoaded && items.length > 0 && items.length % MONITOR_PAGE_SIZE === 0;
+  const refreshing = listQuery.loading && !loadingMore;
 
   const loadMore = async () => {
+    if (refreshing || loadingMore) return;
     const requestGeneration = generation.current;
     const isCurrent = () => requestGeneration === generation.current;
     setLoadingMore(true);
@@ -119,6 +126,8 @@ export const ConversationMonitor = ({ assistantId, active }: ConversationMonitor
           isCurrent() ? { [listField]: [...previous[listField], ...fetchMoreResult[listField]] } : previous,
       });
       if (isCurrent() && data[listField].length < MONITOR_PAGE_SIZE) setAllLoaded(true);
+    } catch (error) {
+      if (isCurrent()) setErrorMessage(error);
     } finally {
       setLoadingMore(false);
     }
@@ -187,7 +196,13 @@ export const ConversationMonitor = ({ assistantId, active }: ConversationMonitor
 
         {canLoadMore && (
           <div className={styles.LoadMore}>
-            <Button variant="outlined" onClick={loadMore} loading={loadingMore} data-testid="monitorLoadMore">
+            <Button
+              variant="outlined"
+              onClick={loadMore}
+              loading={loadingMore}
+              disabled={refreshing}
+              data-testid="monitorLoadMore"
+            >
               {t('Load more')}
             </Button>
           </div>

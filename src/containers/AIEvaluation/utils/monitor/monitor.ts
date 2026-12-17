@@ -65,7 +65,11 @@ export const triggeredGuardrails = (call: LlmCall): TriggeredGuardrail[] => [
 
 export const isGuarded = (call: LlmCall) => call.inputGuardrailTriggered || call.outputGuardrailTriggered;
 
-/** An input guardrail stopped the message, so the assistant never wrote a reply. */
-export const isBlockedBeforeAssistant = (call: LlmCall) => call.inputGuardrailTriggered && !call.outputFromLlm;
+/**
+ * An input guardrail stopped the message, so the assistant never wrote a reply. A call that
+ * failed or got no response also has no reply, but that is the error, not a block.
+ */
+export const isBlockedBeforeAssistant = (call: LlmCall) =>
+  call.status === 'SUCCESS' && call.inputGuardrailTriggered && !call.outputFromLlm;
 
 export const contactLabel = (contact: LlmCall['contact']) => contact?.name || contact?.phone || '—';
