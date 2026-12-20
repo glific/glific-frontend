@@ -1105,10 +1105,10 @@ export const pinFlowQuery = (updateFlowId: string, pin: boolean = false) => ({
   },
 });
 
-export const flowChannelWarningsQuery = (warnings: any[] = [], channel = 'WEB') => ({
+export const flowChannelWarningsQuery = (warnings: any[] = [], id: any = '1') => ({
   request: {
     query: GET_FLOW_CHANNEL_WARNINGS,
-    variables: { id: '1', channel },
+    variables: { id, channel: 'WEB' },
   },
   result: {
     data: {

@@ -175,6 +175,7 @@ export const FormLayout = ({
   const [saveClick, onSaveClick] = useState(false);
   const [customError, setCustomError] = useState<any>(null);
   const [showConfirmationDialog, setShowConfirmationDialog] = useState(false);
+  const [confirmSubmitting, setConfirmSubmitting] = useState(false);
   const params = useParams();
 
   const capitalListItemName = listItemName[0].toUpperCase() + listItemName.slice(1);
@@ -192,6 +193,10 @@ export const FormLayout = ({
     const shortcode = params.type ?? credentialShortcode;
     variables = shortcode ? { shortcode } : false;
   }
+
+  useEffect(() => {
+    if (!showConfirmationDialog) setConfirmSubmitting(false);
+  }, [showConfirmationDialog]);
 
   const shouldConfirm = (formValues: any) =>
     typeof confirmationState?.show === 'function'
@@ -708,13 +713,17 @@ export const FormLayout = ({
       <DialogBox
         title={confirmationState?.title || 'Are you sure you want to proceed?'}
         handleOk={() => {
+          if (confirmSubmitting) return;
+          setConfirmSubmitting(true);
           saveHandler(formik.values, true);
         }}
         handleCancel={() => {
           onSaveClick(false);
+          setAction(false);
           setShowConfirmationDialog(false);
         }}
         colorOk="warning"
+        buttonOkLoading={confirmSubmitting}
         buttonOk={confirmationState?.buttonOk}
         buttonCancel={confirmationState?.buttonCancel}
         alignButtons="center"

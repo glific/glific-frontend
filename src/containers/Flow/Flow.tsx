@@ -65,13 +65,17 @@ export const Flow = () => {
   const [createTag] = useMutation(CREATE_LABEL);
 
   const isCopy = locationState === 'copy' || locationState === 'copyTemplate';
-  const { data: webChannelCheck } = useQuery(GET_FLOW_CHANNEL_WARNINGS, {
+  const { data: webChannelCheck, loading: webChannelCheckLoading } = useQuery(GET_FLOW_CHANNEL_WARNINGS, {
     variables: { id: params.id, channel: MESSAGE_CHANNELS.web },
     skip: !isCopy || !params.id || !isWebChannelEnabled,
     fetchPolicy: 'network-only',
   });
-  const webWarnings: Array<{ message: string; nodeUuid: string }> =
-    webChannelCheck?.flowChannelWarnings?.warnings ?? [];
+  const webWarnings: Array<{ message: string; nodeUuid: string | null }> = (
+    webChannelCheck?.flowChannelWarnings?.warnings ?? []
+  ).filter(
+    (warning: any, index: number, warnings: any[]) =>
+      warnings.findIndex((other) => other.nodeUuid === warning.nodeUuid && other.message === warning.message) === index
+  );
 
   const handleCreateLabel = async (value: string) => {
     return createTag({
@@ -206,7 +210,7 @@ export const Flow = () => {
     channelHelperText = t('A flow stays on the channel it was created for.');
   } else if (isCopy) {
     channelHelperText = t(
-      "A copy can run on the other channel. Anything that channel can't run is listed when you publish."
+      "A copy can run on the other channel. Anything that channel can't run is listed before the copy is made."
     );
   }
 
@@ -369,7 +373,12 @@ export const Flow = () => {
         <ul>
           {webWarnings.map((warning) => (
             <li key={`${warning.nodeUuid}-${warning.message}`}>
-              {t('Node {{node}}: {{message}}', { node: warning.nodeUuid.slice(-4), message: warning.message })}
+              {/* React escapes the text itself; i18next escaping would show quotes in sub-flow names as &quot; */}
+              {t('Node {{node}}: {{message}}', {
+                node: warning.nodeUuid?.slice(-4) ?? '',
+                message: warning.message,
+                interpolation: { escapeValue: false },
+              })}
             </li>
           ))}
         </ul>
@@ -417,7 +426,7 @@ export const Flow = () => {
       customHandler={customHandler}
       helpData={flowInfo}
       backLinkButton={`/${backLink}`}
-      buttonState={{ text: 'Save', status: isTemplate, show: true }}
+      buttonState={{ text: 'Save', status: isTemplate || webChannelCheckLoading, show: true }}
       restrictButtonStatus={{ status: isTemplate }}
     />
   );

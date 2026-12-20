@@ -389,7 +389,9 @@ it('copies a WhatsApp flow onto the web channel', async () => {
     expect(screen.getByTestId('channelField-WEB')).toBeEnabled();
   });
   expect(
-    screen.getByText("A copy can run on the other channel. Anything that channel can't run is listed when you publish.")
+    screen.getByText(
+      "A copy can run on the other channel. Anything that channel can't run is listed before the copy is made."
+    )
   ).toBeInTheDocument();
 
   fireEvent.click(screen.getByTestId('channelField-WEB'));
@@ -412,7 +414,9 @@ it('lists the nodes web cannot run before copying onto web', async () => {
     ...mocks.filter((mock: any) => mock.request.query !== flowChannelWarningsQuery().request.query),
     flowChannelWarningsQuery([
       { message: 'Sending a WhatsApp template (HSM)', nodeUuid: '9e93d5eb-c808-408e-8e16-80ad7f31b45e' },
+      { message: 'Sending a WhatsApp template (HSM)', nodeUuid: '9e93d5eb-c808-408e-8e16-80ad7f31b45e' },
       { message: 'Sending a WhatsApp group poll', nodeUuid: '9e93d5eb-c808-408e-8e16-80ad7f31b45e' },
+      { message: 'Entering the sub-flow "Survey & Co\'s", which runs on WhatsApp', nodeUuid: null },
     ]),
   ];
 
@@ -440,7 +444,7 @@ it('lists the nodes web cannot run before copying onto web', async () => {
     expect(screen.getByTestId('channelWarnings')).toBeInTheDocument();
   });
   expect(screen.getByText('Please check the nodes that are not supported on web')).toBeInTheDocument();
-  expect(screen.getAllByText('Node {{node}}: {{message}}')).toHaveLength(2);
+  expect(screen.getAllByText('Node {{node}}: {{message}}')).toHaveLength(3);
 
   fireEvent.click(screen.getByText('Go back'));
   await waitFor(() => {
@@ -452,11 +456,94 @@ it('lists the nodes web cannot run before copying onto web', async () => {
   await waitFor(() => {
     expect(screen.getByText('Create anyway')).toBeInTheDocument();
   });
+  vi.mocked(setErrorMessage).mockClear();
+  fireEvent.click(screen.getByText('Create anyway'));
   fireEvent.click(screen.getByText('Create anyway'));
 
   await waitFor(() => {
     expect(setNotification).toHaveBeenCalledWith('Copy of the flow has been created!');
   });
+  expect(setNotification).toHaveBeenCalledTimes(1);
+  expect(setErrorMessage).not.toHaveBeenCalled();
+});
+
+const renderCopyForm = (copyMocks: any[]) =>
+  render(
+    <MockedProvider mocks={copyMocks} addTypename={false}>
+      <MemoryRouter initialEntries={[`/flow/1/edit`]}>
+        <Routes>
+          <Route path="flow/:id/edit" element={<Flow />} />
+        </Routes>
+      </MemoryRouter>
+    </MockedProvider>
+  );
+
+const withoutChannelCheck = () =>
+  mocks.filter((mock: any) => mock.request.query !== flowChannelWarningsQuery().request.query);
+
+const fillKeywordsAndSave = () => {
+  fireEvent.change(screen.getByTestId('formLayout').querySelector('input[name="keywords"]') as HTMLInputElement, {
+    target: { value: 'help, activity' },
+  });
+  fireEvent.click(screen.getByTestId('submitActionButton'));
+};
+
+it('copies onto WhatsApp without asking, even when web could not run some nodes', async () => {
+  mockUseLocationValue.state = 'copy';
+
+  renderCopyForm([
+    ...withoutChannelCheck(),
+    flowChannelWarningsQuery([
+      { message: 'Sending a WhatsApp template (HSM)', nodeUuid: '9e93d5eb-c808-408e-8e16-80ad7f31b45e' },
+    ]),
+  ]);
+
+  await waitFor(() => {
+    expect(screen.getByTestId('submitActionButton')).toBeEnabled();
+  });
+  vi.mocked(setNotification).mockClear();
+  fillKeywordsAndSave();
+
+  await waitFor(() => {
+    expect(setNotification).toHaveBeenCalledWith('Copy of the flow has been created!');
+  });
+  expect(screen.queryByTestId('channelWarnings')).not.toBeInTheDocument();
+});
+
+it('still copies onto web when the node check fails', async () => {
+  mockUseLocationValue.state = 'copy';
+
+  renderCopyForm([
+    ...withoutChannelCheck(),
+    { request: flowChannelWarningsQuery().request, error: new Error('flowChannelWarnings failed') },
+  ]);
+
+  await waitFor(() => {
+    expect(screen.getByTestId('channelField-WEB')).toBeEnabled();
+  });
+  await waitFor(() => {
+    expect(screen.getByTestId('submitActionButton')).toBeEnabled();
+  });
+  vi.mocked(setNotification).mockClear();
+  fireEvent.click(screen.getByTestId('channelField-WEB'));
+  fillKeywordsAndSave();
+
+  await waitFor(() => {
+    expect(setNotification).toHaveBeenCalledWith('Copy of the flow has been created!');
+  });
+  expect(screen.queryByTestId('channelWarnings')).not.toBeInTheDocument();
+});
+
+it('holds Save while the node check is running', async () => {
+  mockUseLocationValue.state = 'copy';
+
+  renderCopyForm([...withoutChannelCheck(), { ...flowChannelWarningsQuery(), delay: Infinity }]);
+
+  await waitFor(() => {
+    const inputElement = screen.getByTestId('formLayout').querySelector('input[name="name"]') as HTMLInputElement;
+    expect(inputElement?.value).toBe('Copy of Help');
+  });
+  expect(screen.getByTestId('submitActionButton')).toBeDisabled();
 });
 
 it('keeps an existing flow on its channel', async () => {
