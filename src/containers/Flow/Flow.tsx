@@ -10,7 +10,7 @@ import { Checkbox } from 'components/UI/Form/Checkbox/Checkbox';
 import FlowIcon from 'assets/images/icons/Flow/Selected.svg?react';
 import { CREATE_FLOW, UPDATE_FLOW, DELETE_FLOW, CREATE_FLOW_COPY } from 'graphql/mutations/Flow';
 import { GET_ORGANIZATION } from 'graphql/queries/Organization';
-import { GET_FLOW } from 'graphql/queries/Flow';
+import { GET_FLOW, GET_FLOW_CHANNEL_WARNINGS } from 'graphql/queries/Flow';
 import { getAddOrRemoveRoleIds } from 'common/utils';
 import { MESSAGE_CHANNELS, MessageChannel } from 'common/constants';
 import { ChannelField } from 'components/UI/Form/ChannelField/ChannelField';
@@ -63,6 +63,15 @@ export const Flow = () => {
     fetchPolicy: 'network-only',
   });
   const [createTag] = useMutation(CREATE_LABEL);
+
+  const isCopy = locationState === 'copy' || locationState === 'copyTemplate';
+  const { data: webChannelCheck } = useQuery(GET_FLOW_CHANNEL_WARNINGS, {
+    variables: { id: params.id, channel: MESSAGE_CHANNELS.web },
+    skip: !isCopy || !params.id || !isWebChannelEnabled,
+    fetchPolicy: 'network-only',
+  });
+  const webWarnings: Array<{ message: string; nodeUuid: string }> =
+    webChannelCheck?.flowChannelWarnings?.warnings ?? [];
 
   const handleCreateLabel = async (value: string) => {
     return createTag({
@@ -189,7 +198,6 @@ export const Flow = () => {
   const additionalAction = isTemplate ? viewAction : configureAction;
 
   const isExistingFlow = Boolean(params.id);
-  const isCopy = locationState === 'copy' || locationState === 'copyTemplate';
   // A flow keeps its channel, but a copy is a new flow, so it can be made for the other channel.
   const isChannelFixed = isExistingFlow && !isCopy;
 
@@ -350,6 +358,27 @@ export const Flow = () => {
     title = `${title} ${copyFlowTitle}`;
   }
 
+  const webWarningsConfirmation = {
+    show: (formValues: any) => formValues.channel === MESSAGE_CHANNELS.web && webWarnings.length > 0,
+    title: t('Please check the nodes that are not supported on web'),
+    message: (
+      <div className={styles.ChannelWarnings} data-testid="channelWarnings">
+        <p>
+          {t("These nodes will be copied, but the flow can't be published on web until they are changed or removed.")}
+        </p>
+        <ul>
+          {webWarnings.map((warning) => (
+            <li key={`${warning.nodeUuid}-${warning.message}`}>
+              {t('Node {{node}}: {{message}}', { node: warning.nodeUuid.slice(-4), message: warning.message })}
+            </li>
+          ))}
+        </ul>
+      </div>
+    ),
+    buttonOk: t('Create anyway'),
+    buttonCancel: t('Go back'),
+  };
+
   const customHandler = (data: any) => {
     let dataCopy = data;
     if (data[0].key === 'keywords') {
@@ -384,6 +413,7 @@ export const Flow = () => {
       title={title}
       type={type}
       copyNotification={copyNotification}
+      confirmationState={type === 'copy' ? webWarningsConfirmation : undefined}
       customHandler={customHandler}
       helpData={flowInfo}
       backLinkButton={`/${backLink}`}

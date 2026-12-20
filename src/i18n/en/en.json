@@ -1261,5 +1261,10 @@
   "Version {{version}} is deprecated": "Version {{version}} is deprecated",
   "This version is deprecated, so it can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.": "This version is deprecated, so it can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.",
   "This version is deprecated, so its model can no longer be changed.": "This version is deprecated, so its model can no longer be changed.",
-  "Deprecated · {{count}}": "Deprecated · {{count}}"
+  "Deprecated · {{count}}": "Deprecated · {{count}}",
+  "Please check the nodes that are not supported on web": "Please check the nodes that are not supported on web",
+  "These nodes will be copied, but the flow can't be published on web until they are changed or removed.": "These nodes will be copied, but the flow can't be published on web until they are changed or removed.",
+  "Node {{node}}: {{message}}": "Node {{node}}: {{message}}",
+  "Create anyway": "Create anyway",
+  "Go back": "Go back"
 }

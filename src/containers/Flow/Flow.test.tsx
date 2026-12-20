@@ -14,6 +14,7 @@ import {
   updateFlowQueryWithError,
   getFlowCountQuery,
   releaseFlow,
+  flowChannelWarningsQuery,
 } from 'mocks/Flow';
 import { Flow } from './Flow';
 import { setOrganizationServices } from 'services/AuthService';
@@ -32,6 +33,7 @@ const ConfigurePageStub = () => {
 
 const mocks = [
   ...getOrganizationQuery,
+  flowChannelWarningsQuery(),
   getFlowQuery({ id: 1 }),
   getFlowQuery({ id: '1' }),
   filterFlowQuery({ isActive: true, isTemplate: false }),
@@ -395,6 +397,62 @@ it('copies a WhatsApp flow onto the web channel', async () => {
     target: { value: 'help, activity' },
   });
   fireEvent.click(screen.getByTestId('submitActionButton'));
+
+  await waitFor(() => {
+    expect(setNotification).toHaveBeenCalledWith('Copy of the flow has been created!');
+  });
+  expect(screen.queryByTestId('channelWarnings')).not.toBeInTheDocument();
+});
+
+it('lists the nodes web cannot run before copying onto web', async () => {
+  mockUseLocationValue.state = 'copy';
+  vi.mocked(setNotification).mockClear();
+
+  const warningMocks = [
+    ...mocks.filter((mock: any) => mock.request.query !== flowChannelWarningsQuery().request.query),
+    flowChannelWarningsQuery([
+      { message: 'Sending a WhatsApp template (HSM)', nodeUuid: '9e93d5eb-c808-408e-8e16-80ad7f31b45e' },
+      { message: 'Sending a WhatsApp group poll', nodeUuid: '9e93d5eb-c808-408e-8e16-80ad7f31b45e' },
+    ]),
+  ];
+
+  render(
+    <MockedProvider mocks={warningMocks} addTypename={false}>
+      <MemoryRouter initialEntries={[`/flow/1/edit`]}>
+        <Routes>
+          <Route path="flow/:id/edit" element={<Flow />} />
+        </Routes>
+      </MemoryRouter>
+    </MockedProvider>
+  );
+
+  await waitFor(() => {
+    expect(screen.getByTestId('channelField-WEB')).toBeEnabled();
+  });
+
+  fireEvent.click(screen.getByTestId('channelField-WEB'));
+  fireEvent.change(screen.getByTestId('formLayout').querySelector('input[name="keywords"]') as HTMLInputElement, {
+    target: { value: 'help, activity' },
+  });
+  fireEvent.click(screen.getByTestId('submitActionButton'));
+
+  await waitFor(() => {
+    expect(screen.getByTestId('channelWarnings')).toBeInTheDocument();
+  });
+  expect(screen.getByText('Please check the nodes that are not supported on web')).toBeInTheDocument();
+  expect(screen.getAllByText('Node {{node}}: {{message}}')).toHaveLength(2);
+
+  fireEvent.click(screen.getByText('Go back'));
+  await waitFor(() => {
+    expect(screen.queryByTestId('channelWarnings')).not.toBeInTheDocument();
+  });
+  vi.mocked(setNotification).mockClear();
+
+  fireEvent.click(screen.getByTestId('submitActionButton'));
+  await waitFor(() => {
+    expect(screen.getByText('Create anyway')).toBeInTheDocument();
+  });
+  fireEvent.click(screen.getByText('Create anyway'));
 
   await waitFor(() => {
     expect(setNotification).toHaveBeenCalledWith('Copy of the flow has been created!');

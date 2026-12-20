@@ -90,9 +90,11 @@ export interface FormLayoutProps {
   isView?: boolean;
   partialPage?: boolean;
   confirmationState?: {
-    show: boolean;
+    show: boolean | ((formValues: any) => boolean);
     title: string;
     message: React.ReactNode | ((formValues: any) => React.ReactNode);
+    buttonOk?: string;
+    buttonCancel?: string;
   };
   restrictButtonStatus?: {
     text?: string;
@@ -190,6 +192,11 @@ export const FormLayout = ({
     const shortcode = params.type ?? credentialShortcode;
     variables = shortcode ? { shortcode } : false;
   }
+
+  const shouldConfirm = (formValues: any) =>
+    typeof confirmationState?.show === 'function'
+      ? confirmationState.show(formValues)
+      : Boolean(confirmationState?.show);
 
   const saveHandler = ({ languageId: languageIdValue, ...itemData }: any, isSaveClick: boolean = false) => {
     let payload = {
@@ -414,7 +421,7 @@ export const FormLayout = ({
     validationSchema: validationSchema,
     enableReinitialize: true,
     onSubmit: (values, { setErrors }) => {
-      if (confirmationState?.show) {
+      if (shouldConfirm(values)) {
         setShowConfirmationDialog(true);
       } else {
         setCustomError({ setErrors });
@@ -602,7 +609,7 @@ export const FormLayout = ({
                       return;
                     }
                     onSaveClick(true);
-                    if (confirmationState?.show) {
+                    if (shouldConfirm(formik.values)) {
                       setShowConfirmationDialog(true);
                     } else {
                       setCustomError({ setErrors: formik.setErrors });
@@ -708,6 +715,8 @@ export const FormLayout = ({
           setShowConfirmationDialog(false);
         }}
         colorOk="warning"
+        buttonOk={confirmationState?.buttonOk}
+        buttonCancel={confirmationState?.buttonCancel}
         alignButtons="center"
         contentAlign="center"
         data-testid="confirmation-dialog"
