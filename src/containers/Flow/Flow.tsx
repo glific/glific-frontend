@@ -333,6 +333,9 @@ export const Flow = () => {
       };
     }
     delete updatedPayload.tagId;
+    if (isCopy && !isWebChannelEnabled) {
+      delete updatedPayload.channel;
+    }
     // return modified payload
     return updatedPayload;
   };

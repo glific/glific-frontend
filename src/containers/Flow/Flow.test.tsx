@@ -386,7 +386,7 @@ it('copies a WhatsApp flow onto the web channel', async () => {
   );
 
   await waitFor(() => {
-    expect(screen.getByTestId('channelField-WEB')).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'Web' })).toBeEnabled();
   });
   expect(
     screen.getByText(
@@ -394,7 +394,7 @@ it('copies a WhatsApp flow onto the web channel', async () => {
     )
   ).toBeInTheDocument();
 
-  fireEvent.click(screen.getByTestId('channelField-WEB'));
+  fireEvent.click(screen.getByRole('radio', { name: 'Web' }));
   fireEvent.change(screen.getByTestId('formLayout').querySelector('input[name="keywords"]') as HTMLInputElement, {
     target: { value: 'help, activity' },
   });
@@ -431,10 +431,10 @@ it('lists the nodes web cannot run before copying onto web', async () => {
   );
 
   await waitFor(() => {
-    expect(screen.getByTestId('channelField-WEB')).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'Web' })).toBeEnabled();
   });
 
-  fireEvent.click(screen.getByTestId('channelField-WEB'));
+  fireEvent.click(screen.getByRole('radio', { name: 'Web' }));
   fireEvent.change(screen.getByTestId('formLayout').querySelector('input[name="keywords"]') as HTMLInputElement, {
     target: { value: 'help, activity' },
   });
@@ -459,6 +459,7 @@ it('lists the nodes web cannot run before copying onto web', async () => {
   vi.mocked(setErrorMessage).mockClear();
   fireEvent.click(screen.getByText('Create anyway'));
   fireEvent.click(screen.getByText('Create anyway'));
+  fireEvent.click(screen.getByText('Go back'));
 
   await waitFor(() => {
     expect(setNotification).toHaveBeenCalledWith('Copy of the flow has been created!');
@@ -519,13 +520,13 @@ it('still copies onto web when the node check fails', async () => {
   ]);
 
   await waitFor(() => {
-    expect(screen.getByTestId('channelField-WEB')).toBeEnabled();
+    expect(screen.getByRole('radio', { name: 'Web' })).toBeEnabled();
   });
   await waitFor(() => {
     expect(screen.getByTestId('submitActionButton')).toBeEnabled();
   });
   vi.mocked(setNotification).mockClear();
-  fireEvent.click(screen.getByTestId('channelField-WEB'));
+  fireEvent.click(screen.getByRole('radio', { name: 'Web' }));
   fillKeywordsAndSave();
 
   await waitFor(() => {
@@ -546,6 +547,40 @@ it('holds Save while the node check is running', async () => {
   expect(screen.getByTestId('submitActionButton')).toBeDisabled();
 });
 
+it('leaves the channel out of a copy when the org has no web channel', async () => {
+  mockUseLocationValue.state = 'copy';
+  localStorage.setItem('organizationServices', JSON.stringify({ webChannelEnabled: false }));
+
+  renderCopyForm([
+    ...withoutChannelCheck().filter((mock: any) => mock.request.query !== copyFlowQuery({}).request.query),
+    copyFlowQuery({
+      isActive: true,
+      isPinned: false,
+      isBackground: false,
+      name: 'Copy of Help',
+      keywords: ['help', 'activity'],
+      description: 'Copy of Help',
+      ignoreKeywords: false,
+      skipValidation: false,
+      addRoleIds: [],
+      deleteRoleIds: [],
+      tag_id: '1',
+    }),
+  ]);
+
+  await waitFor(() => {
+    const inputElement = screen.getByTestId('formLayout').querySelector('input[name="name"]') as HTMLInputElement;
+    expect(inputElement?.value).toBe('Copy of Help');
+  });
+  expect(screen.queryByRole('radio', { name: 'Web' })).not.toBeInTheDocument();
+  vi.mocked(setNotification).mockClear();
+  fillKeywordsAndSave();
+
+  await waitFor(() => {
+    expect(setNotification).toHaveBeenCalledWith('Copy of the flow has been created!');
+  });
+});
+
 it('keeps an existing flow on its channel', async () => {
   mockUseLocationValue.state = null;
 
@@ -560,7 +595,7 @@ it('keeps an existing flow on its channel', async () => {
   );
 
   await waitFor(() => {
-    expect(screen.getByTestId('channelField-WEB')).toBeDisabled();
+    expect(screen.getByRole('radio', { name: 'Web' })).toBeDisabled();
   });
   expect(screen.getByText('A flow stays on the channel it was created for.')).toBeInTheDocument();
 });

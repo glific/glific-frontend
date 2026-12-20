@@ -718,6 +718,8 @@ export const FormLayout = ({
           saveHandler(formik.values, true);
         }}
         handleCancel={() => {
+          // Once confirmed, the save is already sent; closing now would hide its outcome.
+          if (confirmSubmitting) return;
           onSaveClick(false);
           setAction(false);
           setShowConfirmationDialog(false);
