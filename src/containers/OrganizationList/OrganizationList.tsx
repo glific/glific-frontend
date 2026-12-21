@@ -8,18 +8,15 @@ import { useMutation } from '@apollo/client';
 import { GET_ORGANIZATION_COUNT, FILTER_ORGANIZATIONS } from 'graphql/queries/Organization';
 import { DELETE_ORGANIZATION, UPDATE_ORGANIZATION_STATUS } from 'graphql/mutations/Organization';
 import OrganizationIcon from 'assets/images/icons/Organization.svg?react';
-import ExtensionIcon from 'assets/images/icons/extension.svg?react';
 import CustomerDetailsIcon from 'assets/images/icons/customer_details.svg?react';
 import { setNotification, setErrorMessage } from 'common/notification';
 import { List } from 'containers/List/List';
-import { Extensions } from 'containers/Extensions/Extensions';
 import { OrganizationCustomer } from 'containers/Organization/OrganizationCustomer/OrganizationCustomer';
 import { Dropdown } from 'components/UI/Form/Dropdown/Dropdown';
 import styles from './OrganizationList.module.css';
 import { DATE_FORMAT_WITH_MONTH } from 'common/constants';
 
 export interface OrganizationListProps {
-  openExtensionModal?: boolean;
   openCustomerModal?: boolean;
 }
 
@@ -29,7 +26,7 @@ const queries = {
   deleteItemQuery: DELETE_ORGANIZATION,
 };
 
-export const OrganizationList = ({ openExtensionModal, openCustomerModal }: OrganizationListProps) => {
+export const OrganizationList = ({ openCustomerModal }: OrganizationListProps) => {
   const { t } = useTranslation();
 
   const [orgName, setOrgName] = useState('');
@@ -106,7 +103,6 @@ export const OrganizationList = ({ openExtensionModal, openCustomerModal }: Orga
   };
 
   const listIcon = <OrganizationIcon className={styles.OrgIcon} />;
-  const extensionIcon = <ExtensionIcon className={styles.ExtensionIcon} />;
 
   const customerDetailsIcon = <CustomerDetailsIcon />;
 
@@ -169,10 +165,6 @@ export const OrganizationList = ({ openExtensionModal, openCustomerModal }: Orga
     };
   };
 
-  const addExtension = (id: any) => {
-    navigate(`/organizations/${id}/extensions`);
-  };
-
   const addCustomer = (id: any) => {
     navigate(`/organizations/${id}/customer`);
   };
@@ -180,12 +172,6 @@ export const OrganizationList = ({ openExtensionModal, openCustomerModal }: Orga
   const dialogMessage = deleteDialogue;
 
   const additionalActions = () => [
-    {
-      icon: extensionIcon,
-      parameter: 'id',
-      label: t('Extension code'),
-      dialog: addExtension,
-    },
     {
       icon: customerDetailsIcon,
       parameter: 'id',
@@ -218,7 +204,6 @@ export const OrganizationList = ({ openExtensionModal, openCustomerModal }: Orga
         {...queries}
         {...columnAttributes}
       />
-      <Extensions openDialog={!!openExtensionModal} />
       <OrganizationCustomer openDialog={!!openCustomerModal} />
     </>
   );
