@@ -354,7 +354,7 @@
   "New contact flow": "New contact flow",
   "For new contacts messaging your chatbot for the first time": "For new contacts messaging your chatbot for the first time",
   "Optin flow": "Optin flow",
-  "Once submitted, these credentials cannot be changed. Are you sure you want to continue?": "Once submitted, these credentials cannot be changed. Are you sure you want to continue?",
+  "Please make sure these credentials are correct. Are you sure you want to continue?": "Please make sure these credentials are correct. Are you sure you want to continue?",
   "Manage organization name, supported languages.": "Manage organization name, supported languages.",
   "Manage organization flows.": "Manage organization flows.",
   "Setup for glific billing account": "Setup for glific billing account",

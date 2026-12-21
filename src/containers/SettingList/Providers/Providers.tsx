@@ -39,9 +39,6 @@ const withSwatches = (options: any[]) =>
       : option
   );
 
-const areAllGupshupFieldsSet = (secretsObj: Record<string, string>) =>
-  GUPSHUP_CREDENTIAL_FIELDS.every((field) => secretsObj[field] && secretsObj[field] !== 'NA');
-
 const queries = {
   getItemQuery: GET_CREDENTIAL,
   createItemQuery: CREATE_CREDENTIAL,
@@ -59,7 +56,6 @@ export const Providers = () => {
   const params = useParams();
   const type = params.type ? params.type : null;
   const { t } = useTranslation();
-  const [isDisabled, setIsDisabled] = useState(false);
 
   const states: any = {};
 
@@ -73,9 +69,6 @@ export const Providers = () => {
   const setCredential = (item: any) => {
     const keysObj = JSON.parse(item.keys);
     const secretsObj = JSON.parse(item.secrets);
-    if (type === 'gupshup') {
-      setIsDisabled(areAllGupshupFieldsSet(secretsObj));
-    }
     const fields: any = {};
     Object.assign(fields, keysObj);
     Object.assign(fields, secretsObj);
@@ -245,18 +238,12 @@ export const Providers = () => {
         Object.assign(fields, providerKeys);
         Object.assign(fields, providerSecrets);
 
-        const credentials = credential?.credential?.credential?.secrets
-          ? JSON.parse(credential?.credential?.credential?.secrets)
-          : {};
-
+        // Gupshup credentials stay editable after they are saved, so an org can add or
+        // correct them from here.
         if (type === 'gupshup') {
-          const allFieldsSet = areAllGupshupFieldsSet(credentials);
-          Object.keys(fields).forEach((key) => {
-            if (GUPSHUP_CREDENTIAL_FIELDS.includes(key)) {
-              fields[key].view_only = allFieldsSet;
-            }
+          GUPSHUP_CREDENTIAL_FIELDS.forEach((key) => {
+            if (fields[key]) fields[key].view_only = false;
           });
-          setIsDisabled(areAllGupshupFieldsSet(credentials));
         }
 
         addField(fields);
@@ -302,7 +289,7 @@ export const Providers = () => {
     title: t('Confirm your credentials'),
     message: (formValues: any) => (
       <div>
-        <p>{t('Once submitted, these credentials cannot be changed. Are you sure you want to continue?')}</p>
+        <p>{t('Please make sure these credentials are correct. Are you sure you want to continue?')}</p>
         <div>
           {t('App Name')}: {formValues.app_name || 'N/A'}
         </div>
@@ -346,11 +333,6 @@ export const Providers = () => {
       entityId={credentialId}
       noHeading
       confirmationState={getConfirmationState()}
-      buttonState={{
-        text: isDisabled ? 'Credentials Locked' : 'Save',
-        status: isDisabled && type === 'gupshup',
-        show: true,
-      }}
     />
   );
 };

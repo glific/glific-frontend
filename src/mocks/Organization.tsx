@@ -1593,3 +1593,41 @@ export const getOrganizationShortcode = {
     },
   },
 };
+
+const gupshupProviderWithAppId = {
+  group: 'bsp',
+  id: '1',
+  isRequired: true,
+  keys: '{"url":{"view_only":true,"type":"string","label":"BSP Home Page","default":"https://gupshup.io/"}}',
+  name: 'Gupshup',
+  secrets:
+    '{"app_name":{"view_only":true,"type":"string","label":"App Name","default":""},"api_key":{"view_only":true,"type":"string","label":"API Key","default":""},"app_id":{"view_only":true,"type":"string","label":"App ID","default":""}}',
+  shortcode: 'gupshup',
+  description: 'sample description',
+};
+
+// Gupshup with all three credential fields already saved.
+export const getSavedGupshupCredentialMocks = [
+  {
+    request: { query: GET_PROVIDERS, variables: { filter: { shortcode: 'gupshup' } } },
+    maxUsageCount: Number.POSITIVE_INFINITY,
+    result: { data: { providers: [gupshupProviderWithAppId] } },
+  },
+  {
+    request: { query: GET_CREDENTIAL, variables: { shortcode: 'gupshup' } },
+    maxUsageCount: Number.POSITIVE_INFINITY,
+    result: {
+      data: {
+        credential: {
+          credential: {
+            id: '1',
+            keys: '{"url":"https://gupshup.io/"}',
+            provider: { shortcode: 'gupshup' },
+            secrets: '{"app_name":"my-app","api_key":"my-key","app_id":"my-app-id"}',
+            isActive: true,
+          },
+        },
+      },
+    },
+  },
+];
