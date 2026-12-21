@@ -4,20 +4,13 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import GppGoodOutlinedIcon from '@mui/icons-material/GppGoodOutlined';
 import GppMaybeOutlinedIcon from '@mui/icons-material/GppMaybeOutlined';
 import { DialogBox } from 'components/UI/DialogBox/DialogBox';
-import type { TranslationKey } from 'containers/AIEvaluation/types/guardrailType';
 import type {
   GuardrailCheck,
   GuardrailTraceProps,
   GuardrailTraceStageProps,
 } from 'containers/AIEvaluation/types/sandboxType';
+import { GUARDRAIL_CHECK_TITLE as CHECK_TITLE } from 'containers/AIEvaluation/utils/guardrails/checkTitles';
 import styles from './GuardrailTrace.module.css';
-
-const CHECK_TITLE: Record<string, TranslationKey> = {
-  PIIRemover: 'Privacy Protection',
-  ContentSafety: 'Content Safety',
-  TopicRelevanceLLM: 'Scope Control',
-  GenderAssumptionBias: 'Gender Neutrality',
-};
 
 const isFlagged = (check: GuardrailCheck) => check.outcome !== 'PASS';
 
