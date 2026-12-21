@@ -15,6 +15,7 @@ import {
   getProvidersQuery,
   getCredential,
   getSelectProviderMock,
+  getSavedGupshupCredentialMocks,
 } from 'mocks/Organization';
 
 const mocks = LIST_ITEM_MOCKS;
@@ -286,6 +287,30 @@ describe('gupshup dialog', () => {
       expect(content).toHaveTextContent('App Name:');
       expect(content).toHaveTextContent('API Key:');
     });
+  });
+});
+
+describe('gupshup with saved credentials', () => {
+  test('keeps the credential fields editable and savable', async () => {
+    render(
+      <MemoryRouter initialEntries={[`/settings/gupshup`]}>
+        <MockedProvider mocks={getSavedGupshupCredentialMocks} addTypename={false}>
+          <Routes>
+            <Route path="settings/:type" element={<Providers />} />
+          </Routes>
+        </MockedProvider>
+      </MemoryRouter>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('my-app-id')).toBeInTheDocument();
+    });
+
+    expect(screen.getByDisplayValue('my-app')).toBeEnabled();
+    expect(screen.getByDisplayValue('my-key')).toBeEnabled();
+    expect(screen.getByDisplayValue('my-app-id')).toBeEnabled();
+    expect(screen.queryByText('Credentials Locked')).not.toBeInTheDocument();
+    expect(screen.getByTestId('submitActionButton')).toBeEnabled();
   });
 });
 
