@@ -144,7 +144,6 @@ const adminRoutes = (
     <Route path="organizations" element={<OrganizationList />} />
     <Route path="consulting-hours/" element={<ConsultingHourList />} />
     <Route path="contact-fields/" element={<ContactFieldList />} />
-    <Route path="organizations/:id/extensions" element={<OrganizationList openExtensionModal />} />
     <Route path="organizations/:id/customer" element={<OrganizationList openCustomerModal />} />
     <Route path="group-details/:id/*" element={<GroupDetails />} />
     <Route path="group/collection" element={<CollectionList />} />

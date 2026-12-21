@@ -30,7 +30,7 @@ const mocks = [
 ];
 setUserSession(JSON.stringify({ organization: { id: '1' }, roles: ['Admin'] }));
 
-const props = { openExtensionModal: false, openCustomerModal: false };
+const props = { openCustomerModal: false };
 
 const renderList = (listMocks: readonly MockedResponse[] = mocks) => (
   <MockedProvider mocks={listMocks} addTypename={false}>
@@ -138,13 +138,9 @@ test('Update status', async () => {
     expect(screen.getAllByTestId('additionalButton')).toBeDefined();
   });
 
-  const extensionButton = screen.getAllByTestId('additionalButton')[0];
+  const orgCustomerButton = screen.getAllByTestId('additionalButton')[0];
 
-  const orgCustomerButton = screen.getAllByTestId('additionalButton')[1];
-
-  expect(extensionButton).toBeInTheDocument();
   expect(orgCustomerButton).toBeInTheDocument();
-  fireEvent.click(extensionButton);
   fireEvent.click(orgCustomerButton);
 
   await confirmDelete();
