@@ -4,6 +4,7 @@ import { SideDrawerContext } from 'context/session';
 import GlificLogo from 'assets/images/logo/Logo.svg';
 import { getAuthSession } from 'services/AuthService';
 import TrialVideoModal from 'components/UI/TrialVideoModal/TrialVideoModal';
+import { WrappedBanner } from 'containers/Wrapped/WrappedBanner';
 import { SideDrawer } from './Navigation/SideDrawer/SideDrawer';
 import styles from './Layout.module.css';
 
@@ -37,6 +38,7 @@ export const Layout = ({ children }: LayoutProps) => {
             <MenuIcon />
           </span>
         </div>
+        <WrappedBanner />
         <div className={styles.MainContent}>{children}</div>
       </main>
       <TrialVideoModal sessionData={trialSessionData} />

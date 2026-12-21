@@ -6,6 +6,9 @@ import { walletBalanceQuery, walletBalanceSubscription } from 'mocks/Organizatio
 import { Layout } from './Layout';
 import { getNotificationCountQuery } from 'mocks/Notifications';
 
+// The banner only queries in December and January; it has its own tests.
+vi.mock('containers/Wrapped/WrappedBanner', () => ({ WrappedBanner: () => null }));
+
 const mocks = [...walletBalanceQuery, ...walletBalanceSubscription, getNotificationCountQuery];
 
 describe('layout testing', () => {
