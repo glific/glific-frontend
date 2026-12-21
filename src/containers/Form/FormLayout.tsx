@@ -95,6 +95,9 @@ export interface FormLayoutProps {
     message: React.ReactNode | ((formValues: any) => React.ReactNode);
     buttonOk?: string;
     buttonCancel?: string;
+    // While true, the form is not submitted from any path (Save, another action button, Enter),
+    // because whether to confirm is not known yet.
+    pending?: boolean;
   };
   restrictButtonStatus?: {
     text?: string;
@@ -426,6 +429,7 @@ export const FormLayout = ({
     validationSchema: validationSchema,
     enableReinitialize: true,
     onSubmit: (values, { setErrors }) => {
+      if (confirmationState?.pending) return;
       if (shouldConfirm(values)) {
         setShowConfirmationDialog(true);
       } else {
@@ -613,6 +617,7 @@ export const FormLayout = ({
                       formik.submitForm();
                       return;
                     }
+                    if (confirmationState?.pending) return;
                     onSaveClick(true);
                     if (shouldConfirm(formik.values)) {
                       setShowConfirmationDialog(true);

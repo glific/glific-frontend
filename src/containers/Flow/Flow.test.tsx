@@ -416,7 +416,7 @@ it('lists the nodes web cannot run before copying onto web', async () => {
       { message: 'Sending a WhatsApp template (HSM)', nodeUuid: '9e93d5eb-c808-408e-8e16-80ad7f31b45e' },
       { message: 'Sending a WhatsApp template (HSM)', nodeUuid: '9e93d5eb-c808-408e-8e16-80ad7f31b45e' },
       { message: 'Sending a WhatsApp group poll', nodeUuid: '9e93d5eb-c808-408e-8e16-80ad7f31b45e' },
-      { message: 'Entering the sub-flow "Survey & Co\'s", which runs on WhatsApp', nodeUuid: null },
+      { message: 'Splitting by collection', nodeUuid: null },
     ]),
   ];
 
@@ -443,7 +443,7 @@ it('lists the nodes web cannot run before copying onto web', async () => {
   await waitFor(() => {
     expect(screen.getByTestId('channelWarnings')).toBeInTheDocument();
   });
-  expect(screen.getByText('Please check the nodes that are not supported on web')).toBeInTheDocument();
+  expect(screen.getByText("Some nodes aren't supported on web")).toBeInTheDocument();
   expect(screen.getAllByText('Node {{node}}: {{message}}')).toHaveLength(3);
 
   fireEvent.click(screen.getByText('Go back'));
@@ -511,13 +511,10 @@ it('copies onto WhatsApp without asking, even when web could not run some nodes'
   expect(screen.queryByTestId('channelWarnings')).not.toBeInTheDocument();
 });
 
-it('still copies onto web when the node check fails', async () => {
+const copyOntoWebAfterFailedCheck = async (failedCheck: any) => {
   mockUseLocationValue.state = 'copy';
 
-  renderCopyForm([
-    ...withoutChannelCheck(),
-    { request: flowChannelWarningsQuery().request, error: new Error('flowChannelWarnings failed') },
-  ]);
+  renderCopyForm([...withoutChannelCheck(), failedCheck]);
 
   await waitFor(() => {
     expect(screen.getByRole('radio', { name: 'Web' })).toBeEnabled();
@@ -530,9 +527,36 @@ it('still copies onto web when the node check fails', async () => {
   fillKeywordsAndSave();
 
   await waitFor(() => {
+    expect(screen.getByTestId('channelCheckFailed')).toBeInTheDocument();
+  });
+  expect(screen.getByText("Couldn't check the nodes for web")).toBeInTheDocument();
+  expect(setNotification).not.toHaveBeenCalled();
+
+  fireEvent.click(screen.getByText('Create anyway'));
+  await waitFor(() => {
     expect(setNotification).toHaveBeenCalledWith('Copy of the flow has been created!');
   });
-  expect(screen.queryByTestId('channelWarnings')).not.toBeInTheDocument();
+};
+
+it('says when the node check fails, and still lets the copy be made', async () => {
+  await copyOntoWebAfterFailedCheck({
+    request: flowChannelWarningsQuery().request,
+    error: new Error('flowChannelWarnings failed'),
+  });
+});
+
+it('treats errors returned by the node check as a failed check', async () => {
+  await copyOntoWebAfterFailedCheck({
+    request: flowChannelWarningsQuery().request,
+    result: {
+      data: {
+        flowChannelWarnings: {
+          warnings: null,
+          errors: [{ key: 'Flow', message: "Could not check this flow's nodes" }],
+        },
+      },
+    },
+  });
 });
 
 it('holds Save while the node check is running', async () => {
@@ -545,6 +569,14 @@ it('holds Save while the node check is running', async () => {
     expect(inputElement?.value).toBe('Copy of Help');
   });
   expect(screen.getByTestId('submitActionButton')).toBeDisabled();
+
+  vi.mocked(setNotification).mockClear();
+  fireEvent.change(screen.getByTestId('formLayout').querySelector('input[name="keywords"]') as HTMLInputElement, {
+    target: { value: 'help, activity' },
+  });
+  fireEvent.click(screen.getByTestId('additionalActionButton'));
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  expect(setNotification).not.toHaveBeenCalled();
 });
 
 it('leaves the channel out of a copy when the org has no web channel', async () => {

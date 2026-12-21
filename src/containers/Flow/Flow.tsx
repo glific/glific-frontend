@@ -65,7 +65,11 @@ export const Flow = () => {
   const [createTag] = useMutation(CREATE_LABEL);
 
   const isCopy = locationState === 'copy' || locationState === 'copyTemplate';
-  const { data: webChannelCheck, loading: webChannelCheckLoading } = useQuery(GET_FLOW_CHANNEL_WARNINGS, {
+  const {
+    data: webChannelCheck,
+    loading: webChannelCheckLoading,
+    error: webChannelCheckError,
+  } = useQuery(GET_FLOW_CHANNEL_WARNINGS, {
     variables: { id: params.id, channel: MESSAGE_CHANNELS.web },
     skip: !isCopy || !params.id || !isWebChannelEnabled,
     fetchPolicy: 'network-only',
@@ -76,6 +80,8 @@ export const Flow = () => {
     (warning: any, index: number, warnings: any[]) =>
       warnings.findIndex((other) => other.nodeUuid === warning.nodeUuid && other.message === warning.message) === index
   );
+  const webChannelCheckFailed =
+    Boolean(webChannelCheckError) || (webChannelCheck?.flowChannelWarnings?.errors?.length ?? 0) > 0;
 
   const handleCreateLabel = async (value: string) => {
     return createTag({
@@ -366,12 +372,24 @@ export const Flow = () => {
   }
 
   const webWarningsConfirmation = {
-    show: (formValues: any) => formValues.channel === MESSAGE_CHANNELS.web && webWarnings.length > 0,
-    title: t('Please check the nodes that are not supported on web'),
-    message: (
+    show: (formValues: any) =>
+      formValues.channel === MESSAGE_CHANNELS.web && (webChannelCheckFailed || webWarnings.length > 0),
+    pending: webChannelCheckLoading,
+    title: webChannelCheckFailed ? t("Couldn't check the nodes for web") : t("Some nodes aren't supported on web"),
+    message: webChannelCheckFailed ? (
+      <div className={styles.ChannelWarnings} data-testid="channelCheckFailed">
+        <p>
+          {t(
+            "We couldn't check which nodes in this flow won't work on web. You can still create the copy, but check its nodes before you publish it."
+          )}
+        </p>
+      </div>
+    ) : (
       <div className={styles.ChannelWarnings} data-testid="channelWarnings">
         <p>
-          {t("These nodes will be copied, but the flow can't be published on web until they are changed or removed.")}
+          {t(
+            "The nodes below won't work on web. You can still create the copy, but you'll need to remove or change these nodes in the copy before you can publish it."
+          )}
         </p>
         <ul>
           {webWarnings.map((warning) => (

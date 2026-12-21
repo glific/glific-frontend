@@ -1262,8 +1262,10 @@
   "This version is deprecated, so it can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.": "This version is deprecated, so it can no longer be tested. Copy it into a new draft to test the same prompt and knowledge base.",
   "This version is deprecated, so its model can no longer be changed.": "This version is deprecated, so its model can no longer be changed.",
   "Deprecated · {{count}}": "Deprecated · {{count}}",
-  "Please check the nodes that are not supported on web": "Please check the nodes that are not supported on web",
-  "These nodes will be copied, but the flow can't be published on web until they are changed or removed.": "These nodes will be copied, but the flow can't be published on web until they are changed or removed.",
+  "Some nodes aren't supported on web": "Some nodes aren't supported on web",
+  "The nodes below won't work on web. You can still create the copy, but you'll need to remove or change these nodes in the copy before you can publish it.": "The nodes below won't work on web. You can still create the copy, but you'll need to remove or change these nodes in the copy before you can publish it.",
+  "Couldn't check the nodes for web": "Couldn't check the nodes for web",
+  "We couldn't check which nodes in this flow won't work on web. You can still create the copy, but check its nodes before you publish it.": "We couldn't check which nodes in this flow won't work on web. You can still create the copy, but check its nodes before you publish it.",
   "Node {{node}}: {{message}}": "Node {{node}}: {{message}}",
   "Create anyway": "Create anyway",
   "Go back": "Go back"
