@@ -30,14 +30,9 @@ export const HelpIcon = ({
               <div className={styles.HoverPopUpText}>
                 {helpData.heading}
                 {helpData.link && (
-                  <div
-                    className={styles.HoverLink}
-                    onClick={() => {
-                      window.open(helpData.link);
-                    }}
-                  >
+                  <a className={styles.HoverLink} href={helpData.link} target="_blank" rel="noreferrer">
                     Learn more
-                  </div>
+                  </a>
                 )}
               </div>
             </div>
@@ -46,9 +41,9 @@ export const HelpIcon = ({
       }
       arrow
     >
-      <span data-testid="help-icon" className={styles.InfoIconContainer}>
+      <button type="button" aria-label="More information" data-testid="help-icon" className={styles.InfoIconContainer}>
         {darkIcon ? <InfoIcon className={styles.InfoIcon} /> : <LightInfoIcon className={styles.InfoIcon} />}
-      </span>
+      </button>
     </Tooltip>
   );
 };
