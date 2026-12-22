@@ -179,6 +179,32 @@ describe('<ChatMessage />', () => {
     });
   });
 
+  test('download appends an extension only when the url path has none', () => {
+    const downloadedHref = (url: string) => {
+      const click = HTMLAnchorElement.prototype.click as any;
+      click.mockClear();
+      const { getAllByTestId, unmount } = render(
+        <MockedProvider mocks={[]} addTypename={false}>
+          <ChatMessage {...getProps({ type: 'VIDEO', media: { url } })} />
+        </MockedProvider>
+      );
+      fireEvent.click(getAllByTestId('popup')[0]);
+      fireEvent.click(getAllByTestId('downloadMedia')[0]);
+      const href = click.mock.contexts[0]?.href;
+      unmount();
+      return href;
+    };
+
+    expect(downloadedHref('https://storage.googleapis.com/bucket/file.mp4')).toBe(
+      'https://storage.googleapis.com/bucket/file.mp4'
+    );
+    expect(downloadedHref('https://filemanager.gupshup.io/wa/abc123')).toBe(
+      'https://filemanager.gupshup.io/wa/abc123.mp4'
+    );
+    expect(downloadedHref('https://cdn.example.com/media/abc.v2')).toBe('https://cdn.example.com/media/abc.v2.mp4');
+    expect(downloadedHref('not a url')).toBeUndefined();
+  });
+
   test('it should click on replied message', async () => {
     const { getByTestId } = render(chatMessageDoc);
     await waitFor(() => {
