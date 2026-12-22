@@ -115,14 +115,14 @@ test('a deprecated version that is still live says when it was published', () =>
   renderBar({ versions: [liveDeprecated], selectedVersion: liveDeprecated, liveVersion: liveDeprecated });
   openMenu();
 
-  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent(/^Version 1\.0LIVEDeprecatedpublished .+ ago$/);
+  expect(screen.getByTestId('versionOption-1.0')).toHaveTextContent(/^Version 1\.0LIVEDeprecatedsaved .+ ago$/);
 });
 
 test('usable rows say only when they were saved or published', () => {
   renderBar();
   openMenu();
 
-  expect(screen.getByTestId('versionOption-4.0')).toHaveTextContent(/Version 4\.0.*published .+ ago$/);
+  expect(screen.getByTestId('versionOption-4.0')).toHaveTextContent(/Version 4\.0.*saved .+ ago$/);
   expect(screen.getByTestId('versionOption-4.0')).not.toHaveTextContent('gpt-5.6-luna');
   expect(screen.getByTestId('versionOption-4.0')).not.toHaveTextContent('Switched models');
   expect(screen.getByTestId('versionOption-4.1')).toHaveTextContent(/Version 4\.1.*saved .+ ago$/);
@@ -139,7 +139,7 @@ test('a version the system made shows its full description', () => {
   openMenu();
 
   expect(screen.getByTestId('versionOption-4.0')).toHaveTextContent(
-    /Updated by system from Version 3\.0 - model changed from gpt-4o to gpt-6-luna because gpt-4o is deprecated, and PII guardrail enabled · published .+ ago$/
+    /Updated by system from Version 3\.0 - model changed from gpt-4o to gpt-6-luna because gpt-4o is deprecated, and PII guardrail enabled · saved .+ ago$/
   );
 });
 
