@@ -3,6 +3,7 @@ import InfoIcon from 'assets/images/info.svg?react';
 import LightInfoIcon from 'assets/images/infoLight.svg?react';
 import { Tooltip } from '@mui/material';
 import { HelpDataProps } from 'common/HelpData';
+import { useTranslation } from 'react-i18next';
 
 export interface HelpIconProps {
   helpData?: HelpDataProps;
@@ -16,6 +17,7 @@ export const HelpIcon = ({
   },
   darkIcon = true,
 }: HelpIconProps) => {
+  const { t } = useTranslation();
   return (
     <Tooltip
       classes={{
@@ -31,7 +33,7 @@ export const HelpIcon = ({
                 {helpData.heading}
                 {helpData.link && (
                   <a className={styles.HoverLink} href={helpData.link} target="_blank" rel="noreferrer">
-                    Learn more
+                    {t('Learn more')}
                   </a>
                 )}
               </div>
@@ -41,7 +43,7 @@ export const HelpIcon = ({
       }
       arrow
     >
-      <button type="button" aria-label="More information" data-testid="help-icon" className={styles.InfoIconContainer}>
+      <button type="button" aria-label={t('More information')} data-testid="help-icon" className={styles.InfoIconContainer}>
         {darkIcon ? <InfoIcon className={styles.InfoIcon} /> : <LightInfoIcon className={styles.InfoIcon} />}
       </button>
     </Tooltip>
