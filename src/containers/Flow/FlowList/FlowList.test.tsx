@@ -20,6 +20,7 @@ import {
   importFlowWithAssistantAndSheetError,
   importFlowWithoutNodeFields,
   webChannelFlows,
+  flowChannelWarningsQuery,
 } from 'mocks/Flow';
 import { getOrganizationQuery } from 'mocks/Organization';
 import testJSON from 'mocks/ImportFlow.json';
@@ -35,6 +36,7 @@ import { EXPORT_FLOW } from 'graphql/queries/Flow';
 const isActiveFilter = { isActive: true, isTemplate: false };
 
 const mocks = [
+  flowChannelWarningsQuery([], 1),
   getFlowCountQuery(isActiveFilter),
   getFlowCountQuery(isActiveFilter),
   getFlowCountQuery(isActiveFilter),

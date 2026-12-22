@@ -10,7 +10,7 @@ import { Checkbox } from 'components/UI/Form/Checkbox/Checkbox';
 import FlowIcon from 'assets/images/icons/Flow/Selected.svg?react';
 import { CREATE_FLOW, UPDATE_FLOW, DELETE_FLOW, CREATE_FLOW_COPY } from 'graphql/mutations/Flow';
 import { GET_ORGANIZATION } from 'graphql/queries/Organization';
-import { GET_FLOW } from 'graphql/queries/Flow';
+import { GET_FLOW, GET_FLOW_CHANNEL_WARNINGS } from 'graphql/queries/Flow';
 import { getAddOrRemoveRoleIds } from 'common/utils';
 import { MESSAGE_CHANNELS, MessageChannel } from 'common/constants';
 import { ChannelField } from 'components/UI/Form/ChannelField/ChannelField';
@@ -63,6 +63,25 @@ export const Flow = () => {
     fetchPolicy: 'network-only',
   });
   const [createTag] = useMutation(CREATE_LABEL);
+
+  const isCopy = locationState === 'copy' || locationState === 'copyTemplate';
+  const {
+    data: webChannelCheck,
+    loading: webChannelCheckLoading,
+    error: webChannelCheckError,
+  } = useQuery(GET_FLOW_CHANNEL_WARNINGS, {
+    variables: { id: params.id, channel: MESSAGE_CHANNELS.web },
+    skip: !isCopy || !params.id || !isWebChannelEnabled,
+    fetchPolicy: 'network-only',
+  });
+  const webWarnings: Array<{ message: string; nodeUuid: string | null }> = (
+    webChannelCheck?.flowChannelWarnings?.warnings ?? []
+  ).filter(
+    (warning: any, index: number, warnings: any[]) =>
+      warnings.findIndex((other) => other.nodeUuid === warning.nodeUuid && other.message === warning.message) === index
+  );
+  const webChannelCheckFailed =
+    Boolean(webChannelCheckError) || (webChannelCheck?.flowChannelWarnings?.errors?.length ?? 0) > 0;
 
   const handleCreateLabel = async (value: string) => {
     return createTag({
@@ -189,18 +208,27 @@ export const Flow = () => {
   const additionalAction = isTemplate ? viewAction : configureAction;
 
   const isExistingFlow = Boolean(params.id);
+  // A flow keeps its channel, but a copy is a new flow, so it can be made for the other channel.
+  const isChannelFixed = isExistingFlow && !isCopy;
+
+  let channelHelperText = t('Channel cannot be changed later after creation');
+  if (isChannelFixed) {
+    channelHelperText = t('A flow stays on the channel it was created for.');
+  } else if (isCopy) {
+    channelHelperText = t(
+      "A copy can run on the other channel. Anything that channel can't run is listed before the copy is made."
+    );
+  }
 
   const channelField = isWebChannelEnabled
     ? [
         {
           component: ChannelField,
           name: 'channel',
-          label: isExistingFlow ? t('Channel') : `${t('Channel')}*`,
-          disabled: isExistingFlow || isTemplate,
-          skipPayload: isExistingFlow,
-          helperText: isExistingFlow
-            ? t('A flow stays on the channel it was created for.')
-            : t('Channel cannot be changed later after creation'),
+          label: isChannelFixed ? t('Channel') : `${t('Channel')}*`,
+          disabled: isChannelFixed || isTemplate,
+          skipPayload: isChannelFixed,
+          helperText: channelHelperText,
         },
       ]
     : [];
@@ -311,6 +339,9 @@ export const Flow = () => {
       };
     }
     delete updatedPayload.tagId;
+    if (isCopy && !isWebChannelEnabled) {
+      delete updatedPayload.channel;
+    }
     // return modified payload
     return updatedPayload;
   };
@@ -339,6 +370,44 @@ export const Flow = () => {
   if (copyFlowTitle) {
     title = `${title} ${copyFlowTitle}`;
   }
+
+  const webWarningsConfirmation = {
+    show: (formValues: any) =>
+      formValues.channel === MESSAGE_CHANNELS.web && (webChannelCheckFailed || webWarnings.length > 0),
+    pending: webChannelCheckLoading,
+    title: webChannelCheckFailed ? t("Couldn't check the nodes for web") : t("Some nodes aren't supported on web"),
+    message: webChannelCheckFailed ? (
+      <div className={styles.ChannelWarnings} data-testid="channelCheckFailed">
+        <p>
+          {t(
+            "We couldn't check which nodes in this flow won't work on web. You can still create the copy, but check its nodes before you publish it."
+          )}
+        </p>
+      </div>
+    ) : (
+      <div className={styles.ChannelWarnings} data-testid="channelWarnings">
+        <p>
+          {t(
+            "The nodes below won't work on web. You can still create the copy, but you'll need to remove or change these nodes in the copy before you can publish it."
+          )}
+        </p>
+        <ul>
+          {webWarnings.map((warning) => (
+            <li key={`${warning.nodeUuid}-${warning.message}`}>
+              {/* React escapes the text itself; i18next escaping would show quotes in sub-flow names as &quot; */}
+              {t('Node {{node}}: {{message}}', {
+                node: warning.nodeUuid?.slice(-4) ?? '',
+                message: warning.message,
+                interpolation: { escapeValue: false },
+              })}
+            </li>
+          ))}
+        </ul>
+      </div>
+    ),
+    buttonOk: t('Create anyway'),
+    buttonCancel: t('Go back'),
+  };
 
   const customHandler = (data: any) => {
     let dataCopy = data;
@@ -374,10 +443,11 @@ export const Flow = () => {
       title={title}
       type={type}
       copyNotification={copyNotification}
+      confirmationState={type === 'copy' ? webWarningsConfirmation : undefined}
       customHandler={customHandler}
       helpData={flowInfo}
       backLinkButton={`/${backLink}`}
-      buttonState={{ text: 'Save', status: isTemplate, show: true }}
+      buttonState={{ text: 'Save', status: isTemplate || webChannelCheckLoading, show: true }}
       restrictButtonStatus={{ status: isTemplate }}
     />
   );

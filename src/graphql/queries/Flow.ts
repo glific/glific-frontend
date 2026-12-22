@@ -125,3 +125,18 @@ export const EXPORT_FLOW_LOCALIZATIONS = gql`
     }
   }
 `;
+
+export const GET_FLOW_CHANNEL_WARNINGS = gql`
+  query flowChannelWarnings($id: ID!, $channel: MessageChannelEnum!) {
+    flowChannelWarnings(id: $id, channel: $channel) {
+      warnings {
+        message
+        nodeUuid
+      }
+      errors {
+        key
+        message
+      }
+    }
+  }
+`;

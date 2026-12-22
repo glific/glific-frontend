@@ -90,9 +90,14 @@ export interface FormLayoutProps {
   isView?: boolean;
   partialPage?: boolean;
   confirmationState?: {
-    show: boolean;
+    show: boolean | ((formValues: any) => boolean);
     title: string;
     message: React.ReactNode | ((formValues: any) => React.ReactNode);
+    buttonOk?: string;
+    buttonCancel?: string;
+    // While true, the form is not submitted from any path (Save, another action button, Enter),
+    // because whether to confirm is not known yet.
+    pending?: boolean;
   };
   restrictButtonStatus?: {
     text?: string;
@@ -173,6 +178,7 @@ export const FormLayout = ({
   const [saveClick, onSaveClick] = useState(false);
   const [customError, setCustomError] = useState<any>(null);
   const [showConfirmationDialog, setShowConfirmationDialog] = useState(false);
+  const [confirmSubmitting, setConfirmSubmitting] = useState(false);
   const params = useParams();
 
   const capitalListItemName = listItemName[0].toUpperCase() + listItemName.slice(1);
@@ -190,6 +196,15 @@ export const FormLayout = ({
     const shortcode = params.type ?? credentialShortcode;
     variables = shortcode ? { shortcode } : false;
   }
+
+  useEffect(() => {
+    if (!showConfirmationDialog) setConfirmSubmitting(false);
+  }, [showConfirmationDialog]);
+
+  const shouldConfirm = (formValues: any) =>
+    typeof confirmationState?.show === 'function'
+      ? confirmationState.show(formValues)
+      : Boolean(confirmationState?.show);
 
   const saveHandler = ({ languageId: languageIdValue, ...itemData }: any, isSaveClick: boolean = false) => {
     let payload = {
@@ -414,7 +429,8 @@ export const FormLayout = ({
     validationSchema: validationSchema,
     enableReinitialize: true,
     onSubmit: (values, { setErrors }) => {
-      if (confirmationState?.show) {
+      if (confirmationState?.pending) return;
+      if (shouldConfirm(values)) {
         setShowConfirmationDialog(true);
       } else {
         setCustomError({ setErrors });
@@ -601,8 +617,9 @@ export const FormLayout = ({
                       formik.submitForm();
                       return;
                     }
+                    if (confirmationState?.pending) return;
                     onSaveClick(true);
-                    if (confirmationState?.show) {
+                    if (shouldConfirm(formik.values)) {
                       setShowConfirmationDialog(true);
                     } else {
                       setCustomError({ setErrors: formik.setErrors });
@@ -701,13 +718,21 @@ export const FormLayout = ({
       <DialogBox
         title={confirmationState?.title || 'Are you sure you want to proceed?'}
         handleOk={() => {
+          if (confirmSubmitting) return;
+          setConfirmSubmitting(true);
           saveHandler(formik.values, true);
         }}
         handleCancel={() => {
+          // Once confirmed, the save is already sent; closing now would hide its outcome.
+          if (confirmSubmitting) return;
           onSaveClick(false);
+          setAction(false);
           setShowConfirmationDialog(false);
         }}
         colorOk="warning"
+        buttonOkLoading={confirmSubmitting}
+        buttonOk={confirmationState?.buttonOk}
+        buttonCancel={confirmationState?.buttonCancel}
         alignButtons="center"
         contentAlign="center"
         data-testid="confirmation-dialog"

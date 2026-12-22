@@ -8,6 +8,7 @@ import {
   RELEASE_FLOW,
   GET_FREE_FLOW,
   EXPORT_FLOW_LOCALIZATIONS,
+  GET_FLOW_CHANNEL_WARNINGS,
 } from 'graphql/queries/Flow';
 import {
   ADD_FLOW_TO_CONTACT,
@@ -1100,6 +1101,18 @@ export const pinFlowQuery = (updateFlowId: string, pin: boolean = false) => ({
           isPinned: pin,
         },
       },
+    },
+  },
+});
+
+export const flowChannelWarningsQuery = (warnings: any[] = [], id: any = '1') => ({
+  request: {
+    query: GET_FLOW_CHANNEL_WARNINGS,
+    variables: { id, channel: 'WEB' },
+  },
+  result: {
+    data: {
+      flowChannelWarnings: { warnings, errors: null },
     },
   },
 });
