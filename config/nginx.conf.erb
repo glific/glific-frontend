@@ -45,6 +45,11 @@ http {
       #     `new Function(...)` for event handlers); there is no nonce/hash alternative.
       #   `unsafe-inline`: Vite's runtime and MUI/emotion inject inline scripts/styles.
       #   img-src/media-src `https:`: chat renders WhatsApp media from arbitrary external CDNs.
+      #   connect-src `https://*.s3.amazonaws.com`: the Golden Q&A viewer fetches CSVs from
+      #     signed URLs issued by Kaapi, which live on per-environment S3 buckets (observed:
+      #     ai-platform-documents-production.s3.amazonaws.com, Sentry report GLIFIC-FRONTEND-2XD).
+      #     The Glific backend's own GCS signed URLs are path-style on storage.googleapis.com,
+      #     which is already allowed.
       #   base-uri Google Meet/Maps origins: chat link previews (react-tiny-link) parse the
       #     fetched page with DOMParser, and Chromium checks that page's own <base href> against
       #     this document's policy. Meet and Maps links are routinely shared in chat (Sentry
@@ -60,7 +65,7 @@ http {
         "media-src 'self' data: blob: https:; " \
         "frame-src 'self' https://js.stripe.com https://www.google.com https://www.canva.com https://www.gstatic.com https://www.youtube.com https://moonshine.projecttech4dev.org data:; " \
         "worker-src 'self' blob:; " \
-        "connect-src 'self' https://*.glific.com wss://*.glific.com https://*.posthog.com https://*.i.posthog.com https://moonshine.projecttech4dev.org https://*.sentry.io https://*.ingest.sentry.io https://api.stripe.com https://www.google.com https://cors-anywhere.glific.com https://storage.googleapis.com; " \
+        "connect-src 'self' https://*.glific.com wss://*.glific.com https://*.posthog.com https://*.i.posthog.com https://moonshine.projecttech4dev.org https://*.sentry.io https://*.ingest.sentry.io https://api.stripe.com https://www.google.com https://cors-anywhere.glific.com https://storage.googleapis.com https://*.s3.amazonaws.com; " \
         "object-src 'none'; " \
         "base-uri 'self' https://meet.google.com https://maps.google.com https://maps.app.goo.gl;"
     %>
