@@ -41,6 +41,16 @@ describe('yupPasswordValidation', () => {
 
   test('does not count whitespace as a special character', async () => {
     expect(await passwordErrors('Secret 123456')).toEqual(['Password must contain at least one special character.']);
+    expect(await passwordErrors('Abcdefghij1\u00A0')).toEqual([
+      'Password must contain at least one special character.',
+    ]);
+  });
+
+  test('does not count accented letters as special characters', async () => {
+    expect(await passwordErrors('Abcdefghij1\u00E9')).toEqual([
+      'Password must contain at least one special character.',
+    ]);
+    expect(await passwordErrors('Abcdefghij1\u20AC')).toEqual([]);
   });
 
   test('rejects a password containing a sibling phone or name field', async () => {
