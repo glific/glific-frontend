@@ -110,7 +110,7 @@ Visit `https://glific.test:3000` to open the app.
 
 * Phone: 917834811114
 
-* Password: Secret1234!
+* Password: Secret12345678!
 
 ---
 

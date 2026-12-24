@@ -88,7 +88,7 @@ export const updateUserQuery = [
   {
     request: {
       query: UPDATE_CURRENT_USER,
-      variables: { input: { otp: '1234', password: 'pass123456' } },
+      variables: { input: { otp: '1234', password: 'Pass1234567!' } },
     },
     result: {
       data: {
@@ -102,7 +102,7 @@ export const updateUserQuery = [
   {
     request: {
       query: UPDATE_CURRENT_USER,
-      variables: { input: { otp: '4567', password: 'pass123456' } },
+      variables: { input: { otp: '4567', password: 'Pass1234567!' } },
     },
     result: {
       data: {
@@ -130,7 +130,7 @@ export const updateUserQuery = [
   {
     request: {
       query: UPDATE_CURRENT_USER,
-      variables: { input: { otp: '76554', password: 'Pass123456!' } },
+      variables: { input: { otp: '76554', password: 'Pass1234567!' } },
     },
     result: {
       data: {
@@ -147,10 +147,25 @@ export const updateUserQuery = [
   },
 ];
 
+export const updateUserPasswordErrorQuery = {
+  request: {
+    query: UPDATE_CURRENT_USER,
+    variables: { input: { otp: '76554', password: 'Pass1234567!' } },
+  },
+  result: {
+    data: {
+      updateCurrentUser: {
+        errors: [{ key: 'password', message: 'Password: must not contain your name' }],
+        user: null,
+      },
+    },
+  },
+};
+
 export const updateUserNetworkErrorQuery = {
   request: {
     query: UPDATE_CURRENT_USER,
-    variables: { input: { otp: '76554', password: 'Pass123456!' } },
+    variables: { input: { otp: '76554', password: 'Pass1234567!' } },
   },
   error: new Error('Failed to update password'),
 };

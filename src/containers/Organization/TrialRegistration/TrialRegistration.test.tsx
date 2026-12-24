@@ -113,7 +113,7 @@ describe('TrialRegistration', () => {
       target: { value: '+917834811114' },
     });
     fireEvent.change(screen.getByPlaceholderText('Create password'), {
-      target: { value: 'Secret1234!' },
+      target: { value: 'Secret12345!' },
     });
 
     const submitButton = screen.getByTestId('SubmitButton');
@@ -150,7 +150,7 @@ describe('TrialRegistration', () => {
       target: { value: '+917834811114' },
     });
     fireEvent.change(screen.getByPlaceholderText('Create password'), {
-      target: { value: 'Secret1234!' },
+      target: { value: 'Secret12345!' },
     });
 
     const submitButton = screen.getByTestId('SubmitButton');
@@ -192,7 +192,7 @@ describe('TrialRegistration', () => {
       target: { value: '+917834811114' },
     });
     fireEvent.change(screen.getByPlaceholderText('Create password'), {
-      target: { value: 'Secret1234!' },
+      target: { value: 'Secret12345!' },
     });
 
     fireEvent.click(screen.getByTestId('SubmitButton'));
@@ -243,7 +243,7 @@ describe('TrialRegistration', () => {
       target: { value: '+917834811114' },
     });
     fireEvent.change(screen.getByPlaceholderText('Create password'), {
-      target: { value: 'Secret1234!' },
+      target: { value: 'Secret12345!' },
     });
 
     fireEvent.click(screen.getByTestId('SubmitButton'));

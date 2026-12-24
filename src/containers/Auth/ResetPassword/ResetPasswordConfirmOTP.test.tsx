@@ -4,7 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import axios from 'axios';
 import { vi } from 'vitest';
 
-import { postRequestMock } from '../Registration/Registration.test';
+import { postRequestErrorMock, postRequestMock } from '../Registration/Registration.test';
 import { ResetPasswordConfirmOTP } from './ResetPasswordConfirmOTP';
 import * as AuthService from 'services/AuthService';
 
@@ -58,13 +58,76 @@ describe('<ResetPasswordConfirmOTP />', () => {
     await user.type(inputElements[1], '7655');
 
     const password = container.querySelector('input[type="password"]') as HTMLInputElement;
-    await user.type(password, 'Secret1234!');
+    await user.type(password, 'Secret12345!');
 
     const saveButton = screen.getByText('Save');
     await user.click(saveButton);
 
     await waitFor(() => {
       expect(screen.getByText('Login page')).toBeInTheDocument();
+    });
+  });
+
+  test('it shows the server password errors when the reset is rejected for the password', async () => {
+    const { container } = render(wrapper);
+
+    const inputElements = screen.getAllByRole('textbox');
+    await user.type(inputElements[1], '7655');
+
+    const password = container.querySelector('input[type="password"]') as HTMLInputElement;
+    await user.type(password, 'Secret12345!');
+
+    postRequestErrorMock({
+      response: { data: { error: { errors: { password: ['must not contain your name'] } } } },
+    });
+    await user.click(screen.getByText('Save'));
+
+    await waitFor(() => {
+      expect(screen.getByText('Password must not contain your name')).toBeInTheDocument();
+    });
+  });
+
+  test('it clears the reset error once the user edits the form and shows a new one on the next failure', async () => {
+    const { container } = render(wrapper);
+
+    const inputElements = screen.getAllByRole('textbox');
+    await user.type(inputElements[1], '7655');
+
+    const password = container.querySelector('input[type="password"]') as HTMLInputElement;
+    await user.type(password, 'Secret12345!');
+
+    postRequestErrorMock({
+      response: { data: { error: { errors: { password: ['must not contain your name'] } } } },
+    });
+    await user.click(screen.getByText('Save'));
+    expect(await screen.findByText('Password must not contain your name')).toBeInTheDocument();
+
+    await user.type(password, '9');
+    expect(screen.queryByText('Password must not contain your name')).not.toBeInTheDocument();
+
+    postRequestErrorMock({ response: { data: { error: {} } } });
+    await user.click(screen.getByText('Save'));
+    expect(
+      await screen.findByText('We are unable to update your password, please enter the correct OTP.')
+    ).toBeInTheDocument();
+  });
+
+  test('it shows the OTP message when the reset fails without password errors', async () => {
+    const { container } = render(wrapper);
+
+    const inputElements = screen.getAllByRole('textbox');
+    await user.type(inputElements[1], '7655');
+
+    const password = container.querySelector('input[type="password"]') as HTMLInputElement;
+    await user.type(password, 'Secret12345!');
+
+    postRequestErrorMock({ response: { data: { error: {} } } });
+    await user.click(screen.getByText('Save'));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('We are unable to update your password, please enter the correct OTP.')
+      ).toBeInTheDocument();
     });
   });
 

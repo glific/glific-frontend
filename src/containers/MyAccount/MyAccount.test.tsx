@@ -2,10 +2,15 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MockedProvider } from '@apollo/client/testing';
 import axios from 'axios';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { vi } from 'vitest';
 
-import { getCurrentUserQuery, updateUserQuery, updateUserNetworkErrorQuery } from 'mocks/User';
+import {
+  getCurrentUserQuery,
+  updateUserQuery,
+  updateUserNetworkErrorQuery,
+  updateUserPasswordErrorQuery,
+} from 'mocks/User';
 import { getOrganizationLanguagesQuery } from 'mocks/Organization';
 import * as Notification from 'common/notification';
 import { MyAccount } from './MyAccount';
@@ -25,8 +30,11 @@ const user = userEvent.setup();
 const renderMyAccount = (mocksOverride: any[] = mocks) =>
   render(
     <MockedProvider mocks={mocksOverride} addTypename={false}>
-      <MemoryRouter>
-        <MyAccount />
+      <MemoryRouter initialEntries={['/myaccount']}>
+        <Routes>
+          <Route path="/myaccount" element={<MyAccount />} />
+          <Route path="/logout/:mode" element={<div>Logged out</div>} />
+        </Routes>
       </MemoryRouter>
     </MockedProvider>
   );
@@ -135,70 +143,63 @@ describe('<MyAccount />', () => {
   });
 
   test('generate OTP error with incorrect OTP', async () => {
+    const notificationSpy = vi.spyOn(Notification, 'setNotification');
     const { container } = renderMyAccount();
 
-    // let's mock successful sending of OTP
     const responseData = { data: { data: { data: {} } } };
     mockedAxios.post.mockImplementationOnce(() => Promise.resolve(responseData));
 
     await waitFor(() => {
-      // click on generate OTP
       const generateOTPButton = screen.getByText('Generate OTP');
       user.click(generateOTPButton);
     });
 
-    // enter otp
-    const input = container.querySelector('input[type="text"]') as HTMLInputElement;
-    user.click(input);
-    user.keyboard('1234');
+    const input = await screen.findByPlaceholderText('OTP');
+    await user.click(input);
+    await user.keyboard('1234');
 
-    // enter password
     const password = container.querySelector('input[type="password"]') as HTMLInputElement;
-    user.click(password);
-    user.keyboard('pass123456');
+    await user.click(password);
+    await user.keyboard('Pass1234567!');
 
     await waitFor(() => {
-      // click on save button
       expect(screen.getByText('Save')).toBeInTheDocument();
     });
-    const saveButton = screen.getByText('Save');
-    await user.click(saveButton);
+    await user.click(screen.getByText('Save'));
 
-    // assert for incorrect OTP
-    // await waitFor(() => {
-    //   expect(screen.getByText('Please enter a valid OTP')).toBeInTheDocument();
-    // });
+    await waitFor(() => {
+      expect(notificationSpy).toHaveBeenCalledWith('Please enter a valid OTP', 'error');
+    });
   });
 
   test('generate OTP error with too many attempts', async () => {
+    const notificationSpy = vi.spyOn(Notification, 'setNotification');
     const { container } = renderMyAccount();
 
-    // let's mock successful sending of OTP
     const responseData = { data: { data: { data: {} } } };
     mockedAxios.post.mockImplementationOnce(() => Promise.resolve(responseData));
 
     await waitFor(() => {
-      // click on generate OTP
       const generateOTPButton = screen.getByText('Generate OTP');
       user.click(generateOTPButton);
     });
 
-    // enter otp
-    const input = container.querySelector('input[type="text"]') as HTMLInputElement;
-    user.click(input);
-    user.keyboard('4567');
+    const input = await screen.findByPlaceholderText('OTP');
+    await user.click(input);
+    await user.keyboard('4567');
 
-    // enter password
     const password = container.querySelector('input[type="password"]') as HTMLInputElement;
-    user.click(password);
-    user.keyboard('pass123456');
+    await user.click(password);
+    await user.keyboard('Pass1234567!');
 
     await waitFor(() => {
-      // click on save button
       expect(screen.getByText('Save')).toBeInTheDocument();
     });
-    const saveButton = screen.getByText('Save');
-    await user.click(saveButton);
+    await user.click(screen.getByText('Save'));
+
+    await waitFor(() => {
+      expect(notificationSpy).toHaveBeenCalledWith('Too many attempts, please retry after sometime.', 'error');
+    });
   });
 
   test('updates the password successfully', async () => {
@@ -219,7 +220,7 @@ describe('<MyAccount />', () => {
 
     const password = container.querySelector('input[type="password"]') as HTMLInputElement;
     await user.click(password);
-    await user.keyboard('Pass123456!');
+    await user.keyboard('Pass1234567!');
 
     await waitFor(() => {
       expect(screen.getByText('Save')).toBeInTheDocument();
@@ -229,6 +230,42 @@ describe('<MyAccount />', () => {
 
     await waitFor(() => {
       expect(notificationSpy).toHaveBeenCalledWith('Password updated successfully!', 'success');
+    });
+
+    expect(await screen.findByText('Logged out')).toBeInTheDocument();
+  });
+
+  test('shows the server password error when the new password is rejected', async () => {
+    const notificationSpy = vi.spyOn(Notification, 'setNotification');
+    const { container } = renderMyAccount([
+      getCurrentUserQuery,
+      updateUserPasswordErrorQuery,
+      getOrganizationLanguagesQuery,
+    ]);
+
+    const responseData = { data: { data: { data: {} } } };
+    mockedAxios.post.mockImplementationOnce(() => Promise.resolve(responseData));
+
+    await waitFor(() => {
+      const generateOTPButton = screen.getByText('Generate OTP');
+      user.click(generateOTPButton);
+    });
+
+    const input = await screen.findByPlaceholderText('OTP');
+    await user.click(input);
+    await user.keyboard('76554');
+
+    const password = container.querySelector('input[type="password"]') as HTMLInputElement;
+    await user.click(password);
+    await user.keyboard('Pass1234567!');
+
+    await waitFor(() => {
+      expect(screen.getByText('Save')).toBeInTheDocument();
+    });
+    await user.click(screen.getByText('Save'));
+
+    await waitFor(() => {
+      expect(notificationSpy).toHaveBeenCalledWith('Password: must not contain your name', 'error');
     });
   });
 
@@ -254,7 +291,7 @@ describe('<MyAccount />', () => {
 
     const password = container.querySelector('input[type="password"]') as HTMLInputElement;
     await user.click(password);
-    await user.keyboard('Pass123456!');
+    await user.keyboard('Pass1234567!');
 
     await waitFor(() => {
       expect(screen.getByText('Save')).toBeInTheDocument();

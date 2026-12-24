@@ -12,7 +12,7 @@ export default defineConfig({
   },
   env: {
     phone: '7834811114',
-    password: 'Secret1234!',
+    password: 'Secret12345678!',
     staff: {
       phone: '9820112345',
       password: 'Secret12345678!',

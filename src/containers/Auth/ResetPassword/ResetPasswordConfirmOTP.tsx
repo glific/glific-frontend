@@ -117,7 +117,7 @@ export const ResetPasswordConfirmOTP = () => {
 
   const FormSchema = Yup.object().shape({
     OTP: Yup.string().required(t('Input required')),
-    password: yupPasswordValidation(t),
+    password: yupPasswordValidation(t, { phoneField: 'phoneNumber' }),
   });
 
   const initialFormValues = {
@@ -138,8 +138,13 @@ export const ResetPasswordConfirmOTP = () => {
       .then(() => {
         setRedirect(true);
       })
-      .catch(() => {
-        setAuthError(t('We are unable to update your password, please enter the correct OTP.'));
+      .catch((error) => {
+        const passwordErrors: string[] | undefined = error?.response?.data?.error?.errors?.password;
+        setAuthError(
+          passwordErrors?.length
+            ? `${t('Password')} ${passwordErrors.join(', ')}`
+            : t('We are unable to update your password, please enter the correct OTP.')
+        );
       });
   };
 
@@ -157,6 +162,7 @@ export const ResetPasswordConfirmOTP = () => {
       saveHandler={onSubmitOTP}
       initialFormValues={initialFormValues}
       errorMessage={authError}
+      onFormChange={() => setAuthError('')}
     />
   );
 };
