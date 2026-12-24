@@ -443,6 +443,24 @@ describe('JWT signature secret', () => {
     expect(screen.queryByText('Use at least 32 characters.')).not.toBeInTheDocument();
   });
 
+  it('does not ask to replace the secret when a typed replacement is cleared again', async () => {
+    const notification = vi.spyOn(Notification, 'setNotification');
+    const maskedSecrets = signedWith('********cdef');
+
+    render(wrapper([...savedWith(SAVED, maskedSecrets), updateWebChannelCredential(SAVED, maskedSecrets)]));
+
+    await waitFor(() => expect(secretInput()).toHaveValue('********cdef'));
+    fireEvent.focus(secretInput());
+    fill(secretInput(), NEW_SECRET);
+    fill(secretInput(), '');
+    fireEvent.blur(secretInput());
+
+    await save();
+
+    await waitFor(() => expect(notification).toHaveBeenCalledWith('Settings edited successfully!'));
+    expect(screen.queryByText('Replace the signing secret?')).not.toBeInTheDocument();
+  });
+
   it('shows the error the server gives when it refuses the secret', async () => {
     const errorMessage = vi.spyOn(Notification, 'setErrorMessage');
     const message = 'Only one JWT signature secret is allowed';

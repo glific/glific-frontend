@@ -1,12 +1,17 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { Field, Formik } from 'formik';
+import * as Yup from 'yup';
 
 import { SecretInput } from './SecretInput';
 
-const renderSecretInput = (value: string) =>
+const renderSecretInput = (value: string, onChange = vi.fn()) =>
   render(
-    <Formik initialValues={{ token: value }} onSubmit={vi.fn()}>
-      <Field component={SecretInput} name="token" placeholder="Token" />
+    <Formik
+      initialValues={{ token: value }}
+      validationSchema={Yup.object({ token: Yup.string().required('Token is required.') })}
+      onSubmit={vi.fn()}
+    >
+      <Field component={SecretInput} name="token" placeholder="Token" onChange={onChange} />
     </Formik>
   );
 
@@ -32,14 +37,17 @@ describe('<SecretInput />', () => {
     expect(input).toHaveValue('new-token');
   });
 
-  it('puts the mask back when nothing was typed, so the saved secret is kept', () => {
-    renderSecretInput('********abcd');
+  it('puts the mask back when nothing was typed, so the saved secret is kept', async () => {
+    const onChange = vi.fn();
+    renderSecretInput('********abcd', onChange);
     const input = screen.getByRole('textbox');
 
     fireEvent.focus(input);
     fireEvent.blur(input);
 
     expect(input).toHaveValue('********abcd');
+    expect(onChange).toHaveBeenCalledWith('********abcd');
+    await waitFor(() => expect(screen.queryByText('Token is required.')).not.toBeInTheDocument());
   });
 
   it('leaves a value that is not masked as it is on focus', () => {

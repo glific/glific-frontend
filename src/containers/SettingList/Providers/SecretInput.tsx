@@ -7,10 +7,13 @@ import { Input, InputProps } from 'components/UI/Form/Input/Input';
 const MASK = '********';
 
 interface SecretInputProps extends Omit<InputProps, 'form'> {
-  form: InputProps['form'] & { setFieldValue: (name: string, value: any) => void };
+  form: InputProps['form'] & {
+    setFieldValue: (name: string, value: any) => void;
+    setFieldTouched: (name: string, touched?: boolean, shouldValidate?: boolean) => void;
+  };
 }
 
-export const SecretInput = ({ field, form, placeholder, inputProp, ...props }: SecretInputProps) => {
+export const SecretInput = ({ field, form, placeholder, inputProp, onChange, ...props }: SecretInputProps) => {
   const { t } = useTranslation();
   const savedMask = useRef<string | null>(null);
 
@@ -27,16 +30,23 @@ export const SecretInput = ({ field, form, placeholder, inputProp, ...props }: S
   };
 
   const onBlur = (event: any) => {
-    if (!field.value && savedMask.current) {
-      form.setFieldValue(field.name, savedMask.current);
-    }
+    const mask = savedMask.current;
     savedMask.current = null;
+
+    if (!field.value && mask) {
+      // Validating on this blur would check the empty value the mask is replacing.
+      form.setFieldTouched(field.name, true, false);
+      form.setFieldValue(field.name, mask);
+      onChange?.(mask);
+      return;
+    }
     field.onBlur(event);
   };
 
   return (
     <Input
       {...props}
+      onChange={onChange}
       form={form}
       field={{ ...field, onBlur }}
       inputProp={focusProp}
