@@ -97,6 +97,7 @@ jobs:
           else
             git clone https://github.com/glific/glific.git
           fi
+          git -C glific checkout e927c3c0d96d29b599be3f5792744946577155ab
           cd glific
           cd priv
           mkdir cert
