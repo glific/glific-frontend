@@ -20,7 +20,7 @@ let validation: any = {};
 let FormSchema = Yup.object().shape(validation);
 const SettingIcon = <Settingicon />;
 
-const GUPSHUP_CREDENTIAL_FIELDS = ['app_name', 'api_key', 'app_id'];
+const GUPSHUP_CREDENTIAL_FIELDS = ['app_name', 'app_id'];
 
 // A provider option may carry a `swatch` colour. Showing it beside the name is the difference
 // between picking a theme and guessing what "Amber" looks like.
@@ -292,9 +292,6 @@ export const Providers = () => {
         <p>{t('Please make sure these credentials are correct. Are you sure you want to continue?')}</p>
         <div>
           {t('App Name')}: {formValues.app_name || 'N/A'}
-        </div>
-        <div>
-          {t('API Key')}: {formValues.api_key || 'N/A'}
         </div>
         <div>
           {t('App ID')}: {formValues.app_id || 'N/A'}
