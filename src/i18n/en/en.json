@@ -6,6 +6,7 @@
   "Password must contain at least one uppercase letter.": "Password must contain at least one uppercase letter.",
   "Password must contain at least one number.": "Password must contain at least one number.",
   "Password must contain at least one special character.": "Password must contain at least one special character.",
+  "Password can only contain English letters, numbers, spaces and keyboard symbols.": "Password can only contain English letters, numbers, spaces and keyboard symbols.",
   "Password must not contain your phone number.": "Password must not contain your phone number.",
   "Password must not contain your name.": "Password must not contain your name.",
   "Input required": "Input required",

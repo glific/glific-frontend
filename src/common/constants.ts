@@ -310,6 +310,7 @@ export const yupPasswordValidation = (t: any, identity: PasswordIdentity = {}) =
     .matches(/[A-Z]/, t('Password must contain at least one uppercase letter.'))
     .matches(/\d/, t('Password must contain at least one number.'))
     .matches(/[^\p{L}\p{N}\s]/u, t('Password must contain at least one special character.'))
+    .matches(/^[\x20-\x7E]*$/, t('Password can only contain English letters, numbers, spaces and keyboard symbols.'))
     .test('excludes-phone', t('Password must not contain your phone number.'), function excludesPhone(value) {
       const phone = identity.phoneField ? this.parent[identity.phoneField] : identity.phone;
       return !value || !passwordContainsPhone(value, phone);

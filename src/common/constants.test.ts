@@ -33,11 +33,33 @@ describe('yupPasswordValidation', () => {
     expect(await passwordErrors(`Ab1!${'x'.repeat(26)}`)).toEqual([]);
   });
 
-  test('counts length in user-perceived characters', async () => {
-    expect(await passwordErrors(`Ab1!${'x'.repeat(25)}\u{1F600}`)).toEqual([]);
-    expect(await passwordErrors(`Ab1!e\u0301${'x'.repeat(6)}`)).toEqual([
-      'Password must be at least 12 characters long.',
+  test('allows only printable ASCII characters', async () => {
+    const message = 'Password can only contain English letters, numbers, spaces and keyboard symbols.';
+
+    expect(await passwordErrors('Secret 12345!')).toEqual([]);
+    expect(await passwordErrors('Aa1 !"#$%&\'()*+,-./:;<=>?@[\\]^_`{|}~')).toEqual([
+      'Password must be at most 30 characters long.',
     ]);
+    expect(await passwordErrors('Aa1 !"#$%&\'()*+,-./:;<=>?@[')).toEqual([]);
+    expect(await passwordErrors('Aa1\\]^_`{|}~xxxx')).toEqual([]);
+
+    const nonPrintable = [
+      '\u00E9',
+      'e\u0301',
+      '\u20AC',
+      '\u{1F600}',
+      '\u0915\u093F\u0930\u0923',
+      '\t',
+      '\n',
+      '\u00A0',
+      '\u200B',
+      '\u0000',
+      '\u007F',
+    ];
+
+    for (const character of nonPrintable) {
+      expect(await passwordErrors(`${STRONG_PASSWORD}${character}`)).toEqual([message]);
+    }
   });
 
   test('reports each missing character class', async () => {
@@ -49,16 +71,6 @@ describe('yupPasswordValidation', () => {
 
   test('does not count whitespace as a special character', async () => {
     expect(await passwordErrors('Secret 123456')).toEqual(['Password must contain at least one special character.']);
-    expect(await passwordErrors('Abcdefghij1\u00A0')).toEqual([
-      'Password must contain at least one special character.',
-    ]);
-  });
-
-  test('does not count accented letters as special characters', async () => {
-    expect(await passwordErrors('Abcdefghij1\u00E9')).toEqual([
-      'Password must contain at least one special character.',
-    ]);
-    expect(await passwordErrors('Abcdefghij1\u20AC')).toEqual([]);
   });
 
   test('rejects a password containing a sibling phone or name field', async () => {
