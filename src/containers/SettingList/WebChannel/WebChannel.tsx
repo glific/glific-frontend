@@ -9,6 +9,7 @@ import * as Yup from 'yup';
 import { FormLayout } from 'containers/Form/FormLayout';
 import { Loading } from 'components/UI/Layout/Loading/Loading';
 import { Input } from 'components/UI/Form/Input/Input';
+import { SecretInput } from 'containers/SettingList/Providers/SecretInput';
 import { Checkbox } from 'components/UI/Form/Checkbox/Checkbox';
 import { ColorInput, normalizeHex } from 'components/UI/Form/ColorInput/ColorInput';
 import { FileUpload } from 'components/UI/Form/FileUpload/FileUpload';
@@ -142,7 +143,7 @@ const SigningSecretInput = ({ hasSavedSecret, ...props }: any) => {
 
   return (
     <div data-testid="signingSecret">
-      <Input
+      <SecretInput
         {...props}
         type="password"
         togglePassword={visible}
@@ -320,7 +321,8 @@ export const WebChannel = () => {
           )
           .test('signing-secret-length', t('Use at least 32 characters.'), (value) => {
             const secret = value?.trim() ?? '';
-            return !secret || secret.length >= MIN_SECRET_LENGTH;
+            // The saved secret loads masked, so it is shorter than the minimum but is not changing.
+            return !secret || secret === savedSecret || secret.length >= MIN_SECRET_LENGTH;
           }),
     }),
   });
