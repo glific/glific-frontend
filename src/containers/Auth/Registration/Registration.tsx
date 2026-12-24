@@ -106,7 +106,7 @@ export const Registration = () => {
   const FormSchema = Yup.object().shape({
     name: Yup.string().required(t('Input required')),
     phone: Yup.string().required(t('Input required')),
-    password: yupPasswordValidation(t),
+    password: yupPasswordValidation(t, { phoneField: 'phone', nameField: 'name' }),
     email: Yup.string().email(t('Email is invalid')).required(t('Email is required.')),
   });
 

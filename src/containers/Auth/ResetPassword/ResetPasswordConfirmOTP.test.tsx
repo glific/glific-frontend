@@ -58,7 +58,7 @@ describe('<ResetPasswordConfirmOTP />', () => {
     await user.type(inputElements[1], '7655');
 
     const password = container.querySelector('input[type="password"]') as HTMLInputElement;
-    await user.type(password, 'Secret1234!');
+    await user.type(password, 'Secret12345!');
 
     const saveButton = screen.getByText('Save');
     await user.click(saveButton);

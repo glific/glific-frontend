@@ -219,7 +219,7 @@ describe('<MyAccount />', () => {
 
     const password = container.querySelector('input[type="password"]') as HTMLInputElement;
     await user.click(password);
-    await user.keyboard('Pass123456!');
+    await user.keyboard('Pass1234567!');
 
     await waitFor(() => {
       expect(screen.getByText('Save')).toBeInTheDocument();
@@ -254,7 +254,7 @@ describe('<MyAccount />', () => {
 
     const password = container.querySelector('input[type="password"]') as HTMLInputElement;
     await user.click(password);
-    await user.keyboard('Pass123456!');
+    await user.keyboard('Pass1234567!');
 
     await waitFor(() => {
       expect(screen.getByText('Save')).toBeInTheDocument();

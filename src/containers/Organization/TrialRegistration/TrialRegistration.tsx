@@ -64,7 +64,7 @@ export const TrialRegistration = () => {
       .min(3, 'Username must be at least 3 characters'),
     email: Yup.string().email('Invalid email').required('Email is required'),
     phoneNumber: Yup.string().required('Phone number is required'),
-    password: yupPasswordValidation(t),
+    password: yupPasswordValidation(t, { phoneField: 'phoneNumber', nameField: 'username' }),
     otp: otpSent ? Yup.string().required('OTP is required') : Yup.string(),
   });
 

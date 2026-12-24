@@ -112,7 +112,7 @@ export const MyAccount = () => {
   // setup form schema base on Yup
   const FormSchema = Yup.object().shape({
     otp: Yup.string().required(t('Input required')),
-    password: yupPasswordValidation(t),
+    password: yupPasswordValidation(t, { phone: userPhone, name: userName }),
   });
 
   const userformFields = [

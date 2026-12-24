@@ -117,7 +117,7 @@ export const ResetPasswordConfirmOTP = () => {
 
   const FormSchema = Yup.object().shape({
     OTP: Yup.string().required(t('Input required')),
-    password: yupPasswordValidation(t),
+    password: yupPasswordValidation(t, { phoneField: 'phoneNumber' }),
   });
 
   const initialFormValues = {

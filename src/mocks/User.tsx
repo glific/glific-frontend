@@ -130,7 +130,7 @@ export const updateUserQuery = [
   {
     request: {
       query: UPDATE_CURRENT_USER,
-      variables: { input: { otp: '76554', password: 'Pass123456!' } },
+      variables: { input: { otp: '76554', password: 'Pass1234567!' } },
     },
     result: {
       data: {
@@ -150,7 +150,7 @@ export const updateUserQuery = [
 export const updateUserNetworkErrorQuery = {
   request: {
     query: UPDATE_CURRENT_USER,
-    variables: { input: { otp: '76554', password: 'Pass123456!' } },
+    variables: { input: { otp: '76554', password: 'Pass1234567!' } },
   },
   error: new Error('Failed to update password'),
 };

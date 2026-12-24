@@ -91,7 +91,7 @@ describe('<Registration />', () => {
       values: {
         username: 'Jane Doe',
         phone: '+919978776554',
-        password: 'Pass@123456',
+        password: 'Pass@1234567',
         email: 'you@domain.com',
         consent_for_updates: true,
       },
@@ -107,7 +107,7 @@ describe('<Registration />', () => {
     fireEvent.change(phone, { target: { value: '+919978776554' } });
 
     const password = container.querySelector('input[type="password"]') as HTMLInputElement;
-    fireEvent.change(password, { target: { value: 'Pass@123456' } });
+    fireEvent.change(password, { target: { value: 'Pass@1234567' } });
 
     const email = container.querySelector('input[type="email"]') as HTMLInputElement;
     fireEvent.change(email, { target: { value: 'you@domain.com' } });
