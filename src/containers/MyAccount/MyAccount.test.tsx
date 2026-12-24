@@ -140,70 +140,63 @@ describe('<MyAccount />', () => {
   });
 
   test('generate OTP error with incorrect OTP', async () => {
+    const notificationSpy = vi.spyOn(Notification, 'setNotification');
     const { container } = renderMyAccount();
 
-    // let's mock successful sending of OTP
     const responseData = { data: { data: { data: {} } } };
     mockedAxios.post.mockImplementationOnce(() => Promise.resolve(responseData));
 
     await waitFor(() => {
-      // click on generate OTP
       const generateOTPButton = screen.getByText('Generate OTP');
       user.click(generateOTPButton);
     });
 
-    // enter otp
-    const input = container.querySelector('input[type="text"]') as HTMLInputElement;
-    user.click(input);
-    user.keyboard('1234');
+    const input = await screen.findByPlaceholderText('OTP');
+    await user.click(input);
+    await user.keyboard('1234');
 
-    // enter password
     const password = container.querySelector('input[type="password"]') as HTMLInputElement;
-    user.click(password);
-    user.keyboard('pass123456');
+    await user.click(password);
+    await user.keyboard('Pass1234567!');
 
     await waitFor(() => {
-      // click on save button
       expect(screen.getByText('Save')).toBeInTheDocument();
     });
-    const saveButton = screen.getByText('Save');
-    await user.click(saveButton);
+    await user.click(screen.getByText('Save'));
 
-    // assert for incorrect OTP
-    // await waitFor(() => {
-    //   expect(screen.getByText('Please enter a valid OTP')).toBeInTheDocument();
-    // });
+    await waitFor(() => {
+      expect(notificationSpy).toHaveBeenCalledWith('Please enter a valid OTP', 'error');
+    });
   });
 
   test('generate OTP error with too many attempts', async () => {
+    const notificationSpy = vi.spyOn(Notification, 'setNotification');
     const { container } = renderMyAccount();
 
-    // let's mock successful sending of OTP
     const responseData = { data: { data: { data: {} } } };
     mockedAxios.post.mockImplementationOnce(() => Promise.resolve(responseData));
 
     await waitFor(() => {
-      // click on generate OTP
       const generateOTPButton = screen.getByText('Generate OTP');
       user.click(generateOTPButton);
     });
 
-    // enter otp
-    const input = container.querySelector('input[type="text"]') as HTMLInputElement;
-    user.click(input);
-    user.keyboard('4567');
+    const input = await screen.findByPlaceholderText('OTP');
+    await user.click(input);
+    await user.keyboard('4567');
 
-    // enter password
     const password = container.querySelector('input[type="password"]') as HTMLInputElement;
-    user.click(password);
-    user.keyboard('pass123456');
+    await user.click(password);
+    await user.keyboard('Pass1234567!');
 
     await waitFor(() => {
-      // click on save button
       expect(screen.getByText('Save')).toBeInTheDocument();
     });
-    const saveButton = screen.getByText('Save');
-    await user.click(saveButton);
+    await user.click(screen.getByText('Save'));
+
+    await waitFor(() => {
+      expect(notificationSpy).toHaveBeenCalledWith('Too many attempts, please retry after sometime.', 'error');
+    });
   });
 
   test('updates the password successfully', async () => {

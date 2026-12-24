@@ -30,6 +30,7 @@ describe('yupPasswordValidation', () => {
     expect(await passwordErrors(`${STRONG_PASSWORD}${'a'.repeat(19)}`)).toEqual([
       'Password must be at most 30 characters long.',
     ]);
+    expect(await passwordErrors(`Ab1!${'x'.repeat(26)}`)).toEqual([]);
   });
 
   test('reports each missing character class', async () => {

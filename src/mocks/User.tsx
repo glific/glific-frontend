@@ -88,7 +88,7 @@ export const updateUserQuery = [
   {
     request: {
       query: UPDATE_CURRENT_USER,
-      variables: { input: { otp: '1234', password: 'pass123456' } },
+      variables: { input: { otp: '1234', password: 'Pass1234567!' } },
     },
     result: {
       data: {
@@ -102,7 +102,7 @@ export const updateUserQuery = [
   {
     request: {
       query: UPDATE_CURRENT_USER,
-      variables: { input: { otp: '4567', password: 'pass123456' } },
+      variables: { input: { otp: '4567', password: 'Pass1234567!' } },
     },
     result: {
       data: {
