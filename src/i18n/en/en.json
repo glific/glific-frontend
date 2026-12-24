@@ -1358,5 +1358,6 @@
   "Input to assistant": "Input to assistant",
   "(blocked — not sent to the assistant)": "(blocked — not sent to the assistant)",
   "Assistant output": "Assistant output",
-  "User sees": "User sees"
+  "User sees": "User sees",
+  "Type the new value": "Type the new value"
 }

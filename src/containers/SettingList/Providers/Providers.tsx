@@ -13,6 +13,7 @@ import { Dropdown } from 'components/UI/Form/Dropdown/Dropdown';
 import { FileUpload } from 'components/UI/Form/FileUpload/FileUpload';
 import { GET_PROVIDERS, GET_CREDENTIAL } from 'graphql/queries/Organization';
 import { DELETE_ORGANIZATION, CREATE_CREDENTIAL, UPDATE_CREDENTIAL } from 'graphql/mutations/Organization';
+import { SecretInput } from './SecretInput';
 import styles from './Providers.module.css';
 import Settingicon from 'assets/images/icons/Settings/Settings.svg?react';
 
@@ -140,7 +141,7 @@ export const Providers = () => {
     FormSchema = Yup.object().shape(validation);
   };
 
-  const addField = (fields: any) => {
+  const addField = (fields: any, secretKeys: string[] = []) => {
     // reset validation to empty
     resetValidation();
 
@@ -202,7 +203,7 @@ export const Providers = () => {
           };
         } else {
           field = {
-            component: Input,
+            component: secretKeys.includes(key) ? SecretInput : Input,
             name: key,
             type: 'text',
             label: fields[key].label,
@@ -246,7 +247,7 @@ export const Providers = () => {
           });
         }
 
-        addField(fields);
+        addField(fields, Object.keys(providerSecrets));
         setKeys(providerKeys);
         setSecrets(providerSecrets);
       });
