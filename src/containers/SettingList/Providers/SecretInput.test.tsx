@@ -50,6 +50,16 @@ describe('<SecretInput />', () => {
     await waitFor(() => expect(screen.queryByText('Token is required.')).not.toBeInTheDocument());
   });
 
+  it('does not let Enter submit the cleared field', () => {
+    renderSecretInput('********');
+    const input = screen.getByRole('textbox');
+
+    fireEvent.focus(input);
+    const notCancelled = fireEvent.keyDown(input, { key: 'Enter' });
+
+    expect(notCancelled).toBe(false);
+  });
+
   it('leaves a value that is not masked as it is on focus', () => {
     renderSecretInput('plain-value');
     const input = screen.getByRole('textbox');

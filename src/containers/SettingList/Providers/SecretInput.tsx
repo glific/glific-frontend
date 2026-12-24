@@ -27,6 +27,13 @@ export const SecretInput = ({ field, form, placeholder, inputProp, onChange, ...
         form.setFieldValue(field.name, '');
       }
     },
+    onKeyDown: (event: any) => {
+      // Enter would submit the empty value and the save would drop the stored secret.
+      if (event.key === 'Enter' && !field.value && savedMask.current) {
+        event.preventDefault();
+      }
+      inputProp?.onKeyDown?.(event);
+    },
   };
 
   const onBlur = (event: any) => {

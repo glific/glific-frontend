@@ -1228,5 +1228,6 @@
   "(blocked — not sent to the assistant)": "(रोका गया — असिस्टेंट को नहीं भेजा गया)",
   "Assistant output": "असिस्टेंट आउटपुट",
   "User sees": "यूज़र को दिखता है",
-  "Error": "त्रुटि"
+  "Error": "त्रुटि",
+  "Type the new value": "नया मान लिखें"
 }
