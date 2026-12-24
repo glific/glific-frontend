@@ -10,13 +10,14 @@ interface SecretInputProps extends Omit<InputProps, 'form'> {
   form: InputProps['form'] & { setFieldValue: (name: string, value: any) => void };
 }
 
-export const SecretInput = ({ field, form, placeholder, ...props }: SecretInputProps) => {
+export const SecretInput = ({ field, form, placeholder, inputProp, ...props }: SecretInputProps) => {
   const { t } = useTranslation();
   const savedMask = useRef<string | null>(null);
 
   const isMasked = typeof field.value === 'string' && field.value.startsWith(MASK);
 
-  const inputProp = {
+  const focusProp = {
+    ...inputProp,
     onFocus: () => {
       if (isMasked) {
         savedMask.current = field.value;
@@ -38,7 +39,7 @@ export const SecretInput = ({ field, form, placeholder, ...props }: SecretInputP
       {...props}
       form={form}
       field={{ ...field, onBlur }}
-      inputProp={inputProp}
+      inputProp={focusProp}
       placeholder={savedMask.current ? t('Type the new value') : placeholder}
     />
   );

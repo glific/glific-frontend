@@ -422,6 +422,27 @@ describe('JWT signature secret', () => {
     expect(screen.queryByText('Replace the signing secret?')).not.toBeInTheDocument();
   });
 
+  // The server returns the saved secret masked, which is shorter than a new secret may be.
+  it('saves a branding change while the saved secret is masked', async () => {
+    const notification = vi.spyOn(Notification, 'setNotification');
+    const maskedSecrets = signedWith('********cdef');
+
+    render(
+      wrapper([
+        ...savedWith(SAVED, maskedSecrets),
+        updateWebChannelCredential({ ...SAVED, display_name: 'Example Buddy' }, maskedSecrets),
+      ])
+    );
+
+    await waitFor(() => expect(screen.getByTestId('display_name')).toHaveValue('Example Foundation'));
+    fill(screen.getByTestId('display_name'), 'Example Buddy');
+
+    await save();
+
+    await waitFor(() => expect(notification).toHaveBeenCalledWith('Settings edited successfully!'));
+    expect(screen.queryByText('Use at least 32 characters.')).not.toBeInTheDocument();
+  });
+
   it('shows the error the server gives when it refuses the secret', async () => {
     const errorMessage = vi.spyOn(Notification, 'setErrorMessage');
     const message = 'Only one JWT signature secret is allowed';
