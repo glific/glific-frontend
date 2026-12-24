@@ -138,8 +138,13 @@ export const ResetPasswordConfirmOTP = () => {
       .then(() => {
         setRedirect(true);
       })
-      .catch(() => {
-        setAuthError(t('We are unable to update your password, please enter the correct OTP.'));
+      .catch((error) => {
+        const passwordErrors: string[] | undefined = error?.response?.data?.error?.errors?.password;
+        setAuthError(
+          passwordErrors?.length
+            ? `${t('Password')} ${passwordErrors.join(', ')}`
+            : t('We are unable to update your password, please enter the correct OTP.')
+        );
       });
   };
 

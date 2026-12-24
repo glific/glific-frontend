@@ -49,7 +49,10 @@ export const MyAccount = () => {
     try {
       const { data } = await updateCurrentUser({ variables: { input } });
       if (data?.updateCurrentUser?.errors) {
-        if (data.updateCurrentUser.errors[0].message === 'incorrect_code') {
+        const [error] = data.updateCurrentUser.errors;
+        if (error.key === 'password') {
+          setNotification(error.message, 'error');
+        } else if (error.message === 'incorrect_code') {
           setNotification(t('Please enter a valid OTP'), 'error');
         } else {
           setNotification(t('Too many attempts, please retry after sometime.'), 'error');

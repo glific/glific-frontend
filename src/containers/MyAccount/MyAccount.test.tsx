@@ -5,7 +5,12 @@ import axios from 'axios';
 import { MemoryRouter } from 'react-router';
 import { vi } from 'vitest';
 
-import { getCurrentUserQuery, updateUserQuery, updateUserNetworkErrorQuery } from 'mocks/User';
+import {
+  getCurrentUserQuery,
+  updateUserQuery,
+  updateUserNetworkErrorQuery,
+  updateUserPasswordErrorQuery,
+} from 'mocks/User';
 import { getOrganizationLanguagesQuery } from 'mocks/Organization';
 import * as Notification from 'common/notification';
 import { MyAccount } from './MyAccount';
@@ -229,6 +234,40 @@ describe('<MyAccount />', () => {
 
     await waitFor(() => {
       expect(notificationSpy).toHaveBeenCalledWith('Password updated successfully!', 'success');
+    });
+  });
+
+  test('shows the server password error when the new password is rejected', async () => {
+    const notificationSpy = vi.spyOn(Notification, 'setNotification');
+    const { container } = renderMyAccount([
+      getCurrentUserQuery,
+      updateUserPasswordErrorQuery,
+      getOrganizationLanguagesQuery,
+    ]);
+
+    const responseData = { data: { data: { data: {} } } };
+    mockedAxios.post.mockImplementationOnce(() => Promise.resolve(responseData));
+
+    await waitFor(() => {
+      const generateOTPButton = screen.getByText('Generate OTP');
+      user.click(generateOTPButton);
+    });
+
+    const input = await screen.findByPlaceholderText('OTP');
+    await user.click(input);
+    await user.keyboard('76554');
+
+    const password = container.querySelector('input[type="password"]') as HTMLInputElement;
+    await user.click(password);
+    await user.keyboard('Pass1234567!');
+
+    await waitFor(() => {
+      expect(screen.getByText('Save')).toBeInTheDocument();
+    });
+    await user.click(screen.getByText('Save'));
+
+    await waitFor(() => {
+      expect(notificationSpy).toHaveBeenCalledWith('Password: must not contain your name', 'error');
     });
   });
 

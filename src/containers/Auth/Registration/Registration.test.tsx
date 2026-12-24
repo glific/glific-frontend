@@ -27,6 +27,10 @@ export const postRequestMock = () => {
   mockedAxios.post.mockImplementation(() => successPromise());
 };
 
+export const postRequestErrorMock = (error: unknown) => {
+  mockedAxios.post.mockImplementation(() => Promise.reject(error));
+};
+
 describe('<Registration />', () => {
   beforeEach(() => {
     vi.resetAllMocks();
