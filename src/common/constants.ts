@@ -267,8 +267,11 @@ const PASSWORD_MAX_LENGTH = 30;
 const MIN_IDENTITY_FRAGMENT_LENGTH = 4;
 const PHONE_LOCAL_NUMBER_LENGTH = 10;
 
+// Counts user-perceived characters, as the server does, so accents, Indic scripts and emoji match.
+const graphemeLength = (text: string) => [...new Intl.Segmenter().segment(text)].length;
+
 const longEnoughFragments = (fragments: string[]) =>
-  [...new Set(fragments)].filter((fragment) => fragment.length >= MIN_IDENTITY_FRAGMENT_LENGTH);
+  [...new Set(fragments)].filter((fragment) => graphemeLength(fragment) >= MIN_IDENTITY_FRAGMENT_LENGTH);
 
 export const passwordContainsPhone = (password: string, phone?: string) => {
   const digits = (phone || '').replace(/\D/g, '');
@@ -293,8 +296,16 @@ type PasswordIdentity = {
 export const yupPasswordValidation = (t: any, identity: PasswordIdentity = {}) =>
   Yup.string()
     .required(t('Input required'))
-    .min(PASSWORD_MIN_LENGTH, t('Password must be at least 12 characters long.'))
-    .max(PASSWORD_MAX_LENGTH, t('Password must be at most 30 characters long.'))
+    .test(
+      'min-length',
+      t('Password must be at least 12 characters long.'),
+      (value) => value == null || graphemeLength(value) >= PASSWORD_MIN_LENGTH
+    )
+    .test(
+      'max-length',
+      t('Password must be at most 30 characters long.'),
+      (value) => value == null || graphemeLength(value) <= PASSWORD_MAX_LENGTH
+    )
     .matches(/[a-z]/, t('Password must contain at least one lowercase letter.'))
     .matches(/[A-Z]/, t('Password must contain at least one uppercase letter.'))
     .matches(/\d/, t('Password must contain at least one number.'))

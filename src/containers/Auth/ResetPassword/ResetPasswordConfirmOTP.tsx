@@ -162,6 +162,7 @@ export const ResetPasswordConfirmOTP = () => {
       saveHandler={onSubmitOTP}
       initialFormValues={initialFormValues}
       errorMessage={authError}
+      onFormChange={() => setAuthError('')}
     />
   );
 };

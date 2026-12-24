@@ -33,6 +33,13 @@ describe('yupPasswordValidation', () => {
     expect(await passwordErrors(`Ab1!${'x'.repeat(26)}`)).toEqual([]);
   });
 
+  test('counts length in user-perceived characters', async () => {
+    expect(await passwordErrors(`Ab1!${'x'.repeat(25)}\u{1F600}`)).toEqual([]);
+    expect(await passwordErrors(`Ab1!e\u0301${'x'.repeat(6)}`)).toEqual([
+      'Password must be at least 12 characters long.',
+    ]);
+  });
+
   test('reports each missing character class', async () => {
     expect(await passwordErrors('SECRET12345!')).toEqual(['Password must contain at least one lowercase letter.']);
     expect(await passwordErrors('secret12345!')).toEqual(['Password must contain at least one uppercase letter.']);
@@ -96,5 +103,7 @@ describe('password identity helpers', () => {
     expect(passwordContainsName('xxPRIYAxx', 'Priya Sharma')).toBe(true);
     expect(passwordContainsName('Al#Secret1234', 'Al Li')).toBe(false);
     expect(passwordContainsName(STRONG_PASSWORD, undefined)).toBe(false);
+    expect(passwordContainsName('किरण#Secret12345', 'किरण')).toBe(false);
+    expect(passwordContainsName('Renée#Secret123', 'Renée')).toBe(true);
   });
 });
