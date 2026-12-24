@@ -25,6 +25,7 @@ export const MyAccount = () => {
 
   // set redirection to chat
   const [redirectToChat, setRedirectToChat] = useState(false);
+  const [redirectToLogout, setRedirectToLogout] = useState(false);
 
   // handle visibility for the password field
   const [showPassword, setShowPassword] = useState(false);
@@ -104,7 +105,7 @@ export const MyAccount = () => {
   const saveHandler = async (item: any) => {
     const updated = await handleUpdateCurrentUser(item, t('Password updated successfully!'));
     if (updated) {
-      setShowOTPButton(true);
+      setRedirectToLogout(true);
     }
   };
 
@@ -175,6 +176,11 @@ export const MyAccount = () => {
       togglePassword: showPassword,
     },
   ];
+
+  // the server ends every session once the password changes
+  if (redirectToLogout) {
+    return <Navigate to="/logout/user" replace />;
+  }
 
   // redirect to chat
   if (redirectToChat) {

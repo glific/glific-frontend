@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MockedProvider } from '@apollo/client/testing';
 import axios from 'axios';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { vi } from 'vitest';
 
 import {
@@ -30,8 +30,11 @@ const user = userEvent.setup();
 const renderMyAccount = (mocksOverride: any[] = mocks) =>
   render(
     <MockedProvider mocks={mocksOverride} addTypename={false}>
-      <MemoryRouter>
-        <MyAccount />
+      <MemoryRouter initialEntries={['/myaccount']}>
+        <Routes>
+          <Route path="/myaccount" element={<MyAccount />} />
+          <Route path="/logout/:mode" element={<div>Logged out</div>} />
+        </Routes>
       </MemoryRouter>
     </MockedProvider>
   );
@@ -228,6 +231,8 @@ describe('<MyAccount />', () => {
     await waitFor(() => {
       expect(notificationSpy).toHaveBeenCalledWith('Password updated successfully!', 'success');
     });
+
+    expect(await screen.findByText('Logged out')).toBeInTheDocument();
   });
 
   test('shows the server password error when the new password is rejected', async () => {
