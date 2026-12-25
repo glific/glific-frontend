@@ -11,6 +11,7 @@ import { GET_SHEET } from 'graphql/queries/Sheet';
 import styles from './SheetIntegration.module.css';
 import { Checkbox } from 'components/UI/Form/Checkbox/Checkbox';
 import { AutoComplete } from 'components/UI/Form/AutoComplete/AutoComplete';
+import { googleSheetsInfo } from 'common/HelpData';
 
 const sheetIcon = <SheetIcon className={styles.DarkIcon} />;
 const typeOptions = [
@@ -119,6 +120,7 @@ export const SheetIntegration = () => {
       icon={sheetIcon}
       languageSupport={false}
       backLinkButton="/sheet-integration"
+      helpData={googleSheetsInfo}
     />
   );
 };
