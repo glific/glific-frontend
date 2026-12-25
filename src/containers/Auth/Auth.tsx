@@ -52,6 +52,7 @@ export interface AuthProps {
   infoMessage?: string;
   // Visual tone of the info note: neutral (default), a success confirmation, or a warning.
   infoVariant?: 'success' | 'warning';
+  onFormChange?: () => void;
 }
 
 export const Auth = ({
@@ -73,6 +74,7 @@ export const Auth = ({
   inlineSuccessMessage,
   infoMessage,
   infoVariant,
+  onFormChange,
 }: AuthProps) => {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -211,7 +213,7 @@ export const Auth = ({
         >
           {({ submitForm, values, setValues }) => (
             <div className={styles.CenterBox}>
-              <Form className={styles.Form}>
+              <Form className={styles.Form} onChange={onFormChange}>
                 {formFields.map((field, index) => {
                   let fieldInfo = { ...field };
                   if (field.type === 'password') {

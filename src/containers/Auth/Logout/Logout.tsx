@@ -8,6 +8,7 @@ import { useParams } from 'react-router';
 import { usePostHog } from '@posthog/react';
 import { DialogBox } from 'components/UI/DialogBox/DialogBox';
 import { USER_SESSION } from 'config';
+import setLogs from 'config/logs';
 import { clearAllSandboxChats } from 'containers/AIEvaluation/services/sandboxChatCache';
 import { resetRolePermissions } from 'context/role';
 import { clearAuthSession, clearUserSession, getAuthSession } from 'services/AuthService';
@@ -33,7 +34,12 @@ export const Logout = () => {
   const userLogout = async () => {
     // get the auth token from session
     axios.defaults.headers.common.authorization = getAuthSession('access_token');
-    await axios.delete(USER_SESSION);
+    // A failed request must not keep the old session in this browser.
+    try {
+      await axios.delete(USER_SESSION);
+    } catch (error) {
+      setLogs(`logout error ${JSON.stringify(error)}`, 'error');
+    }
   };
 
   const clearLocalSession = () => {

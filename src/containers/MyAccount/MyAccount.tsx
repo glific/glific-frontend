@@ -25,6 +25,7 @@ export const MyAccount = () => {
 
   // set redirection to chat
   const [redirectToChat, setRedirectToChat] = useState(false);
+  const [redirectToLogout, setRedirectToLogout] = useState(false);
 
   // handle visibility for the password field
   const [showPassword, setShowPassword] = useState(false);
@@ -49,7 +50,10 @@ export const MyAccount = () => {
     try {
       const { data } = await updateCurrentUser({ variables: { input } });
       if (data?.updateCurrentUser?.errors) {
-        if (data.updateCurrentUser.errors[0].message === 'incorrect_code') {
+        const [error] = data.updateCurrentUser.errors;
+        if (error.key === 'password') {
+          setNotification(error.message, 'error');
+        } else if (error.message === 'incorrect_code') {
           setNotification(t('Please enter a valid OTP'), 'error');
         } else {
           setNotification(t('Too many attempts, please retry after sometime.'), 'error');
@@ -101,7 +105,7 @@ export const MyAccount = () => {
   const saveHandler = async (item: any) => {
     const updated = await handleUpdateCurrentUser(item, t('Password updated successfully!'));
     if (updated) {
-      setShowOTPButton(true);
+      setRedirectToLogout(true);
     }
   };
 
@@ -112,7 +116,7 @@ export const MyAccount = () => {
   // setup form schema base on Yup
   const FormSchema = Yup.object().shape({
     otp: Yup.string().required(t('Input required')),
-    password: yupPasswordValidation(t),
+    password: yupPasswordValidation(t, { phone: userPhone, name: userName }),
   });
 
   const userformFields = [
@@ -172,6 +176,11 @@ export const MyAccount = () => {
       togglePassword: showPassword,
     },
   ];
+
+  // the server ends every session once the password changes
+  if (redirectToLogout) {
+    return <Navigate to="/logout/user" replace />;
+  }
 
   // redirect to chat
   if (redirectToChat) {

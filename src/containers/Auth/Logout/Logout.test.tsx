@@ -98,6 +98,26 @@ describe('<Logout />', () => {
     });
   });
 
+  test('clears the local session and goes to login even when the session request fails', async () => {
+    localStorage.setItem('glific_session', '{"access_token":"old"}');
+    mockedAxios.delete.mockRejectedValue(new Error('Network Error'));
+
+    render(
+      <MockedProvider>
+        <MemoryRouter>
+          <Logout />
+        </MemoryRouter>
+      </MockedProvider>
+    );
+
+    fireEvent.click(screen.getByTestId('ok-button'));
+
+    await waitFor(() => {
+      expect(locationReplaceMock).toHaveBeenCalledWith('/login');
+    });
+    expect(localStorage.getItem('glific_session')).toBeNull();
+  });
+
   test('tracks logout in posthog before redirect', async () => {
     render(
       <MockedProvider>

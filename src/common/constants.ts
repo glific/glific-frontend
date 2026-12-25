@@ -262,14 +262,63 @@ export const SAMPLE_MEDIA_FOR_SIMULATOR = [
   },
 ];
 
-export const yupPasswordValidation = (t: any) =>
+const PASSWORD_MIN_LENGTH = 12;
+const PASSWORD_MAX_LENGTH = 30;
+const MIN_IDENTITY_FRAGMENT_LENGTH = 4;
+const PHONE_LOCAL_NUMBER_LENGTH = 10;
+
+// Counts user-perceived characters, as the server does, so accents, Indic scripts and emoji match.
+const graphemeLength = (text: string) => [...new Intl.Segmenter().segment(text)].length;
+
+const longEnoughFragments = (fragments: string[]) =>
+  [...new Set(fragments)].filter((fragment) => graphemeLength(fragment) >= MIN_IDENTITY_FRAGMENT_LENGTH);
+
+export const passwordContainsPhone = (password: string, phone?: string) => {
+  const digits = (phone || '').replace(/\D/g, '');
+  const fragments = longEnoughFragments([digits, digits.slice(-PHONE_LOCAL_NUMBER_LENGTH)]);
+  return fragments.some((fragment) => password.includes(fragment));
+};
+
+export const passwordContainsName = (password: string, name?: string) => {
+  const normalizedName = (name || '').trim().toLowerCase();
+  const fragments = longEnoughFragments([normalizedName, ...normalizedName.split(/\s+/)]);
+  const normalizedPassword = password.toLowerCase();
+  return fragments.some((fragment) => normalizedPassword.includes(fragment));
+};
+
+type PasswordIdentity = {
+  phone?: string;
+  name?: string;
+  phoneField?: string;
+  nameField?: string;
+};
+
+export const yupPasswordValidation = (t: any, identity: PasswordIdentity = {}) =>
   Yup.string()
-    .matches(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~])[A-Za-z\d!"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~]+$/,
-      'Password must contain at least one lowercase letter, one uppercase letter, one number, and one special character'
+    .required(t('Input required'))
+    .test(
+      'min-length',
+      t('Password must be at least 12 characters long.'),
+      (value) => value == null || graphemeLength(value) >= PASSWORD_MIN_LENGTH
     )
-    .min(10, t('Password must be at least 10 characters long.'))
-    .required(t('Input required'));
+    .test(
+      'max-length',
+      t('Password must be at most 30 characters long.'),
+      (value) => value == null || graphemeLength(value) <= PASSWORD_MAX_LENGTH
+    )
+    .matches(/[a-z]/, t('Password must contain at least one lowercase letter.'))
+    .matches(/[A-Z]/, t('Password must contain at least one uppercase letter.'))
+    .matches(/\d/, t('Password must contain at least one number.'))
+    .matches(/[^\p{L}\p{N}\s]/u, t('Password must contain at least one special character.'))
+    .matches(/^[\x20-\x7E]*$/, t('Password can only contain English letters, numbers, spaces and keyboard symbols.'))
+    .test('excludes-phone', t('Password must not contain your phone number.'), function excludesPhone(value) {
+      const phone = identity.phoneField ? this.parent[identity.phoneField] : identity.phone;
+      return !value || !passwordContainsPhone(value, phone);
+    })
+    .test('excludes-name', t('Password must not contain your name.'), function excludesName(value) {
+      const name = identity.nameField ? this.parent[identity.nameField] : identity.name;
+      return !value || !passwordContainsName(value, name);
+    });
 
 export const WA_GROUPS_COLLECTION = 'WA';
 export const CONTACTS_COLLECTION = 'WABA';
