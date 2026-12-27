@@ -1,4 +1,20 @@
-import { downloadFile } from './utils';
+import { downloadFile, mediaPreviewUrl } from './utils';
+
+describe('mediaPreviewUrl', () => {
+  const stored = 'https://storage.googleapis.com/org-bucket/uploads/a.png';
+  const signed = `${stored}?X-Goog-Signature=abc`;
+
+  test('shows the signed preview returned for the same URL', () => {
+    expect(mediaPreviewUrl({ url: stored, previewUrl: signed }, stored)).toBe(signed);
+  });
+
+  test('falls back to the URL itself when the preview is for another URL, missing or absent', () => {
+    const other = 'https://example.com/b.png';
+    expect(mediaPreviewUrl({ url: stored, previewUrl: signed }, other)).toBe(other);
+    expect(mediaPreviewUrl({ url: stored, previewUrl: '' }, stored)).toBe(stored);
+    expect(mediaPreviewUrl(null, stored)).toBe(stored);
+  });
+});
 
 describe('downloadFile', () => {
   const stubLink = () => {

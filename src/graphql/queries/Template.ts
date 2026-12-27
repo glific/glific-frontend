@@ -46,6 +46,7 @@ export const FILTER_TEMPLATES = gql`
         id
         caption
         sourceUrl
+        url
       }
     }
   }
@@ -70,6 +71,7 @@ export const GET_TEMPLATE = gql`
           id
           caption
           sourceUrl
+          url
         }
         tag {
           id

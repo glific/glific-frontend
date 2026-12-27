@@ -276,6 +276,7 @@ const getTemplateDataTypeMedia = {
         caption: 'Hi how are you!',
         id: '7619471',
         sourceUrl: 'https://storage.googleapis.com/haqdarshak-bot/images.jpeg',
+        url: 'https://storage.googleapis.com/haqdarshak-bot/images.jpeg?X-Goog-Signature=signed',
       },
       __typename: 'SessionTemplate',
 

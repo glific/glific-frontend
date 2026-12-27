@@ -407,6 +407,26 @@ describe('Edit mode', () => {
     });
   });
 
+  test('it previews saved media through the signed preview URL and keeps the stored URL', async () => {
+    const previewUrl = 'https://storage.glific.png?X-Goog-Signature=abc';
+    const axiosGet = vi.mocked(axios.get);
+    const originalGet = axiosGet.getMockImplementation()!;
+    axiosGet.mockImplementation((url: string, ...rest: any[]) =>
+      url.startsWith(`${FLOW_EDITOR_API}validate-media`)
+        ? Promise.resolve({ data: { is_valid: true, message: 'success', preview_url: previewUrl } })
+        : (originalGet as any)(url, ...rest)
+    );
+
+    const { container } = render(renderInteractiveMessage('3', getTemplateMocks3));
+
+    await waitFor(() => {
+      expect(container.querySelector(`img[src="${previewUrl}"]`)).toBeInTheDocument();
+    });
+    expect(screen.getByDisplayValue('https://storage.glific.png')).toBeInTheDocument();
+
+    axiosGet.mockImplementation(originalGet);
+  });
+
   test('it should show warning if markdown character exists on editing', async () => {
     render(renderInteractiveMessage('5', getTemplateMocks5));
 

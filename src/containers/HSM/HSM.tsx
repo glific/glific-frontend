@@ -9,7 +9,7 @@ import * as Yup from 'yup';
 import TemplateIcon from 'assets/images/icons/Template/UnselectedDark.svg?react';
 
 import { BUTTON_OPTIONS } from 'common/constants';
-import { validateMedia } from 'common/utils';
+import { MediaPreview, mediaPreviewUrl, validateMedia } from 'common/utils';
 import { AutoComplete } from 'components/UI/Form/AutoComplete/AutoComplete';
 import { Checkbox } from 'components/UI/Form/Checkbox/Checkbox';
 import { CreateAutoComplete } from 'components/UI/Form/CreateAutoComplete/CreateAutoComplete';
@@ -67,6 +67,7 @@ export const HSM = () => {
   const [body, setBody] = useState<any>('');
   const [type, setType] = useState<any>(null);
   const [attachmentURL, setAttachmentURL] = useState<any>('');
+  const [mediaPreview, setMediaPreview] = useState<MediaPreview | null>(null);
   const [isActive, setIsActive] = useState<boolean>(true);
   const [category, setCategory] = useState<any>([]);
   const [footer, setFooter] = useState('');
@@ -296,6 +297,7 @@ export const HSM = () => {
 
     if (MessageMediaValue) {
       setAttachmentURL(MessageMediaValue.sourceUrl);
+      setMediaPreview({ url: MessageMediaValue.sourceUrl, previewUrl: MessageMediaValue.url });
     } else {
       setAttachmentURL('');
     }
@@ -322,6 +324,7 @@ export const HSM = () => {
           setIsUrlValid(response.data.message);
         } else {
           setIsUrlValid('');
+          setMediaPreview({ url: value, previewUrl: response.data.preview_url });
         }
         setValidatingURL(false);
       });
@@ -372,7 +375,7 @@ export const HSM = () => {
     const mediaBody: any = { ...sampleMessages.media };
     let typeValue;
     mediaBody.caption = getExampleFromBody(body, variables);
-    mediaBody.url = attachmentURL;
+    mediaBody.url = mediaPreviewUrl(mediaPreview, attachmentURL);
     typeValue = type?.id || 'TEXT';
     let text = message;
     let sampleMessage = { ...sampleMessages, body: text, media: mediaBody, type: typeValue };
@@ -646,6 +649,11 @@ export const HSM = () => {
       validateURL(attachmentURL);
     }
   }, [type, attachmentURL]);
+
+  useEffect(() => {
+    const url = mediaPreviewUrl(mediaPreview, attachmentURL);
+    setSampleMessages((prev: any) => ({ ...prev, media: { ...prev.media, url } }));
+  }, [mediaPreview]);
 
   useEffect(() => {
     if (templateType?.id && !isEditing) {
