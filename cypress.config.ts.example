@@ -9,6 +9,7 @@ export default defineConfig({
   viewportHeight: 768,
   expose: {
     backendUrl: 'https://api.glific.test:4001/api',
+    sampleMediaBaseUrl: 'https://prod.glific.com/sample-media',
   },
   env: {
     phone: '7834811114',
