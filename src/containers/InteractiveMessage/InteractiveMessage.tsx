@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Upload from '@mui/icons-material/Upload';
 import * as Yup from 'yup';
 import { useTranslation } from 'react-i18next';
@@ -73,6 +73,7 @@ export const InteractiveMessage = () => {
   const [type, setType] = useState<any>(null);
   const [attachmentURL, setAttachmentURL] = useState<any>('');
   const [mediaPreview, setMediaPreview] = useState<MediaPreview | null>(null);
+  const latestValidatedUrl = useRef<string | null>(null);
   const [contactVariables, setContactVariables] = useState([]);
   const [defaultLanguage, setDefaultLanguage] = useState<any>({});
   const [sendWithTitle, setSendWithTitle] = useState<boolean>(false);
@@ -379,8 +380,11 @@ export const InteractiveMessage = () => {
 
   const validateURL = (value: string) => {
     if (value && type) {
+      latestValidatedUrl.current = value;
       setValidatingURL(true);
       validateMedia(value, type.id, false).then((response: any) => {
+        // A slower check for an earlier URL must not overwrite the result for the current one.
+        if (latestValidatedUrl.current !== value) return;
         if (!response.data.is_valid) {
           setIsUrlValid(response.data.message);
         } else {
