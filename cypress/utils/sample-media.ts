@@ -1,6 +1,9 @@
-// Sample media served by the frontend under test from public/sample-media, so the specs don't
-// depend on a third-party host being up. The backend fetches these URLs when it validates media.
-const SAMPLE_MEDIA_BASE_URL = `${String(Cypress.config('baseUrl')).replace(/\/$/, '')}/sample-media`;
+// Defaults to the frontend under test (public/sample-media). Set `sampleMediaBaseUrl` to a public
+// host when the backend refuses private addresses, since glific.test resolves to 127.0.0.1.
+const SAMPLE_MEDIA_BASE_URL = String(
+  Cypress.expose('sampleMediaBaseUrl') ??
+    `${String(Cypress.config('baseUrl')).replace(/\/$/, '')}/sample-media`
+).replace(/\/$/, '');
 
 export const SAMPLE_MEDIA = {
   image: `${SAMPLE_MEDIA_BASE_URL}/sample01.jpg`,
