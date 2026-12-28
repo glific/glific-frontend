@@ -68,6 +68,16 @@ const validateMediaMethod = (URL: string, attachmentType: string, allowStickers:
 
 export { validateMediaMethod as validateMedia };
 
+export interface MediaPreview {
+  url: string;
+  previewUrl: string;
+}
+
+// The form keeps the stored URL; a private bucket file is shown through the signed preview URL
+// the backend returned for that exact URL, so a stale response never previews another file.
+export const mediaPreviewUrl = (preview: MediaPreview | null, url: string) =>
+  preview && preview.url === url && preview.previewUrl ? preview.previewUrl : url;
+
 const checkSessionValidityMethod = async () => {
   try {
     // renew access token

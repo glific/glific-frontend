@@ -30,6 +30,7 @@ export const CREATE_TEMPLATE = gql`
           id
           caption
           sourceUrl
+          url
         }
         category
         shortcode
@@ -65,6 +66,7 @@ export const UPDATE_TEMPLATE = gql`
           id
           caption
           sourceUrl
+          url
         }
         category
         shortcode

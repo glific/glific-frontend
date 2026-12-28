@@ -86,6 +86,30 @@ describe('Edit mode', () => {
       expect(getAllByRole('combobox')[3]).toHaveValue('IMAGE');
     });
   });
+
+  test('a saved attachment shows its stored URL in the form and previews through the signed URL', async () => {
+    const MOCKS = [...mocks, getHSMTemplateTypeMedia, getHSMTemplateTypeMedia];
+    const { container } = render(
+      <MockedProvider mocks={MOCKS} addTypename={false}>
+        <MemoryRouter initialEntries={['/templates/1/edit']}>
+          <Routes>
+            <Route path="/templates/:id/edit" element={<HSM />} />
+          </Routes>
+        </MemoryRouter>
+      </MockedProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByDisplayValue('https://storage.googleapis.com/bkt-q7x2m9/images.jpeg')).toBeInTheDocument();
+    });
+    await waitFor(() => {
+      expect(
+        container.querySelector(
+          'img[src="https://storage.googleapis.com/bkt-q7x2m9/images.jpeg?X-Goog-Signature=signed"]'
+        )
+      ).toBeInTheDocument();
+    });
+  });
 });
 
 describe('Add mode', () => {

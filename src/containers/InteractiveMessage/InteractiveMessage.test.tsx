@@ -1,4 +1,4 @@
-import { render, screen, waitFor, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, cleanup, act } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MockedProvider } from '@apollo/client/testing';
 import axios from 'axios';
@@ -405,6 +405,64 @@ describe('Edit mode', () => {
     await waitFor(() => {
       expect(screen.getByText('Button Text*')).toBeInTheDocument();
     });
+  });
+
+  test('it previews saved media through the signed preview URL and keeps the stored URL', async () => {
+    const previewUrl = 'https://storage.glific.png?X-Goog-Signature=abc';
+    const axiosGet = vi.mocked(axios.get);
+    const originalGet = axiosGet.getMockImplementation()!;
+    axiosGet.mockImplementation((url: string, ...rest: any[]) =>
+      url.startsWith(`${FLOW_EDITOR_API}validate-media`)
+        ? Promise.resolve({ data: { is_valid: true, message: 'success', preview_url: previewUrl } })
+        : (originalGet as any)(url, ...rest)
+    );
+
+    const { container } = render(renderInteractiveMessage('3', getTemplateMocks3));
+
+    await waitFor(() => {
+      expect(container.querySelector(`img[src="${previewUrl}"]`)).toBeInTheDocument();
+    });
+    expect(screen.getByDisplayValue('https://storage.glific.png')).toBeInTheDocument();
+
+    axiosGet.mockImplementation(originalGet);
+  });
+
+  test('ignores a slower media check for a URL that has since been replaced', async () => {
+    const storedUrl = 'https://storage.glific.png';
+    const newUrl = 'https://storage.glific.com/new.png';
+    const pending: Record<string, (previewUrl: string) => void> = {};
+    const axiosGet = vi.mocked(axios.get);
+    const originalGet = axiosGet.getMockImplementation()!;
+    axiosGet.mockImplementation((url: string, ...rest: any[]) => {
+      if (!url.startsWith(`${FLOW_EDITOR_API}validate-media`)) return (originalGet as any)(url, ...rest);
+      const checkedUrl = new URL(url).searchParams.get('url')!;
+      return new Promise((resolve) => {
+        pending[checkedUrl] = (previewUrl: string) =>
+          resolve({ data: { is_valid: true, message: 'success', preview_url: previewUrl } });
+      });
+    });
+
+    try {
+      const { container } = render(renderInteractiveMessage('3', getTemplateMocks3));
+      await waitFor(() => expect(pending[storedUrl]).toBeDefined());
+
+      const input = screen.getByDisplayValue(storedUrl);
+      fireEvent.change(input, { target: { value: newUrl } });
+      await waitFor(() => expect(pending[newUrl]).toBeDefined());
+
+      pending[newUrl]('https://signed/new.png?X-Goog-Signature=new');
+      await waitFor(() => {
+        expect(container.querySelector('img[src="https://signed/new.png?X-Goog-Signature=new"]')).toBeInTheDocument();
+      });
+
+      await act(async () => {
+        pending[storedUrl]('https://signed/old.png?X-Goog-Signature=old');
+      });
+      expect(container.querySelector('img[src="https://signed/new.png?X-Goog-Signature=new"]')).toBeInTheDocument();
+      expect(container.querySelector('img[src="https://signed/old.png?X-Goog-Signature=old"]')).not.toBeInTheDocument();
+    } finally {
+      axiosGet.mockImplementation(originalGet);
+    }
   });
 
   test('it should show warning if markdown character exists on editing', async () => {
