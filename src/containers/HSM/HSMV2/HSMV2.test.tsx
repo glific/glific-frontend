@@ -128,7 +128,7 @@ describe('HSMV2 edit mode', () => {
     await waitFor(() => {
       expect(
         document.querySelector(
-          'img[src="https://storage.googleapis.com/haqdarshak-bot/images.jpeg?X-Goog-Signature=signed"]'
+          'img[src="https://storage.googleapis.com/bkt-q7x2m9/images.jpeg?X-Goog-Signature=signed"]'
         )
       ).toBeInTheDocument();
     });

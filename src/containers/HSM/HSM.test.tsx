@@ -100,12 +100,12 @@ describe('Edit mode', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByDisplayValue('https://storage.googleapis.com/haqdarshak-bot/images.jpeg')).toBeInTheDocument();
+      expect(screen.getByDisplayValue('https://storage.googleapis.com/bkt-q7x2m9/images.jpeg')).toBeInTheDocument();
     });
     await waitFor(() => {
       expect(
         container.querySelector(
-          'img[src="https://storage.googleapis.com/haqdarshak-bot/images.jpeg?X-Goog-Signature=signed"]'
+          'img[src="https://storage.googleapis.com/bkt-q7x2m9/images.jpeg?X-Goog-Signature=signed"]'
         )
       ).toBeInTheDocument();
     });
