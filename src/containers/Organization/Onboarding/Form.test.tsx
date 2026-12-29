@@ -57,12 +57,11 @@ test('it should fill the Chatbot Details page', async () => {
 
   const inputFieldsPlatformDetails = getAllByRole('textbox');
 
-  const [orgName, phoneNumber, appName, apiKey, shortcode] = inputFieldsPlatformDetails;
+  const [orgName, phoneNumber, appName, shortcode] = inputFieldsPlatformDetails;
 
   fireEvent.change(orgName, { target: { value: 'org name' } });
   fireEvent.change(phoneNumber, { target: { value: '7834811114' } });
   fireEvent.change(appName, { target: { value: 'app name' } });
-  fireEvent.change(apiKey, { target: { value: 'api-key' } });
   fireEvent.change(shortcode, { target: { value: 'glific' } });
 
   fireEvent.click(getByTestId('submitActionButton'));

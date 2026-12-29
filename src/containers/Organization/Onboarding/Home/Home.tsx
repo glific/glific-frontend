@@ -26,7 +26,6 @@ export const RegistrationHome = () => {
                 <li>Registered organization name</li>
                 <li>Whatsapp chatbot number</li>
                 <li>App name (Gupshup bot)</li>
-                <li>Gupshup API key</li>
               </ul>
             </div>
 

@@ -1,5 +1,4 @@
 const platformDetails = {
-  api_key: 'api-key',
   app_name: 'app name',
   phone: '7834811114',
   shortcode: 'glific',

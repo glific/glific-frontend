@@ -285,7 +285,6 @@ describe('gupshup dialog', () => {
       expect(screen.getByTestId('dialogBox')).toBeInTheDocument();
       const content = screen.getByTestId('dialog-content');
       expect(content).toHaveTextContent('App Name:');
-      expect(content).toHaveTextContent('API Key:');
     });
   });
 });
@@ -307,7 +306,6 @@ describe('gupshup with saved credentials', () => {
     });
 
     expect(screen.getByDisplayValue('my-app')).toBeEnabled();
-    expect(screen.getByDisplayValue('my-key')).toBeEnabled();
     expect(screen.getByDisplayValue('my-app-id')).toBeEnabled();
     expect(screen.queryByText('Credentials Locked')).not.toBeInTheDocument();
     expect(screen.getByTestId('submitActionButton')).toBeEnabled();

@@ -16,7 +16,6 @@ export const PlatformDetails = ({ handleStepChange, saveData }: FormStepProps) =
   const { t } = useTranslation();
   const [name, setOrgName] = useState<string>('');
   const [app_name, setAppName] = useState<string>('');
-  const [api_key, setApiKeys] = useState<string>('');
   const [shortcode, setShortcode] = useState<string>('');
   const [phone, setPhone] = useState<string>('');
   const [code, setCode] = useState('[shortcode]');
@@ -28,7 +27,6 @@ export const PlatformDetails = ({ handleStepChange, saveData }: FormStepProps) =
   const FormSchema = Yup.object().shape({
     name: Yup.string().required(t('Name is required.')).max(250, t('Name cannot be more than 250 characters.')),
     app_name: Yup.string().required(t('App name is required.')),
-    api_key: Yup.string().required(t('API key is required.')),
     shortcode: Yup.string()
       .required(t('Shortcode is required.'))
       .max(8, 'Shortcode cannot be more than 8 characters.')
@@ -36,7 +34,7 @@ export const PlatformDetails = ({ handleStepChange, saveData }: FormStepProps) =
     phone: Yup.string().required(t('Phone number is required.')).min(7, t('Enter a valid phone number.')),
   });
 
-  const initialFormValues: any = { name, app_name, api_key, shortcode, phone };
+  const initialFormValues: any = { name, app_name, shortcode, phone };
 
   const createTooltip = (title: any) => (
     <Tooltip
@@ -53,16 +51,6 @@ export const PlatformDetails = ({ handleStepChange, saveData }: FormStepProps) =
     <p>
       Login to your Gupshup Account
       <br /> Go to the dashboard section to find your bot name & number.
-    </p>
-  );
-
-  const apiTooltip = createTooltip(
-    <p>
-      Login to your Gupshup Account
-      <br />
-      Go to the dashboard section
-      <br />
-      Click on account icon on top right to find API keys.
     </p>
   );
 
@@ -92,14 +80,6 @@ export const PlatformDetails = ({ handleStepChange, saveData }: FormStepProps) =
     },
     {
       component: Input,
-      name: 'api_key',
-      type: 'text',
-      inputLabel: 'Gupshup API Key',
-      helperText: <span className={styles.FormHelperText}>API key generated on Gupshup {apiTooltip}</span>,
-      disabled: isDisabled,
-    },
-    {
-      component: Input,
       name: 'shortcode',
       type: 'text',
       inputLabel: 'Your Glific Platform Name',
@@ -125,10 +105,9 @@ export const PlatformDetails = ({ handleStepChange, saveData }: FormStepProps) =
   ];
 
   const setPayload = (payload: any) => {
-    const { app_name, shortcode, api_key, phone, name, token } = payload;
+    const { app_name, shortcode, phone, name, token } = payload;
 
     return {
-      api_key,
       app_name,
       phone,
       shortcode,
@@ -172,13 +151,12 @@ export const PlatformDetails = ({ handleStepChange, saveData }: FormStepProps) =
   };
 
   const setStates = (states: any) => {
-    const { api_key, app_name, phone, shortcode, name } = states;
+    const { app_name, phone, shortcode, name } = states;
 
     setOrgName(name);
     setAppName(app_name);
     setShortcode(shortcode);
     setCode(shortcode);
-    setApiKeys(api_key);
     setPhone(phone);
   };
 
