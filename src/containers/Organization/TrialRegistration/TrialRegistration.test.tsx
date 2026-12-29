@@ -92,7 +92,7 @@ describe('TrialRegistration', () => {
 
   test('should send OTP successfully and show OTP field', async () => {
     vi.spyOn(Recaptcha, 'useGoogleReCaptcha').mockImplementation(() => ({
-      executeRecaptcha: () => Promise.resolve('trial_token'),
+      executeRecaptcha: (action?: string) => Promise.resolve(`${action}_token`),
     }));
     mockedAxios.post.mockResolvedValueOnce({
       data: {
@@ -132,6 +132,19 @@ describe('TrialRegistration', () => {
     expect(mockedAxios.post).toHaveBeenCalledWith(
       expect.any(String),
       expect.objectContaining({ phone: '917834811114', token: 'trial_token' })
+    );
+
+    mockedAxios.post.mockResolvedValueOnce({
+      data: { data: { message: 'OTP sent successfully to amisha@gmail.com' } },
+    });
+    fireEvent.click(screen.getByTestId('resendOtp'));
+
+    await waitFor(() => {
+      expect(mockedAxios.post).toHaveBeenCalledTimes(2);
+    });
+    expect(mockedAxios.post).toHaveBeenLastCalledWith(
+      expect.any(String),
+      expect.objectContaining({ phone: '917834811114', token: 'resend_token' })
     );
   });
 

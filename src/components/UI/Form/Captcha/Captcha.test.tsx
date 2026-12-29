@@ -41,10 +41,24 @@ describe('<Captcha />', () => {
     vi.spyOn(Recaptcha, 'useGoogleReCaptcha').mockImplementation(() => ({
       executeRecaptcha: () => Promise.reject(new Error('not loaded')),
     }));
-    render(<Captcha {...props} />);
+    const onClick = vi.fn();
+    render(<Captcha {...props} onClick={onClick} />);
     fireEvent.click(screen.getByTestId('captcha-button'));
     await waitFor(() => {
-      expect(onClickMock).toHaveBeenCalledWith(null);
+      expect(onClick).toHaveBeenCalledTimes(1);
+    });
+    expect(onClick).toHaveBeenCalledWith(null);
+  });
+
+  it('passes null to onClick when reCAPTCHA returns an empty token', async () => {
+    vi.spyOn(Recaptcha, 'useGoogleReCaptcha').mockImplementation(() => ({
+      executeRecaptcha: () => Promise.resolve(''),
+    }));
+    const onClick = vi.fn();
+    render(<Captcha {...props} onClick={onClick} />);
+    fireEvent.click(screen.getByTestId('captcha-button'));
+    await waitFor(() => {
+      expect(onClick).toHaveBeenCalledWith(null);
     });
   });
 });
