@@ -80,6 +80,28 @@ const configureIcon = <ConfigureIcon />;
 const viewIcon = <ViewIcon data-testid="viewIt" />;
 const shareIcon = <ShareIcon className={styles.ShareIcon} color="secondary" data-testid="shareIcon" />;
 
+interface ImportFlowStatus {
+  flowName?: string;
+  status?: string;
+  assistantNodeUuids?: string[];
+  invalidSheetNodeUuids?: string[];
+}
+
+const deduplicateImportStatuses = (statuses: ImportFlowStatus[] = []): ImportFlowStatus[] => {
+  const seen = new Set<string>();
+  return statuses.filter((entry) => {
+    const key = JSON.stringify([
+      entry?.flowName ?? '',
+      entry?.status ?? '',
+      entry?.assistantNodeUuids ?? [],
+      entry?.invalidSheetNodeUuids ?? [],
+    ]);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+};
+
 export const FlowList = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -89,7 +111,7 @@ export const FlowList = () => {
   const isWebChannelEnabled = getOrganizationServices('webChannelEnabled');
   const [selectedtag, setSelectedTag] = useState<any>(null);
   const [importing, setImporting] = useState(false);
-  const [importStatus, setImportStatus] = useState([]);
+  const [importStatus, setImportStatus] = useState<ImportFlowStatus[]>([]);
   const [showDialog, setShowDialog] = useState(false);
   const [refreshList, setRefreshList] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
@@ -133,7 +155,7 @@ export const FlowList = () => {
     try {
       const { data } = await importFlow({ variables: { flow: result } });
       const { status } = data.importFlow;
-      setImportStatus(status);
+      setImportStatus(deduplicateImportStatuses(status));
     } catch {
       setNotification('An error occurred while importing the flow', 'warning');
     } finally {
@@ -188,13 +210,13 @@ export const FlowList = () => {
         skipCancel
       >
         <div className={styles.ImportDialog}>
-          {importStatus.map((status: any) => {
+          {importStatus.map((status: any, index: number) => {
             const assistantNodeUuids: string[] = status.assistantNodeUuids ?? [];
             const invalidSheetNodeUuids: string[] = status.invalidSheetNodeUuids ?? [];
 
             if (assistantNodeUuids.length > 0 || invalidSheetNodeUuids.length > 0) {
               return (
-                <div key={status.flowName} className={styles.StatusContainer}>
+                <div key={`${status.flowName}-${index}`} className={styles.StatusContainer}>
                   {assistantNodeUuids.length > 0 && (
                     <div className={styles.WarningSection}>
                       <p className={styles.StatusMessage}>
@@ -251,7 +273,7 @@ export const FlowList = () => {
             }
 
             return (
-              <div key={status.flowName} className={styles.statusContainer}>
+              <div key={`${status.flowName}-${index}`} className={styles.statusContainer}>
                 <strong>{status.flowName}:</strong> {status.status}
               </div>
             );
