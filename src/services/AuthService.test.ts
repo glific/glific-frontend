@@ -109,6 +109,17 @@ describe('AuthService', () => {
     await expect(sendOTP('919967665667')).resolves.toEqual(responseData);
   });
 
+  test('sendOTP sends the captcha token and registration flag', async () => {
+    mockedAxios.post.mockImplementationOnce(() => Promise.resolve({ data: {} }));
+    await sendOTP('919967665667', { registration: true, captchaToken: 'a_token' });
+
+    expect(mockedAxios.post).toHaveBeenLastCalledWith(
+      expect.any(String),
+      { user: { phone: '919967665667', registration: 'true', token: 'a_token' } },
+      undefined
+    );
+  });
+
   test('testing sendOTP failure', async () => {
     const errorMessage = 'Cannot send the otp to 919967665667';
     mockedAxios.post.mockImplementationOnce(() => Promise.reject(new Error(errorMessage)));

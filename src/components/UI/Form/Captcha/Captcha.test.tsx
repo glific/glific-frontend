@@ -1,5 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { GoogleReCaptchaProvider } from 'react-google-recaptcha-v3';
+import * as Recaptcha from 'react-google-recaptcha-v3';
 import { Button } from '../Button/Button';
 
 import { Captcha } from './Captcha';
@@ -33,6 +34,17 @@ describe('<Captcha />', () => {
     fireEvent.click(button);
     await waitFor(() => {
       expect(onClickMock).toHaveBeenCalled();
+    });
+  });
+
+  it('passes null to onClick when reCAPTCHA fails to mint a token', async () => {
+    vi.spyOn(Recaptcha, 'useGoogleReCaptcha').mockImplementation(() => ({
+      executeRecaptcha: () => Promise.reject(new Error('not loaded')),
+    }));
+    render(<Captcha {...props} />);
+    fireEvent.click(screen.getByTestId('captcha-button'));
+    await waitFor(() => {
+      expect(onClickMock).toHaveBeenCalledWith(null);
     });
   });
 });

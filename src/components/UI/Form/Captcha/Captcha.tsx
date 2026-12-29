@@ -9,26 +9,30 @@ export interface CaptchaProps {
   [key: string]: any;
 }
 
-export const Captcha = ({ component: Component, action, children, onClick, ...rest }: CaptchaProps) => {
+// Returns a function that mints a reCAPTCHA token for `action`, or null when reCAPTCHA is not
+// loaded; the backend then refuses the request with its own message.
+export const useCaptchaToken = (action: string) => {
   const { executeRecaptcha } = useGoogleReCaptcha();
 
-  // Create an event handler so you can call the verification on button click event or form submit
-  const handleReCaptchaVerify = useCallback(async () => {
+  return useCallback(async (): Promise<string | null> => {
     if (!executeRecaptcha) {
       return null;
     }
-    const token = await executeRecaptcha(action);
-    if (!token) {
+    try {
+      return (await executeRecaptcha(action)) || null;
+    } catch {
       return null;
     }
+  }, [executeRecaptcha, action]);
+};
 
-    return token;
-  }, [executeRecaptcha]);
+export const Captcha = ({ component: Component, action, children, onClick, ...rest }: CaptchaProps) => {
+  const getCaptchaToken = useCaptchaToken(action);
 
   return (
     <Component
       onClick={async () => {
-        const token = await handleReCaptchaVerify();
+        const token = await getCaptchaToken();
 
         onClick(token);
       }}

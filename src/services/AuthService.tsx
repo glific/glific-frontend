@@ -117,16 +117,22 @@ export const clearAuthSession = () => {
   localStorage.removeItem('glific_session');
 };
 
-// service to sent the OTP based on the phone number
-export const sendOTP = (phoneNumber: string, registrationToken?: string, timeout?: number) => {
+interface SendOTPOptions {
+  registration?: boolean;
+  captchaToken?: string | null;
+  timeout?: number;
+}
+
+// Sends a registration or password-reset OTP. The backend requires a captcha token unless the user
+// is signed in.
+export const sendOTP = (phoneNumber: string, { registration = false, captchaToken, timeout }: SendOTPOptions = {}) => {
   const user: RegisterRequest = {
     phone: phoneNumber,
-    registration: 'false',
+    registration: registration ? 'true' : 'false',
   };
 
-  if (registrationToken) {
-    user.registration = 'true';
-    user.token = registrationToken;
+  if (captchaToken) {
+    user.token = captchaToken;
   }
 
   return axios

@@ -9,7 +9,7 @@ import { yupPasswordValidation } from 'common/constants';
 import { useTranslation } from 'react-i18next';
 import { IconButton, InputAdornment } from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import { Captcha } from 'components/UI/Form/Captcha/Captcha';
+import { Captcha, useCaptchaToken } from 'components/UI/Form/Captcha/Captcha';
 import otpStyles from '../../Auth/ConfirmOTP/ConfirmOTP.module.css';
 
 interface TrialFormValues {
@@ -27,6 +27,7 @@ export const TrialRegistration = () => {
   const [loading, setLoading] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
   const [formValues, setFormValues] = useState<TrialFormValues | null>(null);
+  const getCaptchaToken = useCaptchaToken('trial');
 
   const successMessageTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -68,13 +69,14 @@ export const TrialRegistration = () => {
     otp: otpSent ? Yup.string().required('OTP is required') : Yup.string(),
   });
 
-  const sendOTP = async (values: TrialFormValues) => {
+  const sendOTP = async (values: TrialFormValues, token: string | null) => {
     const payload = {
       organization_name: values.organizationName,
       username: values.username,
       email: values.email,
       phone: values.phoneNumber,
       password: values.password,
+      token,
     };
 
     try {
@@ -110,7 +112,7 @@ export const TrialRegistration = () => {
 
     setFormValues(values);
 
-    const success = await sendOTP(values);
+    const success = await sendOTP(values, await getCaptchaToken());
     setLoading(false);
 
     if (success) {
@@ -124,7 +126,7 @@ export const TrialRegistration = () => {
     }
 
     setAuthError('');
-    await sendOTP(formValues);
+    await sendOTP(formValues, token);
   };
 
   const handleSubmit = async (values: TrialFormValues) => {

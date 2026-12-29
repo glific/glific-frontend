@@ -4,6 +4,7 @@ import * as Yup from 'yup';
 import { useTranslation } from 'react-i18next';
 
 import { PhoneInput } from 'components/UI/Form/PhoneInput/PhoneInput';
+import { useCaptchaToken } from 'components/UI/Form/Captcha/Captcha';
 import { sendOTP } from 'services/AuthService';
 import { Auth } from '../Auth';
 
@@ -12,6 +13,7 @@ export const ResetPasswordPhone = () => {
   const [redirect, setRedirect] = useState(false);
   const [authError, setAuthError] = useState('');
   const { t } = useTranslation();
+  const getCaptchaToken = useCaptchaToken('reset_password');
 
   if (redirect) {
     // The API returns the same success response whether or not an account exists (to avoid
@@ -22,8 +24,9 @@ export const ResetPasswordPhone = () => {
     return <Navigate to="/resetpassword-confirmotp" state={stateObject} />;
   }
 
-  const onSubmitPhone = (data: any) => {
-    sendOTP(data.phoneNumber, undefined, 7000)
+  const onSubmitPhone = async (data: any) => {
+    const captchaToken = await getCaptchaToken();
+    sendOTP(data.phoneNumber, { captchaToken, timeout: 7000 })
       .then(() => {
         setValues(data);
         setRedirect(true);

@@ -2,6 +2,7 @@ import { MockedProvider } from '@apollo/client/testing';
 import { BrowserRouter } from 'react-router';
 import axios from 'axios';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import * as Recaptcha from 'react-google-recaptcha-v3';
 import { TrialRegistration } from './TrialRegistration';
 
 vi.mock('axios');
@@ -90,6 +91,9 @@ describe('TrialRegistration', () => {
   });
 
   test('should send OTP successfully and show OTP field', async () => {
+    vi.spyOn(Recaptcha, 'useGoogleReCaptcha').mockImplementation(() => ({
+      executeRecaptcha: () => Promise.resolve('trial_token'),
+    }));
     mockedAxios.post.mockResolvedValueOnce({
       data: {
         data: {
@@ -125,6 +129,10 @@ describe('TrialRegistration', () => {
       expect(screen.getByText('Resend')).toBeInTheDocument();
       expect(screen.getByTestId('SubmitButton')).toHaveTextContent('Start Trial');
     });
+    expect(mockedAxios.post).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ phone: '917834811114', token: 'trial_token' })
+    );
   });
 
   test('should show error when user already exists', async () => {

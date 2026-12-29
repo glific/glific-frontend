@@ -44,7 +44,7 @@ export const Registration = () => {
       return;
     }
 
-    sendOTP(values.phone, values.captcha)
+    sendOTP(values.phone, { registration: true, captchaToken: values.captcha })
       .then(() => {
         setUser(values);
         setRedirect(true);
