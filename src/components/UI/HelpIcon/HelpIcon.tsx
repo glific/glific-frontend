@@ -43,7 +43,12 @@ export const HelpIcon = ({
       }
       arrow
     >
-      <button type="button" aria-label={t('More information')} data-testid="help-icon" className={styles.InfoIconContainer}>
+      <button
+        type="button"
+        aria-label={t('More information')}
+        data-testid="help-icon"
+        className={styles.InfoIconContainer}
+      >
         {darkIcon ? <InfoIcon className={styles.InfoIcon} /> : <LightInfoIcon className={styles.InfoIcon} />}
       </button>
     </Tooltip>
