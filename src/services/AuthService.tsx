@@ -121,11 +121,15 @@ interface SendOTPOptions {
   registration?: boolean;
   captchaToken?: string | null;
   timeout?: number;
+  signedIn?: boolean;
 }
 
 // Sends a registration or password-reset OTP. The backend requires a captcha token unless the user
-// is signed in.
-export const sendOTP = (phoneNumber: string, { registration = false, captchaToken, timeout }: SendOTPOptions = {}) => {
+// is signed in, which `signedIn` proves by sending the session's access token.
+export const sendOTP = (
+  phoneNumber: string,
+  { registration = false, captchaToken, timeout, signedIn = false }: SendOTPOptions = {}
+) => {
   const user: RegisterRequest = {
     phone: phoneNumber,
     registration: registration ? 'true' : 'false',
@@ -135,8 +139,13 @@ export const sendOTP = (phoneNumber: string, { registration = false, captchaToke
     user.token = captchaToken;
   }
 
+  const config = {
+    ...(timeout && { timeout }),
+    ...(signedIn && { headers: { authorization: getAuthSession('access_token') } }),
+  };
+
   return axios
-    .post(VITE_GLIFIC_AUTHENTICATION_API, { user }, timeout ? { timeout } : undefined)
+    .post(VITE_GLIFIC_AUTHENTICATION_API, { user }, Object.keys(config).length ? config : undefined)
     .then((response) => response)
     .catch((error) => {
       throw error;

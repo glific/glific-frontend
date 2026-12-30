@@ -120,6 +120,18 @@ describe('AuthService', () => {
     );
   });
 
+  test('sendOTP sends the access token when the user is signed in', async () => {
+    setAuthSession({ access_token: 'an_access_token' });
+    mockedAxios.post.mockImplementationOnce(() => Promise.resolve({ data: {} }));
+    await sendOTP('919967665667', { signedIn: true });
+
+    expect(mockedAxios.post).toHaveBeenLastCalledWith(
+      expect.any(String),
+      { user: { phone: '919967665667', registration: 'false' } },
+      { headers: { authorization: 'an_access_token' } }
+    );
+  });
+
   test('testing sendOTP failure', async () => {
     const errorMessage = 'Cannot send the otp to 919967665667';
     mockedAxios.post.mockImplementationOnce(() => Promise.reject(new Error(errorMessage)));
