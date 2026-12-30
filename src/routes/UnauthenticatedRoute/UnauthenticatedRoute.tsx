@@ -10,9 +10,8 @@ const Registration = lazy(() => import('containers/Auth/Registration/Registratio
 const ConfirmOTP = lazy(() => import('containers/Auth/ConfirmOTP/ConfirmOTP'));
 const ResetPasswordPhone = lazy(() => import('containers/Auth/ResetPassword/ResetPasswordPhone'));
 const ResetPassOTP = lazy(() => import('containers/Auth/ResetPassword/ResetPasswordConfirmOTP'));
-const OnboardingForm = lazy(() => import('containers/Organization/Onboarding/Form'));
-const OnboardingHome = lazy(() => import('containers/Organization/Onboarding/Home/Home'));
-const TrialRegistration = lazy(() => import('containers/Organization/TrialRegistration/TrialRegistration'));
+// Trial sign-up is switched off for now; uncomment this and its route below to bring it back.
+// const TrialRegistration = lazy(() => import('containers/Organization/TrialRegistration/TrialRegistration'));
 
 export const UnauthenticatedRoute = () => {
   const location = useLocation();
@@ -27,9 +26,7 @@ export const UnauthenticatedRoute = () => {
           <Route path="/confirmotp" element={<ConfirmOTP />} />
           <Route path="/resetpassword-phone" element={<ResetPasswordPhone />} />
           <Route path="/resetpassword-confirmotp" element={<ResetPassOTP />} />
-          <Route path="/organization-registration" element={<OnboardingHome />} />
-          <Route path="/organization-registration/setup" element={<OnboardingForm />} />
-          <Route path="/trial-registration" element={<TrialRegistration />} />
+          {/* <Route path="/trial-registration" element={<TrialRegistration />} /> */}
           <Route path="/*" element={<Navigate to="/logout/user" replace state={location.pathname} />} />
         </Routes>
       </GoogleReCaptchaProvider>

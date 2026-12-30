@@ -102,6 +102,24 @@ describe('<MyAccount />', () => {
     });
   });
 
+  test('generate OTP sends the signed-in access token so no captcha is needed', async () => {
+    localStorage.setItem('glific_session', JSON.stringify({ access_token: 'an_access_token' }));
+    mockedAxios.post.mockImplementationOnce(() => Promise.resolve({ data: {} }));
+    renderMyAccount();
+
+    await waitFor(() => {
+      user.click(screen.getByText('Generate OTP'));
+    });
+
+    await waitFor(() => {
+      expect(mockedAxios.post).toHaveBeenLastCalledWith(
+        expect.any(String),
+        { user: expect.objectContaining({ registration: 'false' }) },
+        { headers: { authorization: 'an_access_token' } }
+      );
+    });
+  });
+
   test('generate OTP error response', async () => {
     const notificationSpy = vi.spyOn(Notification, 'setNotification');
     renderMyAccount();
