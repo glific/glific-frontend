@@ -24,17 +24,21 @@ import {
 } from 'services/AuthService';
 import { setupPostHogUserAndOrganization } from 'services/PostHogService';
 import { Auth } from '../Auth';
+import { getLoginError, LoginConfirmOTP } from './LoginConfirmOTP';
+import type { LoginCredentials } from './LoginConfirmOTP';
 
 const notApprovedMsg = 'Your account is not approved yet. Please contact your organization admin.';
 
 export const Login = () => {
   const posthog = usePostHog();
   const [authError, setAuthError] = useState('');
+  const [otpStep, setOtpStep] = useState<{ credentials: LoginCredentials; sentTo: string[] }>();
   const { i18n, t } = useTranslation();
   const location: any = useLocation();
 
   // function to unauthorize access
   const accessDenied = () => {
+    setOtpStep(undefined);
     setAuthError(notApprovedMsg);
     clearAuthSession();
     clearUserSession();
@@ -106,6 +110,11 @@ export const Login = () => {
     }
   }, [userData, userError, organizationServicesSettled]);
 
+  // "Go to login" on the OTP step links to this same route, so it does not remount this component.
+  useEffect(() => {
+    setOtpStep(undefined);
+  }, [location.key]);
+
   const formFields = [
     {
       component: PhoneInput,
@@ -130,28 +139,36 @@ export const Login = () => {
 
   const initialFormValues = { phoneNumber: '', password: '' };
 
+  const completeLogin = (session: object) => {
+    getCurrentUser();
+    fetchOrganizationServices();
+    setAuthSession(session);
+  };
+
+  const handleInvalidCredentials = (message: string) => {
+    setOtpStep(undefined);
+    setAuthError(message);
+  };
+
   const onSubmitLogin = (values: any) => {
     setAuthError('');
+    const credentials = { phone: values.phoneNumber, password: values.password };
     axios
-      .post(USER_SESSION, {
-        user: {
-          phone: values.phoneNumber,
-          password: values.password,
-        },
-      })
+      .post(USER_SESSION, { user: credentials })
       .then((response: any) => {
-        getCurrentUser();
-        fetchOrganizationServices();
-        setAuthSession(response.data.data);
+        const { data } = response.data;
+        if (data.mfa_required) {
+          setOtpStep({ credentials, sentTo: data.sent_to });
+        } else {
+          completeLogin(data);
+        }
       })
       .catch((error) => {
         if (error?.response?.status === 403) {
           setErrorMessage(error?.response?.data?.error);
           setAuthError(' ');
-        } else if (error?.response?.data?.error) {
-          setAuthError(error?.response?.data?.error?.message);
         } else {
-          setAuthError('Something went wrong. Please contact the Glific team.');
+          setAuthError(getLoginError(error, t));
         }
         posthog?.capture('user_login_failed', {
           error: error?.response?.data?.error?.message || 'Unknown error',
@@ -160,6 +177,10 @@ export const Login = () => {
         setLogs(error, 'error', true);
       });
   };
+
+  if (otpStep) {
+    return <LoginConfirmOTP {...otpStep} onVerified={completeLogin} onInvalidCredentials={handleInvalidCredentials} />;
+  }
 
   return (
     <Auth
