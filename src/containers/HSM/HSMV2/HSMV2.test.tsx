@@ -125,6 +125,13 @@ describe('HSMV2 edit mode', () => {
     await waitFor(() => {
       expect(screen.getByDisplayValue('Call Us')).toBeInTheDocument();
     });
+    await waitFor(() => {
+      expect(
+        document.querySelector(
+          'img[src="https://storage.googleapis.com/bkt-q7x2m9/images.jpeg?X-Goog-Signature=signed"]'
+        )
+      ).toBeInTheDocument();
+    });
   });
 
   test('copy mode prefixes the label with "Copy of" and leaves the element name blank', async () => {
@@ -799,6 +806,28 @@ describe('HSMV2 add mode', () => {
     await waitFor(() => {
       expect(validateMediaSpy).toHaveBeenCalledWith('https://example.com/img.png', 'IMAGE', false);
     });
+  });
+
+  test('a validated attachment keeps its stored URL in the form', async () => {
+    const storedUrl = 'https://storage.googleapis.com/org-bucket/img.png';
+    validateMediaSpy.mockResolvedValueOnce({
+      data: { is_valid: true, preview_url: `${storedUrl}?X-Goog-Signature=abc` },
+    } as any);
+    render(template);
+
+    await waitFor(() => {
+      expect(screen.getByText('Create a new HSM Template')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByText('Image'));
+    const urlInput = screen.getByPlaceholderText('https://example.com/image.jpg');
+    fireEvent.change(urlInput, { target: { value: storedUrl } });
+    fireEvent.blur(urlInput);
+
+    await waitFor(() => {
+      expect(validateMediaSpy).toHaveBeenCalledWith(storedUrl, 'IMAGE', false);
+    });
+    expect(urlInput).toHaveValue(storedUrl);
   });
 
   test('selecting a language updates the language field', async () => {

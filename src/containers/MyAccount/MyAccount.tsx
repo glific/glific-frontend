@@ -87,7 +87,7 @@ export const MyAccount = () => {
   const sendOTPHandler = () => {
     // set the phone of logged in user that will be used to send the OTP
     const loggedInUserPhone = userData?.currentUser.user.phone;
-    sendOTP(loggedInUserPhone)
+    sendOTP(loggedInUserPhone, { signedIn: true })
       .then(() => {
         setShowOTPButton(false);
       })

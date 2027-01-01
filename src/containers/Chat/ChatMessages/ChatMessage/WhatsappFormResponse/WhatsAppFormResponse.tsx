@@ -8,6 +8,34 @@ interface WhatsAppFormResponseProps {
   rawResponse: string;
 }
 
+interface UploadedFile {
+  file_name?: string;
+  gcs_url: string;
+}
+
+const isUploadedFileList = (value: unknown): value is UploadedFile[] =>
+  Array.isArray(value) &&
+  value.length > 0 &&
+  value.every((item) => item && typeof item === 'object' && typeof item.gcs_url === 'string');
+
+const renderValue = (value: unknown) => {
+  if (isUploadedFileList(value)) {
+    return value.map((file) => (
+      <Typography variant="body2" key={file.gcs_url}>
+        <a href={file.gcs_url} target="_blank" rel="noopener noreferrer">
+          {file.file_name || file.gcs_url}
+        </a>
+      </Typography>
+    ));
+  }
+
+  return (
+    <Typography variant="body2">
+      {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)}
+    </Typography>
+  );
+};
+
 export const WhatsAppFormResponse = ({ rawResponse }: WhatsAppFormResponseProps) => {
   const [open, setOpen] = useState<boolean>(false);
   const [parsedResponse, setParsedResponse] = useState<any>({});
@@ -55,9 +83,7 @@ export const WhatsAppFormResponse = ({ rawResponse }: WhatsAppFormResponseProps)
                   <Typography variant="subtitle2" style={{ fontWeight: 'bold' }}>
                     {key}:
                   </Typography>
-                  <Typography variant="body2">
-                    {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)}
-                  </Typography>
+                  {renderValue(value)}
                 </div>
               ))}
             </>

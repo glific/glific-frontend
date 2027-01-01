@@ -1369,5 +1369,15 @@
   "(blocked — not sent to the assistant)": "(blocked — not sent to the assistant)",
   "Assistant output": "Assistant output",
   "User sees": "User sees",
-  "Type the new value": "Type the new value"
+  "Type the new value": "Type the new value",
+  "We are sending an OTP to your WhatsApp number and email. Enter it below to login.": "We are sending an OTP to your WhatsApp number and email. Enter it below to login.",
+  "We are sending an OTP to your WhatsApp number. Enter it below to login.": "We are sending an OTP to your WhatsApp number. Enter it below to login.",
+  "We are sending an OTP to your email. Enter it below to login.": "We are sending an OTP to your email. Enter it below to login.",
+  "We are sending you a new OTP. The earlier OTP will not work.": "We are sending you a new OTP. The earlier OTP will not work.",
+  "Please wait 30 seconds before asking for another code.": "Please wait 30 seconds before asking for another code.",
+  "The code is wrong or has expired.": "The code is wrong or has expired.",
+  "Too many attempts. Please try again in 10 minutes.": "Too many attempts. Please try again in 10 minutes.",
+  "Too many attempts. Please wait a minute and try again.": "Too many attempts. Please wait a minute and try again.",
+  "Invalid phone or password": "Invalid phone or password",
+  "Something went wrong. Please contact the Glific team.": "Something went wrong. Please contact the Glific team."
 }

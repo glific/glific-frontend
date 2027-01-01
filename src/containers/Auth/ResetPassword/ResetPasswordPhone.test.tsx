@@ -114,5 +114,10 @@ describe('<ResetPasswordPhone />', () => {
     await waitFor(() => {
       expect(screen.getByText('Confirm OTP')).toBeInTheDocument();
     });
+    expect(mockedAxios.post).toHaveBeenCalledWith(
+      expect.any(String),
+      { user: { phone: '919978776554', registration: 'false', token: 'some_fake_token' } },
+      { timeout: 7000 }
+    );
   });
 });

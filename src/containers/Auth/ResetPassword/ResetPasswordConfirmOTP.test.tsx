@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import axios from 'axios';
 import { vi } from 'vitest';
+import * as Recaptcha from 'react-google-recaptcha-v3';
 
 import { postRequestErrorMock, postRequestMock } from '../Registration/Registration.test';
 import { ResetPasswordConfirmOTP } from './ResetPasswordConfirmOTP';
@@ -23,6 +24,10 @@ const wrapper = (
 describe('<ResetPasswordConfirmOTP />', () => {
   beforeEach(() => {
     postRequestMock();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
   });
 
   const user = userEvent.setup();
@@ -132,6 +137,9 @@ describe('<ResetPasswordConfirmOTP />', () => {
   });
 
   it('test successful resend functionality', async () => {
+    vi.spyOn(Recaptcha, 'useGoogleReCaptcha').mockImplementation(() => ({
+      executeRecaptcha: () => Promise.resolve('some_fake_token'),
+    }));
     const sendOptMock = vi.fn(() => Promise.resolve({ data: { data: {} } } as any));
     vi.spyOn(AuthService, 'sendOTP').mockImplementation(sendOptMock);
     // set the mock
@@ -149,7 +157,7 @@ describe('<ResetPasswordConfirmOTP />', () => {
     user.click(resendButton);
     await waitFor(() => {
       // Resends against the prepopulated phone number carried from the previous screen.
-      expect(sendOptMock).toHaveBeenCalledWith('919967665667');
+      expect(sendOptMock).toHaveBeenCalledWith('919967665667', { captchaToken: 'some_fake_token' });
     });
     // Brief confirmation so the user knows the OTP was sent.
     await waitFor(() => {
@@ -190,8 +198,9 @@ describe('<ResetPasswordConfirmOTP />', () => {
     await user.click(resendButton);
 
     await waitFor(() => {
-      // No phone in state and none in the (empty) form field, so resend falls back to ''.
-      expect(sendOptMock).toHaveBeenCalledWith('');
+      // No phone in state and none in the (empty) form field, so resend falls back to ''. Without
+      // a reCAPTCHA provider no token is minted, and the backend refuses the request.
+      expect(sendOptMock).toHaveBeenCalledWith('', { captchaToken: null });
     });
   });
 

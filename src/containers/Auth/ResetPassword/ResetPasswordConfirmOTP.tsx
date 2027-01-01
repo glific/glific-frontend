@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { RESET_PASSWORD } from 'config';
 import { Input } from 'components/UI/Form/Input/Input';
 import { PhoneInput } from 'components/UI/Form/PhoneInput/PhoneInput';
+import { useCaptchaToken } from 'components/UI/Form/Captcha/Captcha';
 import { yupPasswordValidation } from 'common/constants';
 import { sendOTP } from 'services/AuthService';
 import { Auth } from '../Auth';
@@ -22,6 +23,7 @@ const RESEND_RATE_LIMIT_MESSAGE = 'An OTP was just sent. Please try again in 30 
 
 export const ResetPasswordConfirmOTP = () => {
   const { t } = useTranslation();
+  const getCaptchaToken = useCaptchaToken('resend');
   const location = useLocation();
   const [redirect, setRedirect] = useState(false);
   const [authError, setAuthError] = useState('');
@@ -73,9 +75,10 @@ export const ResetPasswordConfirmOTP = () => {
   // one). Briefly confirm success so the user knows the OTP went out; on failure surface the
   // backend's message (e.g. the rate-limit notice) as a warning — not a red error, since it's
   // a "please wait" rather than a failure.
-  const handleResend = (values: { phoneNumber?: string } = {}) => {
+  const handleResend = async (values: { phoneNumber?: string } = {}) => {
     const phone = values.phoneNumber || phoneNumber;
-    sendOTP(phone)
+    const captchaToken = await getCaptchaToken();
+    sendOTP(phone, { captchaToken })
       .then(() => {
         setInfoVariant('success');
         setInfoMessage(t('OTP sent successfully.'));

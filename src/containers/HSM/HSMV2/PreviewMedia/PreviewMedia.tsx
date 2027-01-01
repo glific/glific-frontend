@@ -20,7 +20,9 @@ const staticMediaLabel: Record<string, () => string> = {
 export const PreviewMedia = ({ media, type }: { media: any; type?: string }) => {
   const [errored, setErrored] = useState(false);
 
-  if (!media || !media.sourceUrl) return null;
+  // `url` is signed for display; `sourceUrl` is the stored form and may be a private bucket file.
+  const src = media?.url || media?.sourceUrl;
+  if (!src) return null;
 
   const staticIcon = type ? staticMediaIcon[type] : undefined;
   if (staticIcon) {
@@ -55,7 +57,7 @@ export const PreviewMedia = ({ media, type }: { media: any; type?: string }) => 
         <video
           data-testid="preview-media-video"
           className={styles.PreviewMediaImage}
-          src={media.sourceUrl}
+          src={src}
           muted
           preload="metadata"
           onError={() => setErrored(true)}
@@ -63,7 +65,7 @@ export const PreviewMedia = ({ media, type }: { media: any; type?: string }) => 
       ) : (
         <img
           className={styles.PreviewMediaImage}
-          src={media.sourceUrl}
+          src={src}
           alt={media.caption || ''}
           onError={() => setErrored(true)}
         />

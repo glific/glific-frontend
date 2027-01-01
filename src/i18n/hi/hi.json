@@ -1239,5 +1239,15 @@
   "Assistant output": "असिस्टेंट आउटपुट",
   "User sees": "यूज़र को दिखता है",
   "Error": "त्रुटि",
-  "Type the new value": "नया मान लिखें"
+  "Type the new value": "नया मान लिखें",
+  "We are sending an OTP to your WhatsApp number and email. Enter it below to login.": "हम आपके WhatsApp नंबर और ईमेल पर एक OTP भेज रहे हैं। लॉगिन करने के लिए उसे नीचे दर्ज करें।",
+  "We are sending an OTP to your WhatsApp number. Enter it below to login.": "हम आपके WhatsApp नंबर पर एक OTP भेज रहे हैं। लॉगिन करने के लिए उसे नीचे दर्ज करें।",
+  "We are sending an OTP to your email. Enter it below to login.": "हम आपके ईमेल पर एक OTP भेज रहे हैं। लॉगिन करने के लिए उसे नीचे दर्ज करें।",
+  "We are sending you a new OTP. The earlier OTP will not work.": "हम आपको एक नया OTP भेज रहे हैं। पुराना OTP काम नहीं करेगा।",
+  "Please wait 30 seconds before asking for another code.": "कृपया दूसरा कोड माँगने से पहले 30 सेकंड रुकें।",
+  "The code is wrong or has expired.": "कोड गलत है या उसका समय समाप्त हो गया है।",
+  "Too many attempts. Please try again in 10 minutes.": "बहुत बार कोशिश की गई है। कृपया 10 मिनट बाद फिर से कोशिश करें।",
+  "Too many attempts. Please wait a minute and try again.": "बहुत बार कोशिश की गई है। कृपया एक मिनट रुककर फिर से कोशिश करें।",
+  "Invalid phone or password": "फ़ोन नंबर या पासवर्ड गलत है",
+  "Something went wrong. Please contact the Glific team.": "कुछ गलत हो गया। कृपया Glific टीम से संपर्क करें।"
 }

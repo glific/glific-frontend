@@ -42,7 +42,7 @@ export const ConfirmOTP = () => {
     if (!userObject) {
       return;
     }
-    sendOTP(userObject.phone, token)
+    sendOTP(userObject.phone, { registration: true, captchaToken: token })
       .then((response) => response)
       .catch(() => {
         setAuthError(t('We are unable to generate an OTP, kindly contact your technical team.'));

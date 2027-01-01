@@ -22,6 +22,7 @@ import { Input } from 'components/UI/Form/Input/Input';
 import { Loading } from 'components/UI/Layout/Loading/Loading';
 import { Heading } from 'components/UI/Heading/Heading';
 import Simulator from 'components/simulator/Simulator';
+import { MediaPreview, mediaPreviewUrl } from 'common/utils';
 import { TileSelector } from 'components/UI/Form/TileSelector/TileSelector';
 import { AttachmentField, AttachmentFieldChange } from 'containers/HSM/AttachmentField/AttachmentField';
 import { HelpIcon } from 'components/UI/HelpIcon/HelpIcon';
@@ -169,6 +170,7 @@ export const HSMV2 = () => {
   const [body, setBody] = useState<any>('');
   const [type, setType] = useState<any>(null);
   const [attachmentURL, setAttachmentURL] = useState<any>('');
+  const [mediaPreview, setMediaPreview] = useState<MediaPreview | null>(null);
   const [category, setCategory] = useState<any>(null);
   const [footer, setFooter] = useState('');
   const [tagId, setTagId] = useState<any>(location.state?.tag || null);
@@ -355,6 +357,7 @@ export const HSMV2 = () => {
 
     if (MessageMediaValue) {
       setAttachmentURL(MessageMediaValue.sourceUrl);
+      setMediaPreview({ url: MessageMediaValue.sourceUrl, previewUrl: MessageMediaValue.url });
     } else {
       setAttachmentURL('');
     }
@@ -382,6 +385,9 @@ export const HSMV2 = () => {
     }
     if ('validatingURL' in patch) {
       setValidatingURL(patch.validatingURL!);
+    }
+    if ('mediaPreview' in patch) {
+      setMediaPreview(patch.mediaPreview ?? null);
     }
   };
 
@@ -427,7 +433,11 @@ export const HSMV2 = () => {
 
   const setSimulatorMessage = (messages: any, footerValue?: any) => {
     setSampleMessages((prev) =>
-      buildSimulatorMessage({ sampleMessages: prev, body, variables, attachmentURL, type }, messages, footerValue)
+      buildSimulatorMessage(
+        { sampleMessages: prev, body, variables, attachmentURL: mediaPreviewUrl(mediaPreview, attachmentURL), type },
+        messages,
+        footerValue
+      )
     );
   };
 
@@ -862,7 +872,7 @@ export const HSMV2 = () => {
 
   useEffect(() => {
     setSimulatorMessage(computeSampleText(), footer);
-  }, [body, variables, footer, templateButtons, templateType, isAddButtonChecked, type, attachmentURL]);
+  }, [body, variables, footer, templateButtons, templateType, isAddButtonChecked, type, attachmentURL, mediaPreview]);
 
   useEffect(() => {
     if (location.state?.libraryTemplate && mode === 'create' && !languageLoading && !categoryLoading && !tagLoading) {

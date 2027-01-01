@@ -5,7 +5,7 @@ import { Field } from 'formik';
 
 import Upload from '@mui/icons-material/Upload';
 
-import { validateMedia } from 'common/utils';
+import { MediaPreview, validateMedia } from 'common/utils';
 import { setNotification } from 'common/notification';
 import { UPLOAD_MEDIA } from 'graphql/mutations/Chat';
 import { getOrganizationServices } from 'services/AuthService';
@@ -20,6 +20,7 @@ export interface AttachmentFieldChange {
   type?: TileOption | null;
   attachmentURL?: string;
   validatingURL?: boolean;
+  mediaPreview?: MediaPreview | null;
 }
 
 export interface AttachmentFieldProps {
@@ -62,7 +63,10 @@ export const AttachmentField = ({ disabled = false, onChange, field, form }: Att
     validateMedia(value, String(typeOption.id), false).then((response: any) => {
       setIsUrlValid(response.data.is_valid ? '' : response.data.message);
       setValidatingURL(false);
-      report({ validatingURL: false });
+      report({
+        validatingURL: false,
+        ...(response.data.is_valid && { mediaPreview: { url: value, previewUrl: response.data.preview_url } }),
+      });
     });
   };
 

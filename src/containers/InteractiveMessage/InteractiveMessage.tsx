@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Upload from '@mui/icons-material/Upload';
 import * as Yup from 'yup';
 import { useTranslation } from 'react-i18next';
@@ -24,7 +24,7 @@ import { AutoComplete } from 'components/UI/Form/AutoComplete/AutoComplete';
 import Simulator from 'components/simulator/Simulator';
 import { LanguageBar } from 'components/UI/LanguageBar/LanguageBar';
 import { LIST, LOCATION_REQUEST, MEDIA_MESSAGE_TYPES, QUICK_REPLY, VALID_URL_REGEX } from 'common/constants';
-import { validateMedia } from 'common/utils';
+import { MediaPreview, mediaPreviewUrl, validateMedia } from 'common/utils';
 import { Loading } from 'components/UI/Layout/Loading/Loading';
 import { InteractiveOptions } from './InteractiveOptions/InteractiveOptions';
 import styles from './InteractiveMessage.module.css';
@@ -72,6 +72,8 @@ export const InteractiveMessage = () => {
   const [isUrlValid, setIsUrlValid] = useState<any>();
   const [type, setType] = useState<any>(null);
   const [attachmentURL, setAttachmentURL] = useState<any>('');
+  const [mediaPreview, setMediaPreview] = useState<MediaPreview | null>(null);
+  const latestValidatedUrl = useRef<string | null>(null);
   const [contactVariables, setContactVariables] = useState([]);
   const [defaultLanguage, setDefaultLanguage] = useState<any>({});
   const [sendWithTitle, setSendWithTitle] = useState<boolean>(false);
@@ -378,12 +380,16 @@ export const InteractiveMessage = () => {
 
   const validateURL = (value: string) => {
     if (value && type) {
+      latestValidatedUrl.current = value;
       setValidatingURL(true);
       validateMedia(value, type.id, false).then((response: any) => {
+        // A slower check for an earlier URL must not overwrite the result for the current one.
+        if (latestValidatedUrl.current !== value) return;
         if (!response.data.is_valid) {
           setIsUrlValid(response.data.message);
         } else {
           setIsUrlValid('');
+          setMediaPreview({ url: value, previewUrl: response.data.preview_url });
         }
         setValidatingURL(false);
       });
@@ -965,7 +971,7 @@ export const InteractiveMessage = () => {
       body,
       tagId,
       footer,
-      attachmentURL,
+      attachmentURL: mediaPreviewUrl(mediaPreview, attachmentURL),
       language,
     };
 
@@ -984,6 +990,7 @@ export const InteractiveMessage = () => {
     globalButton,
     type,
     attachmentURL,
+    mediaPreview,
   ]);
 
   let messageDialog;
