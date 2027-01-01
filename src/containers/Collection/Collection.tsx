@@ -203,7 +203,7 @@ export const Collection = () => {
       redirectionLink={redirectLink}
       listItem="group"
       icon={collectionIcon}
-      helpData={collectionInfo}
+      helpData={groups ? undefined : collectionInfo}
       backLinkButton={`/${redirectLink}`}
     />
   );

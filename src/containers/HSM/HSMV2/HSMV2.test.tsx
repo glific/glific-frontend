@@ -194,7 +194,7 @@ describe('HSMV2 add mode', () => {
     expect(screen.getByText('Interactive Buttons')).toBeInTheDocument();
     expect(screen.getByText('Media Attachment')).toBeInTheDocument();
     expect(screen.getByText('Organization & Tags')).toBeInTheDocument();
-    expect(screen.getByTestId('help-icon')).toBeInTheDocument();
+    expect(screen.getAllByTestId('help-icon')).toHaveLength(2);
   });
 
   test('the "Template library" button opens the library modal and applies the picked template on the same page', async () => {

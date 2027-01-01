@@ -29,6 +29,14 @@ const sheetIntegration = () => (
   </MemoryRouter>
 );
 
+it('should show the info option beside the title on the add page', async () => {
+  const { getByTestId, getByText } = render(sheetIntegration());
+  await waitFor(() => {
+    expect(getByText('Google sheet')).toBeInTheDocument();
+    expect(getByTestId('help-icon')).toBeInTheDocument();
+  });
+});
+
 it('should render SheetIntegration', async () => {
   const wrapper = render(sheetIntegration());
   await waitFor(() => {

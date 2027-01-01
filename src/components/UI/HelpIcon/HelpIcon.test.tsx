@@ -39,3 +39,16 @@ test('templateStatusInfo heading renders the status descriptions on hover', asyn
     )
   ).toBeInTheDocument();
 });
+
+test('help icon is keyboard focusable and Learn more is a real link', async () => {
+  render(wrapper);
+
+  const trigger = screen.getByTestId('help-icon');
+  expect(trigger.tagName).toBe('BUTTON');
+  trigger.focus();
+  expect(trigger).toHaveFocus();
+  fireEvent.mouseOver(trigger);
+
+  const link = await screen.findByRole('link', { name: 'Learn more' });
+  expect(link).toHaveAttribute('href', 'http://test.com');
+});

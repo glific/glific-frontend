@@ -75,7 +75,7 @@ export const roleInfo: HelpDataProps = {
 export const googleSheetsInfo: HelpDataProps = {
   heading:
     'Glific allows you to connect flows to Google Sheets, enabling seamless data transfer between the two platforms.',
-  link: 'https://glific.github.io/docs/docs/Product%20Features/Flows/Flow%20Actions/Link%20Google%20Sheets/', // Replace with the actual Glific documentation link
+  link: 'https://glific.github.io/docs/docs/Product%20Features/Link%20Google%20Sheets/Write%20to%20Google%20Sheets/', // Replace with the actual Glific documentation link
 };
 
 export const webhookLogsInfo: HelpDataProps = {
